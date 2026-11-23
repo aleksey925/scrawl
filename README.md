@@ -506,6 +506,8 @@ makes one from your password:
 docker run --rm -i ghcr.io/aleksey925/scrawl:latest hash
 ```
 
+The password shows on screen as you type it.
+
 Docker Compose reads `$` as the start of a variable, and a hash has several of
 them. If you do not escape them, Compose changes the hash and the user cannot
 sign in. Compose then warns that a variable is not set. Do it like this:

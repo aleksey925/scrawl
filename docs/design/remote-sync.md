@@ -315,9 +315,10 @@ local remote; its head says how.
   because a second read could hand git a rotated secret that was never
   registered for redaction. A webhook secret is spelled the same way and read
   by the same helper, and it never reaches `history` at all. No secret is a
-  flag of scrawl either: there is no `--repo.token`, and `hash` reads the
-  password from stdin and warns when it comes as an argument, because our own
-  argv is in `/proc`, in `ps`, in the shell history and in `docker inspect`.
+  flag of scrawl either: there is no `--repo.token`, and `hash` takes no
+  argument: it asks for the password after `Password:` and reads it from stdin,
+  because our own argv is in `/proc`, in `ps`, in the shell history and in
+  `docker inspect`.
 
 ## Webhook
 

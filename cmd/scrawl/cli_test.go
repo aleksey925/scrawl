@@ -122,6 +122,7 @@ func TestParseCommandsInvalid(t *testing.T) {
 		{name: "unknown format", args: []string{"render", "-f", "pdf"}},
 		{name: "render with two files", args: []string{"render", "a.md", "--", "b.md"}},
 		{name: "hash with files after --", args: []string{"hash", "--", "x"}},
+		{name: "hash with a password argument", args: []string{"hash", "secret"}},
 		{name: "site without an output", args: []string{"site", "notes"}},
 		{name: "site without notes", args: []string{"site", "-o", "out"}},
 		{name: "a server option without serve", args: []string{"--listen=:9000"}},
@@ -453,6 +454,7 @@ func TestRunHashAndToken(t *testing.T) {
 
 		// assert
 		assert.Equal(t, 0, code, errOut)
+		assert.Equal(t, "Password: ", errOut)
 		assert.True(t, strings.HasPrefix(out, "$2a$"), out)
 	})
 

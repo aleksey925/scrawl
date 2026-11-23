@@ -499,11 +499,33 @@ required, everything else has a working default.
 | `DEBUG`            |                       | `false`             | debug logging                                                                                                                                                                                                                           |
 
 A plain password in `AUTH_USERS` works, and the server warns about it on
-startup. For anything reachable from outside, use a hash instead:
+startup. For anything reachable from outside, use a hash instead. This command
+makes one from your password:
 
 ```
-printf 'my-password' | docker run --rm -i ghcr.io/aleksey925/scrawl:latest hash
+docker run --rm -i ghcr.io/aleksey925/scrawl:latest hash
 ```
+
+Docker Compose reads `$` as the start of a variable, and a hash has several of
+them. If you do not escape them, Compose changes the hash and the user cannot
+sign in. Compose then warns that a variable is not set. Do it like this:
+
+- In an `env_file` or in `.env`, put the whole value in single quotes:
+
+  ```
+  AUTH_USERS='alice:$2a$10$...,bob:$2a$10$...'
+  ```
+
+  With no quotes or with double quotes, Compose changes the hash. The same is
+  true when the Compose file takes the value from `.env`, such as
+  `AUTH_USERS=${SCRAWL_USERS}`.
+
+- In `docker-compose.yml` itself, write every `$` as `$$`:
+
+  ```yaml
+  environment:
+    AUTH_USERS: alice:$$2a$$10$$...
+  ```
 
 Dot directories, `node_modules` and `__pycache__` are ignored, so notes kept in
 git do not expose `.git`.
@@ -866,7 +888,7 @@ scrawl diff                               HEAD against the working tree, in a gi
 scrawl diff main...HEAD -- docs           a branch since it left main, under docs/ only
 scrawl format -w notes/*.md               prettier, the one a save in scrawl runs
 scrawl stylesheet > scrawl.css            the stylesheet a fragment is drawn with
-scrawl hash                               a password hash for AUTH_USERS, read from stdin
+scrawl hash                               a password hash for AUTH_USERS, typed after Password:
 scrawl token bot                          an API token and its entry for AUTH_TOKENS
 ```
 

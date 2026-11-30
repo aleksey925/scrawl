@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -198,25 +200,28 @@ func TestByteSizeUnmarshalFlag(t *testing.T) {
 }
 
 func TestGenHash(t *testing.T) {
-	const password = "s3cret-pa$$word"
+	const password = "s3cret pa$$word %s \\n"
 
 	tests := []struct {
 		name  string
-		value string
 		stdin string
 	}{
-		{name: "as the flag value", value: password},
-		{name: "from stdin", value: "-", stdin: password + "\n"},
-		{name: "from stdin without a newline", value: "-", stdin: password},
+		{name: "a line", stdin: password + "\n"},
+		{name: "a line with a carriage return", stdin: password + "\r\n"},
+		{name: "no newline", stdin: password},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			// arrange
+			var prompt bytes.Buffer
+
 			// act
-			hash, err := genHash(tc.value, strings.NewReader(tc.stdin))
+			hash, err := genHash(strings.NewReader(tc.stdin), &prompt)
 
 			// assert
 			require.NoError(t, err)
+			assert.Equal(t, "Password: ", prompt.String())
 			assert.NoError(t, bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)))
 			assert.Error(t, bcrypt.CompareHashAndPassword([]byte(hash), []byte("wrong")))
 		})
@@ -225,11 +230,11 @@ func TestGenHash(t *testing.T) {
 
 func TestGenHashRefusesAnEmptyPassword(t *testing.T) {
 	// act
-	_, err := genHash("-", strings.NewReader("\n"))
+	_, err := genHash(strings.NewReader("\n"), io.Discard)
 
 	// assert
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "no password on stdin")
+	assert.Contains(t, err.Error(), "no password given")
 }
 
 func TestGenToken(t *testing.T) {
@@ -692,8 +697,10 @@ func TestWatchKeepsTheIndexInStep(t *testing.T) {
 
 	// act & assert
 	require.NoError(t, os.WriteFile(page, []byte("# Page\n\nkumquat\n"), 0o600))
-	assert.Eventually(t, func() bool { return len(index.Search("kumquat", 5)) == 1 },
-		5*time.Second, 20*time.Millisecond, "an edited file never reached the index")
+	assert.Eventually(t, func() bool {
+		found, err := index.Find(t.Context(), search.Query{Text: "kumquat", Mode: search.ModeExact}, 5)
+		return err == nil && len(found.Results) == 1
+	}, 5*time.Second, 20*time.Millisecond, "an edited file never reached the index")
 
 	require.NoError(t, os.Remove(page))
 	assert.Eventually(t, func() bool { return index.Len() == 0 },

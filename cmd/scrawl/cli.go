@@ -46,7 +46,7 @@ type commands struct {
 	Site       siteOptions   `command:"site" description:"write a directory of notes as a static site, a page for every note"`
 	Diff       diffOptions   `command:"diff" description:"compare markdown as it reads, two files or two revisions of a git repository"`
 	Format     formatOptions `command:"format" description:"format markdown with the prettier the server runs"`
-	Hash       hashOptions   `command:"hash" description:"print a bcrypt hash of a password for --auth.users"`
+	Hash       struct{}      `command:"hash" description:"print a bcrypt hash of the password typed after Password:, for --auth.users"`
 	Token      tokenOptions  `command:"token" description:"generate an API token and its entry for --auth.tokens"`
 	Stylesheet struct{}      `command:"stylesheet" description:"print the stylesheet a fragment of render and diff is drawn with"`
 }
@@ -97,7 +97,7 @@ var commandExamples = map[string][]example{
 		{"scrawl stylesheet > scrawl.css", "save it to link from your page"},
 	},
 	hashCommand: {
-		{"printf 'my-password' | scrawl hash", "the password from standard input"},
+		{"scrawl hash", "type the password after Password: and press Enter"},
 	},
 	tokenCommand: {
 		{"scrawl token", "a token named bot"},
@@ -165,12 +165,6 @@ type formatOptions struct {
 	} `positional-args:"yes"`
 }
 
-type hashOptions struct {
-	Args struct {
-		Password string `positional-arg-name:"PASSWORD" description:"the password, read from standard input when absent; an argument stays in ps and the shell history"`
-	} `positional-args:"yes"`
-}
-
 type tokenOptions struct {
 	Args struct {
 		Name string `positional-arg-name:"NAME" description:"the name the token's requests are recorded under, bot when absent"`
@@ -213,7 +207,7 @@ func runCommand(args []string, in io.Reader, out, errOut io.Writer) int {
 		},
 		styleCommand: func() error { return writeText(out, page.Stylesheet()) },
 		hashCommand: func() error {
-			hash, hashErr := genHash(cmds.Hash.Args.Password, in)
+			hash, hashErr := genHash(in, errOut)
 			if hashErr != nil {
 				return hashErr
 			}

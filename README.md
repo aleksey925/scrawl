@@ -24,7 +24,9 @@ It ships as one static binary or a Docker image.
 
 ## Features
 
-- **Search** across all notes: fuzzy, exact or by regular expression
+- **Search** across all notes, exact or fuzzy, in any case, or by regular
+  expression; fuzzy search also finds a word typed without its accents or with
+  a typo
 - **Editor** with live preview and a view of your unsaved changes
 - **Consistent formatting**: every save runs the note through prettier, so all
   notes keep one style and stay easy to read and diff as plain files in git
@@ -497,11 +499,35 @@ required, everything else has a working default.
 | `DEBUG`            |                       | `false`             | debug logging                                                                                                                                                                                                                           |
 
 A plain password in `AUTH_USERS` works, and the server warns about it on
-startup. For anything reachable from outside, use a hash instead:
+startup. For anything reachable from outside, use a hash instead. This command
+makes one from your password:
 
 ```
-printf 'my-password' | docker run --rm -i ghcr.io/aleksey925/scrawl:latest hash
+docker run --rm -i ghcr.io/aleksey925/scrawl:latest hash
 ```
+
+The password shows on screen as you type it.
+
+Docker Compose reads `$` as the start of a variable, and a hash has several of
+them. If you do not escape them, Compose changes the hash and the user cannot
+sign in. Compose then warns that a variable is not set. Do it like this:
+
+- In an `env_file` or in `.env`, put the whole value in single quotes:
+
+  ```
+  AUTH_USERS='alice:$2a$10$...,bob:$2a$10$...'
+  ```
+
+  With no quotes or with double quotes, Compose changes the hash. The same is
+  true when the Compose file takes the value from `.env`, such as
+  `AUTH_USERS=${SCRAWL_USERS}`.
+
+- In `docker-compose.yml` itself, write every `$` as `$$`:
+
+  ```yaml
+  environment:
+    AUTH_USERS: alice:$$2a$$10$$...
+  ```
 
 Dot directories, `node_modules` and `__pycache__` are ignored, so notes kept in
 git do not expose `.git`.
@@ -791,6 +817,21 @@ curl -sH "Authorization: Bearer $TOKEN" http://127.0.0.1:7272/s/notes/api/file/p
 Every endpoint that works with notes lives under its space,
 `/s/<space>/api/...`.
 
+A search looks for the text as typed, in any case, with its accents. Add to the
+query:
+
+- `mode=fuzzy` - look for words, with or without their accents and allowing a
+  typo or two, the results ranked by how well they match; an accent you type is
+  kept: `все` finds `все` and `всё`, `всё` finds only `всё`, and in a word of
+  four letters or more an accent on another letter counts as a typo, so `замо́к`
+  finds `за́мок`; `case` and `word` do not apply to it;
+- `regex=1` - take the text as a regular expression; with `mode=fuzzy` the
+  regular expression wins, and `case` and `word` apply again;
+- `case=1` - match the case;
+- `word=1` - match whole words only;
+- `titles=1` - look in the titles only;
+- `limit=<n>` - the number of results, 20 by default and 50 at most.
+
 To save a note, send back the `rev` it was read at. If somebody else wrote the
 file in between, the `rev` no longer matches and the save is refused instead of
 overwriting their change:
@@ -849,7 +890,7 @@ scrawl diff                               HEAD against the working tree, in a gi
 scrawl diff main...HEAD -- docs           a branch since it left main, under docs/ only
 scrawl format -w notes/*.md               prettier, the one a save in scrawl runs
 scrawl stylesheet > scrawl.css            the stylesheet a fragment is drawn with
-scrawl hash                               a password hash for AUTH_USERS, read from stdin
+scrawl hash                               a password hash for AUTH_USERS, typed after Password:
 scrawl token bot                          an API token and its entry for AUTH_TOKENS
 ```
 

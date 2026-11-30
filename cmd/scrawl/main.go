@@ -586,21 +586,15 @@ func appsWarning(authDisabled bool, apps htmlapp.Hosts) string {
 		"so do not put them on neighbor names, or use https"
 }
 
-func genHash(value string, in io.Reader) (string, error) {
-	password := value
-	if value == "" || value == "-" {
-		line, err := bufio.NewReader(in).ReadString('\n')
-		if err != nil && !errors.Is(err, io.EOF) {
-			return "", fmt.Errorf("read the password from stdin: %w", err)
-		}
-		password = strings.TrimRight(line, "\r\n")
-		if password == "" {
-			return "", errors.New("no password on stdin, pipe one in " +
-				"(printf 'my-password' | scrawl hash) or pass it as an argument")
-		}
-	} else {
-		log.Printf("[WARN] the password was passed on the command line, where ps and the shell history keep it, " +
-			"pipe it into scrawl hash instead")
+func genHash(in io.Reader, prompt io.Writer) (string, error) {
+	_, _ = fmt.Fprint(prompt, "Password: ")
+	line, err := bufio.NewReader(in).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", fmt.Errorf("read the password from stdin: %w", err)
+	}
+	password := strings.TrimRight(line, "\r\n")
+	if password == "" {
+		return "", errors.New("no password given, type it after Password: and press Enter")
 	}
 
 	hash, err := auth.HashPassword(password)

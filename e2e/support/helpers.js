@@ -329,14 +329,16 @@ async function stays(read, expected, ms) {
     expect(await read()).toEqual(expected);
 }
 
+const NEAR_PX = 6;
+
 async function staysNear(read, expected, ms = 1000) {
-    await expect.poll(read).toBeGreaterThanOrEqual(expected - 6);
-    await expect.poll(read).toBeLessThanOrEqual(expected + 6);
+    await expect.poll(read).toBeGreaterThanOrEqual(expected - NEAR_PX);
+    await expect.poll(read).toBeLessThanOrEqual(expected + NEAR_PX);
     const until = Date.now() + ms;
     while (Date.now() < until) {
         const now = await read();
-        expect(now).toBeGreaterThanOrEqual(expected - 6);
-        expect(now).toBeLessThanOrEqual(expected + 6);
+        expect(now).toBeGreaterThanOrEqual(expected - NEAR_PX);
+        expect(now).toBeLessThanOrEqual(expected + NEAR_PX);
         await new Promise((resolve) => setTimeout(resolve, 50));
     }
 }
@@ -460,6 +462,7 @@ module.exports = {
     READONLY,
     SHARED,
     atHome,
+    caretTop,
     chooseTheme,
     dialogButtons,
     editorStatus,
@@ -475,6 +478,7 @@ module.exports = {
     okToast,
     openSpaceMenu,
     pressShortcut,
+    previewHeadingTop,
     readFixture,
     recordMoves,
     recordPrompts,
@@ -485,19 +489,17 @@ module.exports = {
     rightClickPrevented,
     routes,
     save,
+    scrollPreviewTo,
+    scrollSourceTo,
     setRefusingDrafts,
     setSource,
     shot,
     showOutline,
     signIn,
+    sourceLineTop,
     sourceText,
     stays,
     staysNear,
-    sourceLineTop,
-    caretTop,
-    previewHeadingTop,
-    scrollSourceTo,
-    scrollPreviewTo,
     storedDrafts,
     submitCredentials,
     switchCopy,

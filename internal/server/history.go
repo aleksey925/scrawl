@@ -73,11 +73,13 @@ func (m *mount) history() History {
 	return m.spc.History
 }
 
+type versionKind string
+
 const (
-	versionMarkdown = "markdown"
-	versionText     = "text"
-	versionImage    = "image"
-	versionOther    = "other"
+	versionMarkdown versionKind = "markdown"
+	versionText     versionKind = "text"
+	versionImage    versionKind = "image"
+	versionOther    versionKind = "other"
 )
 
 func (m *mount) versioned(p string) bool {
@@ -92,7 +94,7 @@ func (m *mount) undoablePath(p string) bool {
 	return isTextFile(p) && m.spc.Store.Visible(p)
 }
 
-func versionType(p string) string {
+func versionType(p string) versionKind {
 	contentType, _ := rawContentType(p)
 	switch {
 	case isMarkdown(p):
@@ -171,10 +173,21 @@ func (m *mount) currentFile(p string, entries []history.Entry) (rev, blob string
 	return rev, hex.EncodeToString(h.Sum(nil))
 }
 
-func (m *mount) historyRaw(w http.ResponseWriter, r *http.Request, p, rev, side string) {
+func (m *mount) change(w http.ResponseWriter, r *http.Request, p, rev string) (history.Change, bool) {
 	change, err := m.history().Change(r.Context(), rev, p)
 	if err != nil {
 		failHistory(w, r, err)
+		return history.Change{}, false
+	}
+	if !m.spc.Store.Visible(change.From) {
+		change.Before = ""
+	}
+	return change, true
+}
+
+func (m *mount) historyRaw(w http.ResponseWriter, r *http.Request, p, rev, side string) {
+	change, ok := m.change(w, r, p, rev)
+	if !ok {
 		return
 	}
 	blob, name := change.After, p
@@ -182,9 +195,6 @@ func (m *mount) historyRaw(w http.ResponseWriter, r *http.Request, p, rev, side 
 	case "after":
 	case "before":
 		blob, name = change.Before, change.From
-		if !m.spc.Store.Visible(name) {
-			blob = ""
-		}
 	default:
 		jsonError(w, http.StatusBadRequest, "raw is before or after")
 		return
@@ -197,9 +207,7 @@ func (m *mount) historyRaw(w http.ResponseWriter, r *http.Request, p, rev, side 
 	if !ok {
 		return
 	}
-	h := w.Header()
-	setRawHeaders(h, path.Base(name))
-	h.Set("Cache-Control", "private, max-age="+strconv.Itoa(int(rawCacheTTL.Seconds())))
+	setRawHeaders(w.Header(), path.Base(name))
 	http.ServeContent(w, r, path.Base(name), time.Time{}, bytes.NewReader(data))
 }
 
@@ -222,13 +230,9 @@ func (m *mount) blobWithin(w http.ResponseWriter, r *http.Request, blob string, 
 }
 
 func (m *mount) historyVersion(w http.ResponseWriter, r *http.Request, p, rev string) {
-	change, err := m.history().Change(r.Context(), rev, p)
-	if err != nil {
-		failHistory(w, r, err)
+	change, ok := m.change(w, r, p, rev)
+	if !ok {
 		return
-	}
-	if !m.spc.Store.Visible(change.From) {
-		change.Before = ""
 	}
 	kind := versionType(p)
 	res := map[string]any{"path": p, "rev": rev, "type": kind}
@@ -240,25 +244,17 @@ func (m *mount) historyVersion(w http.ResponseWriter, r *http.Request, p, rev st
 }
 
 func (m *mount) textVersion(w http.ResponseWriter, r *http.Request, p, rev string, change history.Change, res map[string]any) {
-	after, err := m.blobContent(r.Context(), change.After)
-	if err != nil {
-		failHistory(w, r, err)
+	after, ok := m.versionSide(w, r, change.After)
+	if !ok {
 		return
 	}
-	before, err := m.blobContent(r.Context(), change.Before)
-	if err != nil {
-		failHistory(w, r, err)
+	before, ok := m.versionSide(w, r, change.Before)
+	if !ok {
 		return
-	}
-	if before != nil {
-		res["before_size"] = len(before)
-	}
-	if after != nil {
-		res["after_size"] = len(after)
 	}
 	if !isMarkdown(p) && (binary(before) || binary(after)) {
 		res["type"] = versionOther
-		writeJSON(w, http.StatusOK, res)
+		m.fileVersion(w, r, change, res)
 		return
 	}
 	diff, err := m.history().Diff(r.Context(), rev, p)
@@ -279,6 +275,13 @@ func (m *mount) textVersion(w http.ResponseWriter, r *http.Request, p, rev strin
 		}
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+func (m *mount) versionSide(w http.ResponseWriter, r *http.Request, blob string) ([]byte, bool) {
+	if blob == "" {
+		return nil, true
+	}
+	return m.blobWithin(w, r, blob, history.MaxBlobBytes)
 }
 
 func (m *mount) fileVersion(w http.ResponseWriter, r *http.Request, change history.Change, res map[string]any) {

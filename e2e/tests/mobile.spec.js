@@ -5,9 +5,9 @@ const fs = require('fs');
 const docs = require('../support/docs');
 const {breakOrigin, restoreOrigin} = require('../support/git');
 const {
-    DIALOG_TITLE, HISTORY, MAIN, MOVE_WAIT_MS, MULTI, PAST_DRAFT_DELAY_MS, READONLY, atHome, dialogButtons, expectNoHorizontalScroll, fixtureFile, headingAnchorGeometry, inStep,
-    holdRoute, mockMe, nameOf, okToast, readFixture, recordMoves, refuseDrafts, removeFixture, rgb, routes, save, setSource, shot, signIn, sourceText, stays, titleRoom, writeFixture,
-    caretTop, previewHeadingTop, scrollPreviewTo, scrollSourceTo, sourceLineTop, staysNear,
+    DIALOG_TITLE, HISTORY, MAIN, MOVE_WAIT_MS, MULTI, PAST_DRAFT_DELAY_MS, READONLY, atHome, caretTop, dialogButtons, expectNoHorizontalScroll, fixtureFile,
+    headingAnchorGeometry, inStep, holdRoute, jsonRequest, mockMe, nameOf, okToast, previewHeadingTop, readFixture, recordMoves, refuseDrafts, removeFixture, rgb, routes,
+    save, scrollPreviewTo, scrollSourceTo, setSource, shot, signIn, sourceLineTop, sourceText, stays, staysNear, titleRoom, writeFixture,
 } = require('../support/helpers');
 const text = require('../support/text');
 const {user} = require('../support/env');
@@ -4967,12 +4967,8 @@ test.describe('mobile', () => {
         // arrange
         const file = `${HISTORY_FOLDER}/plain-${Date.now()}.txt`;
         await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
-        const saved = await page.evaluate((url) => fetch(url, {
-            method: 'PUT',
-            headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
-            body: JSON.stringify({content: 'just text\n', rev: ''}),
-        }).then((res) => res.status), HISTORY.url.api(`/file/${file}`));
-        expect(saved).toBe(200);
+        const saved = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${file}`), {content: 'just text\n', rev: ''});
+        expect(saved.status).toBe(200);
         await page.goto(HISTORY.url.doc(file));
 
         // act

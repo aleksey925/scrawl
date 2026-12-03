@@ -610,7 +610,11 @@ test.describe.serial('history', () => {
 
         // act
         await page.getByTestId('version-restore').click();
+
+        // assert
         await expect(page.locator('[data-testid=modal][data-variant="confirm"]')).toContainText('The file is overwritten with the version from');
+
+        // act
         await page.getByTestId('modal-confirm').click();
 
         // assert

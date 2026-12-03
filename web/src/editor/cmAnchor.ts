@@ -1,4 +1,5 @@
 import { syntaxTree } from '@codemirror/language';
+import type { Line } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
 import { holdPosition } from '../reader/position';
@@ -30,6 +31,17 @@ export function lineSpan(view: EditorView, range: LineRange): { top: number; bot
   return { top: offset + first.top, bottom: offset + last.bottom };
 }
 
+function lineAnchor(path: string, rev: string, line: Line, pos: number, offset: number): ReadingAnchor {
+  return {
+    path,
+    rev,
+    startLine: line.number,
+    endLine: line.number,
+    fractionWithinBlock: line.length > 0 ? (pos - line.from) / line.length : 0,
+    offset,
+  };
+}
+
 export function captureFromSource(view: EditorView, path: string, rev: string): ReadingAnchor {
   const scroller = sourceScroller(view);
   if (scroller.scrollTop <= 0) {
@@ -49,14 +61,7 @@ export function captureFromSource(view: EditorView, path: string, rev: string): 
   if (next !== undefined && offset !== undefined && offset <= nearTop(scroller.clientHeight)) {
     return { path, rev, startLine: next, endLine: next, fractionWithinBlock: 0, offset };
   }
-  return {
-    path,
-    rev,
-    startLine: cut.number,
-    endLine: cut.number,
-    fractionWithinBlock: cut.length > 0 ? (pos - cut.from) / cut.length : 0,
-    offset: 0,
-  };
+  return lineAnchor(path, rev, cut, pos, 0);
 }
 
 export function captureCaret(view: EditorView, path: string, rev: string): ReadingAnchor | undefined {
@@ -70,15 +75,7 @@ export function captureCaret(view: EditorView, path: string, rev: string): Readi
   if (caret === null || caret.top < top || caret.bottom > top + scroller.clientHeight) {
     return undefined;
   }
-  const line = view.state.doc.lineAt(head);
-  return {
-    path,
-    rev,
-    startLine: line.number,
-    endLine: line.number,
-    fractionWithinBlock: line.length > 0 ? (head - line.from) / line.length : 0,
-    offset: caret.top - top,
-  };
+  return lineAnchor(path, rev, view.state.doc.lineAt(head), head, caret.top - top);
 }
 
 export const codeNodes: ReadonlySet<string> = new Set(['FencedCode', 'CodeBlock']);

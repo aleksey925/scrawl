@@ -96,7 +96,6 @@ func (m *mount) rawHandler(w http.ResponseWriter, r *http.Request) {
 
 	h := w.Header()
 	setRawHeaders(h, fi.Name)
-	h.Set("Cache-Control", "private, max-age="+strconv.Itoa(int(rawCacheTTL.Seconds())))
 	h.Set("ETag", rawETag(fi))
 	http.ServeContent(w, r, fi.Name, fi.ModTime, f)
 }
@@ -110,6 +109,7 @@ func setRawHeaders(h http.Header, name string) {
 		h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 	}
 	h.Set("Content-Security-Policy", rawContentSecurityPolicy)
+	h.Set("Cache-Control", "private, max-age="+strconv.Itoa(int(rawCacheTTL.Seconds())))
 }
 
 var rawInlineTypes = map[string]string{

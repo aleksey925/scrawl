@@ -104,8 +104,16 @@ interface VersionActionsProps {
   onRestore: () => void;
 }
 
-function VersionActions(props: VersionActionsProps): JSX.Element {
-  const { noun, text, undoBlockedBy, restore, restoreBlockedBy, busy, onUndo, onRestore } = props;
+function VersionActions({
+  noun,
+  text,
+  undoBlockedBy,
+  restore,
+  restoreBlockedBy,
+  busy,
+  onUndo,
+  onRestore,
+}: VersionActionsProps): JSX.Element {
   const undo = text && undoBlockedBy === undefined;
   const restoreHint = `Brings the whole ${noun} back to this version.`;
   const reasons = [...new Set([text ? undoBlockedBy : undefined, restoreBlockedBy])]

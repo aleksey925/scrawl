@@ -6,8 +6,8 @@ const docs = require('../support/docs');
 
 const {
     MAIN, PAST_DRAFT_DELAY_MS, SHARED, dialogButtons, editorStatus, fixtureFile, holdRoute, nameOf, okToast, pressShortcut, readFixture, recordPrompts,
-    refuseDrafts, removeFixture, rgb, routes, save, setRefusingDrafts, setSource, shot, signIn, sourceText, stays, storedDrafts,
-    writeFixture, scrollPreviewTo, scrollSourceTo, sourceLineTop, staysNear,
+    refuseDrafts, removeFixture, rgb, routes, save, scrollPreviewTo, scrollSourceTo, setRefusingDrafts, setSource, shot, signIn, sourceLineTop, sourceText,
+    stays, staysNear, storedDrafts, writeFixture,
 } = require('../support/helpers');
 const text = require('../support/text');
 const lightTheme = require('../../internal/theme/themes/light.json');

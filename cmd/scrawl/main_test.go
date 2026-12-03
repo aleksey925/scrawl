@@ -591,8 +591,15 @@ func TestReconcileImportsWhatTheStoreShows(t *testing.T) {
 
 	plain, err := hist.Log(t.Context(), "notes.txt", 0)
 	require.NoError(t, err)
-	require.Len(t, plain, 1)
-	assert.Equal(t, entries[0].Rev, plain[0].Rev)
+	assert.Equal(t, []string{entries[0].Rev}, revsOf(plain))
+}
+
+func revsOf(entries []history.Entry) []string {
+	res := make([]string, 0, len(entries))
+	for _, ent := range entries {
+		res = append(res, ent.Rev)
+	}
+	return res
 }
 
 func notesAt(t *testing.T, root string) *store.Store {

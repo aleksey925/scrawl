@@ -59,11 +59,13 @@ versions are compared.
   resolved from the commit and the path it belonged to, never taken from the
   request, and a row of the log counts only when its path is the one asked for,
   as `git log --follow` on a deleted folder lists every file it held, hidden
-  ones too ([quirks](../quirks.md#git-and-git-hosts)). The path a restore reads
-  from is checked the same way as the one it writes. A restore is bounded by
-  the same size an ordinary save takes: a text file by the size the editor
-  saves, any other file by the upload cap, and never above the 64 MiB the
-  server reads a blob up to, so a larger one is a `413`, as its `raw` side is.
+  ones too ([quirks](../quirks.md#git-and-git-hosts)). Past a copy the list
+  goes on with the file it was copied from, as `git log --follow` does, while
+  the copy itself is shown as a new file. The path a restore reads from is
+  checked the same way as the one it writes. A restore is bounded by the same
+  size an ordinary save takes: a text file by the size the editor saves, any
+  other file by the upload cap, and never above the 64 MiB the server reads a
+  blob up to, so a larger one is a `413`, as its `raw` side is.
 
 ## Undo and restore
 
@@ -122,14 +124,16 @@ versions are compared.
   to compare still answers with the patch alone.
 - A version of a file that is not a note is shown by its kind, which the server
   sends as `type`. A text file shows its patch alone, as there is no page to
-  render. A picture and any other file are answered with the size of each side
-  from `git cat-file -s`, so a version never reads a large file to show it. A
-  picture shows the file before the change and the file of the version, from
-  `?raw=before` and `?raw=after` on the version, served with the headers and
-  the policy of `/raw/`. Any other file shows the size of each side and offers
-  each as a download from the same place. The picture on a file's page carries
-  the time of its last change in its query, as `/raw/` is cached for minutes
-  and a restore would show the old picture.
+  render. A note or a text file with a side above the 64 MiB the server reads a
+  blob up to is a `413`, checked by size before it is read. A picture and any
+  other file are answered with the size of each side from `git cat-file -s`, so
+  a version never reads a large file to show it. A picture shows the file
+  before the change and the file of the version, from `?raw=before` and
+  `?raw=after` on the version, served with the headers and the policy of
+  `/raw/`. Any other file shows the size of each side and offers each as a
+  download from the same place. The picture on a file's page carries the time
+  of its last change in its query, as `/raw/` is cached for minutes and a
+  restore would show the old picture.
 - The editor's Changes compares the text in the editor with the text last
   saved, through `POST /api/compare`, which takes both and answers with the
   rows. Both sides are rendered as the preview is, under its size cap each and

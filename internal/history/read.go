@@ -209,7 +209,7 @@ func parseLog(out []byte, p string) ([]Entry, error) {
 }
 
 func rowOf(rows []rawRow, p string) (rawRow, bool) {
-	idx := slices.IndexFunc(rows, func(row rawRow) bool { return row.path == p })
+	idx := slices.IndexFunc(rows, func(cand rawRow) bool { return cand.path == p })
 	if idx < 0 {
 		return rawRow{}, false
 	}

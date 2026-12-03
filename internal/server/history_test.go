@@ -323,10 +323,20 @@ func TestAPIHistoryUndoable(t *testing.T) {
 	}
 }
 
-func TestBlobIDIsGits(t *testing.T) {
-	// act & assert
-	assert.Equal(t, "ce013625030ba8dba906f756967f9e9ca394464a", gitBlobID([]byte("hello\n"), 40))
-	assert.Equal(t, "2cf8d83d9ee29543b34a87727421fdecb7e3f3a183d337639025de576db9ebb4", gitBlobID([]byte("hello\n"), 64))
+func TestBlobHashIsGits(t *testing.T) {
+	// arrange
+	data := []byte("hello\n")
+	sha1Hash, sha256Hash := blobHash(int64(len(data)), 40), blobHash(int64(len(data)), 64)
+
+	// act
+	sha1Hash.Write(data)
+	sha256Hash.Write(data)
+
+	// assert
+	assert.Equal(t, []string{
+		"ce013625030ba8dba906f756967f9e9ca394464a",
+		"2cf8d83d9ee29543b34a87727421fdecb7e3f3a183d337639025de576db9ebb4",
+	}, []string{hex.EncodeToString(sha1Hash.Sum(nil)), hex.EncodeToString(sha256Hash.Sum(nil))})
 }
 
 func TestAPIHistoryVersion(t *testing.T) {
@@ -350,12 +360,11 @@ func TestAPIHistoryVersion(t *testing.T) {
 		// assert
 		assert.Equal(t, http.StatusOK, resp.status)
 		assert.Equal(t, map[string]any{
-			"path":       version.Path,
-			"rev":        version.Rev,
-			"type":       "markdown",
-			"after_size": float64(len(saved)),
-			"content":    string(saved),
-			"diff":       fake.diff,
+			"path":    version.Path,
+			"rev":     version.Rev,
+			"type":    "markdown",
+			"content": string(saved),
+			"diff":    fake.diff,
 			"changes": []any{map[string]any{
 				"kind": "added",
 				"new":  map[string]any{"html": "<h1>the old one</h1>", "start": float64(1), "end": float64(1)},
@@ -1103,12 +1112,7 @@ func TestEveryMutationIsRecorded(t *testing.T) {
 
 func gitTracked(t *testing.T, dir string) []string {
 	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "git", "-c", "safe.directory="+dir, "ls-files")
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null", "LC_ALL=C")
-	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, "git ls-files: %s", out)
-	return strings.Fields(string(out))
+	return strings.Fields(gitRun(t, dir, "ls-files"))
 }
 
 func gitRun(t *testing.T, dir string, args ...string) string {
@@ -1189,7 +1193,7 @@ func TestMoveRecordsTheDocumentsUnderADirectory(t *testing.T) {
 	// assert
 	require.Equal(t, http.StatusOK, resp.status, body)
 	assert.Equal(t, [][]string{{"docs", "manuals"}}, fake.given(),
-		"a directory carries no extension worth versioning, so naming it records nothing")
+		"a folder is not a file, so naming it records nothing")
 	assert.Equal(t, [][]string{{
 		"docs/README.md", "manuals/README.md",
 		"docs/page.md", "manuals/page.md",
@@ -1475,13 +1479,13 @@ func TestAPIHistoryVersionOfAFileThatIsNoNote(t *testing.T) {
 		{name: "a text file carries its patch and its text, and no rendered blocks", path: "snippet.py", before: older, after: newer,
 			want: map[string]any{"type": "text", "diff": "patch\n", "content": string(newer)}},
 		{name: "a picture carries the sizes alone", path: "images/logo.png", before: older, after: picture,
-			want: map[string]any{"type": "image"}},
+			want: map[string]any{"type": "image", "before_size": float64(len(older)), "after_size": float64(len(picture))}},
 		{name: "a file with a name of no text carries the sizes alone", path: "data.bin", before: older, after: []byte{0, 1, 2},
-			want: map[string]any{"type": "other"}},
+			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(3)}},
 		{name: "bytes that are no text under a text name are another file", path: "data.txt", before: older, after: []byte{0, 1, 2},
-			want: map[string]any{"type": "other"}},
+			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(3)}},
 		{name: "a text that was bytes of no text before is another file", path: "data.txt", before: []byte{0, 1, 2}, after: newer,
-			want: map[string]any{"type": "other"}},
+			want: map[string]any{"type": "other", "before_size": float64(3), "after_size": float64(len(newer))}},
 	}
 
 	for _, tc := range tests {
@@ -1500,10 +1504,7 @@ func TestAPIHistoryVersionOfAFileThatIsNoNote(t *testing.T) {
 
 			// assert
 			require.Equal(t, http.StatusOK, resp.status, body)
-			want := map[string]any{
-				"path": tc.path, "rev": version.Rev,
-				"before_size": float64(len(tc.before)), "after_size": float64(len(tc.after)),
-			}
+			want := map[string]any{"path": tc.path, "rev": version.Rev}
 			maps.Copy(want, tc.want)
 			assert.Equal(t, want, body)
 		})
@@ -1536,6 +1537,24 @@ func TestAPIHistoryOfAFileLargerThanABlobIsRead(t *testing.T) {
 			"path": huge.Path, "rev": huge.Rev, "type": "image",
 			"before_size": float64(10), "after_size": float64(history.MaxBlobBytes + 1),
 		}, body)
+	})
+
+	t.Run("refuses to read a text file of that size", func(t *testing.T) {
+		// arrange
+		text := history.Entry{Rev: oid("c3"), Before: oid("d1"), Blob: oid("d2"), Path: "notes.txt", Kind: history.KindModified}
+		ts := newTestServer(t, testOpts{history: &fakeHistory{
+			entries: []history.Entry{text},
+			blobs:   map[string][]byte{text.Before: []byte("short\n")},
+			before:  map[string]history.Change{text.Rev: {Before: text.Before, From: text.Path}},
+			sizes:   map[string]int64{text.Blob: history.MaxBlobBytes + 1},
+		}})
+
+		// act
+		resp, body := ts.json(t, request{path: "/api/history/" + text.Path + "?rev=" + text.Rev})
+
+		// assert
+		assert.Equal(t, http.StatusRequestEntityTooLarge, resp.status)
+		assert.Equal(t, "file is too large", body["error"])
 	})
 
 	t.Run("refuses to serve the file", func(t *testing.T) {
@@ -1917,12 +1936,10 @@ func TestAPIHistoryOfADeletedFolderHoldingAHiddenFile(t *testing.T) {
 			// assert
 			assert.Equal(t, http.StatusNotFound, resp.status)
 			assert.NotContains(t, body, "abc123")
+			assert.NoDirExists(t, filepath.Join(ts.root, "vault"))
+			onDisk, err := os.ReadFile(filepath.Join(ts.root, "index.md"))
+			require.NoError(t, err)
+			assert.Equal(t, current["content"], string(onDisk))
 		})
 	}
-
-	// assert
-	assert.NoDirExists(t, filepath.Join(ts.root, "vault"))
-	onDisk, err := os.ReadFile(filepath.Join(ts.root, "index.md"))
-	require.NoError(t, err)
-	assert.Equal(t, current["content"], string(onDisk))
 }

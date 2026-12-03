@@ -25,13 +25,17 @@ other.
   wrapped note. A line's top is read off its glyph and not its line box, since
   the glyph is what `scrollIntoView` lines up, and the space between the two
   crept on every round trip.
-- Changes shows neither the source nor the preview, so it has no position of
-  its own. The editor takes its position when it switches to Changes, and after
-  a Save or Cancel there the reader opens at that place.
-- Preview and Changes do not keep the source, so going back to Source from them
-  draws it again at the place the editor opened with, or at the top, and not
-  where it was left. This is accepted: the place the editor opened with is the
-  one the reader came from.
+- A switch of the layout keeps the place: the editor takes it from what was on
+  screen, the source or the preview, the same way, and opens the next layout
+  there. Preview and Changes do not keep the source, so going back to Source
+  draws it again, at the place the preview was scrolled to, or the one taken
+  when Changes opened. Changes shows neither the source nor the preview, so it
+  has no position of its own, and after a Save or Cancel there the reader opens
+  at the place taken.
+- The wrap button keeps the place in the source as well. Turning wrap on or off
+  changes the height of every long line, and on a touch screen moves the scroll
+  from the editor to the pane, so the place is taken before the switch and the
+  source is held at it after.
 
 ## Split panes
 

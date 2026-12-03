@@ -158,11 +158,13 @@ func nulList(paths []string) []byte {
 func (s *Service) stageable(ctx context.Context, paths []string, timeout time.Duration) ([]string, error) {
 	res, missing := make([]string, 0, len(paths)), make([]string, 0)
 	for _, p := range paths {
-		if s.exists(p) {
+		fi, err := s.files.Stat(p)
+		switch {
+		case err != nil:
+			missing = append(missing, p)
+		case !fi.IsDir():
 			res = append(res, p)
-			continue
 		}
-		missing = append(missing, p)
 	}
 	if len(missing) == 0 {
 		return res, nil

@@ -121,12 +121,17 @@ export function useEditorPosition({
     }, pane);
   }, [previewAt, previewHtml, mode, liveView, panes]);
 
+  const heldAnchor = useCallback((): ReadingAnchor | undefined => {
+    const here = hereRef.current;
+    return here?.path === path && !readerMoved.current ? { ...here, rev: revRef.current } : undefined;
+  }, [path, revRef]);
+
   const captureReadingPosition = useCallback((): ReadingAnchor | undefined => {
     const source = liveView();
     const pane = previewRef.current;
-    const here = hereRef.current;
-    if (here?.path === path && !readerMoved.current) {
-      return { ...here, rev: revRef.current };
+    const held = heldAnchor();
+    if (held !== undefined) {
+      return held;
     }
     if (pane !== null && (source === undefined || leaderRef.current === 'preview')) {
       return captureFromPane(pane, path, revRef.current);
@@ -135,7 +140,7 @@ export function useEditorPosition({
       return captureFromSource(source, path, revRef.current);
     }
     return undefined;
-  }, [path, liveView, revRef]);
+  }, [heldAnchor, path, liveView, revRef]);
 
   const rememberReadingPosition = useCallback((): ReadingAnchor | undefined => {
     const anchor = captureReadingPosition();
@@ -158,12 +163,14 @@ export function useEditorPosition({
 
   const keepSourcePlace = useCallback((): void => {
     const source = liveView();
-    const caret = source === undefined ? undefined : captureCaret(source, path, revRef.current);
-    const anchor = caret ?? captureReadingPosition();
+    const anchor =
+      source === undefined
+        ? captureReadingPosition()
+        : (captureCaret(source, path, revRef.current) ?? heldAnchor() ?? captureFromSource(source, path, revRef.current));
     if (anchor !== undefined) {
       placeAt(anchor, false);
     }
-  }, [captureReadingPosition, liveView, path, placeAt, revRef]);
+  }, [captureReadingPosition, heldAnchor, liveView, path, placeAt, revRef]);
 
   useEffect(() => {
     const pane = previewRef.current;

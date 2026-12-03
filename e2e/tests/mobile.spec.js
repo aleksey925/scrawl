@@ -4145,6 +4145,30 @@ test.describe('mobile', () => {
         await staysNear(() => sourceLineTop(page, '## Конец'), before);
     });
 
+    test('the wrap button keeps the line at the top when the cursor is out of sight sideways', async ({page}) => {
+        // arrange
+        await page.addInitScript(() => localStorage.setItem('scrawl.editor.wrap', 'false'));
+        writeFixture(SCRATCH, placeNote);
+        await page.goto(routes.edit(SCRATCH));
+        await expect(page.locator('.cm-line').first()).toBeVisible();
+        await scrollSourceTo(page, '## Середина');
+        await page.locator('.cm-line', {hasText: 'Абзац b-1:'}).tap();
+        await page.keyboard.press('End');
+        await expect.poll(() => sourceScrollLeft(page)).toBeGreaterThan(0);
+        await page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => {
+            el.scrollLeft = 0;
+        });
+        await expect(page.locator('[data-testid=editor-source] .cm-content')).toBeFocused();
+        const before = await sourceLineTop(page, '## Середина');
+
+        // act
+        await page.getByTestId('editor-wrap').tap();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'true');
+        await staysNear(() => sourceLineTop(page, '## Середина'), before);
+    });
+
     test('Text, Preview and Changes keep the place scrolled to in the one left', async ({page}) => {
         // arrange
         writeFixture(SCRATCH, placeNote);

@@ -2307,6 +2307,34 @@ test.describe('editing', () => {
         removeFixture(docPath);
     });
 
+    test('the wrap button in Split keeps the line at the top of the source after a scroll of the preview', async ({page}) => {
+        // arrange
+        const docPath = scratch('split-wrap-place');
+        const filler = (mark) => Array.from({length: 12}, (_, index) => `Абзац ${mark}-${index}.`).join('\n\n');
+        const refs = Array.from({length: 40}, (_, index) => `[ref-${index}]: https://example.com/${index}`).join('\n');
+        writeFixture(docPath, `# Начало\n\n${filler('a')}\n\n## Середина\n\n${refs}\n\n${filler('b')}\n`);
+        await page.goto(routes.edit(docPath));
+        await expect(page.getByTestId('editor-panes')).toHaveAttribute('data-mode', 'split');
+        await expect(page.getByTestId('editor-preview').locator('h2', {hasText: 'Середина'})).toBeVisible();
+        await scrollPreviewTo(page, 'Середина', 40);
+        const topLine = () => page.evaluate(() => {
+            const pane = document.querySelector('[data-testid=editor-source]');
+            const top = Math.max(pane.getBoundingClientRect().top, pane.querySelector('.cm-scroller').getBoundingClientRect().top);
+            return Array.from(pane.querySelectorAll('.cm-line')).find((el) => el.getBoundingClientRect().bottom > top + 1)?.textContent;
+        });
+        await expect.poll(topLine).toMatch(/^\[ref-\d+\]/);
+        const before = await topLine();
+
+        // act
+        await page.getByTestId('editor-wrap').click();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'false');
+        await stays(topLine, before, 1000);
+
+        removeFixture(docPath);
+    });
+
     test('a scroll in one pane does not come back as a shake in both', async ({page}) => {
         const docPath = await openTallDocument(page, 'scroll-sync');
         const tops = () => page.evaluate(() => ({

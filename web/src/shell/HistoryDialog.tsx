@@ -255,6 +255,7 @@ function VersionDiff({ state, rev, mode, layout, noun }: VersionDiffProps): JSX.
         picture={type === 'image'}
         beforeSize={state.data.before_size}
         afterSize={state.data.after_size}
+        maxSize={state.data.max_size}
       />
     );
   }

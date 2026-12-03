@@ -72,7 +72,15 @@ export function captureCaret(view: EditorView, path: string, rev: string): Readi
   const top = scroller.getBoundingClientRect().top + scroller.clientTop;
   const head = view.state.selection.main.head;
   const caret = view.coordsAtPos(head);
-  if (caret === null || caret.top < top || caret.bottom > top + scroller.clientHeight) {
+  const box = view.scrollDOM.getBoundingClientRect();
+  const left = view.dom.querySelector('.cm-gutters')?.getBoundingClientRect().right ?? box.left;
+  if (
+    caret === null ||
+    caret.top < top ||
+    caret.bottom > top + scroller.clientHeight ||
+    caret.left < left ||
+    caret.right > box.right
+  ) {
     return undefined;
   }
   return lineAnchor(path, rev, view.state.doc.lineAt(head), head, caret.top - top);

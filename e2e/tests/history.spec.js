@@ -649,6 +649,29 @@ test.describe.serial('history', () => {
         await shot(page, 'history-other-file');
     });
 
+    test('a side above the size the server reads is offered neither as a picture nor as a download', async ({page}) => {
+        // arrange
+        const stamp = Date.now();
+        const filePath = `${FOLDER}/dot-large-${stamp}.png`;
+        const small = Buffer.concat([RED_DOT, Buffer.from(String(stamp))]);
+        await writeOnDisk(page, filePath, [small, Buffer.concat([small, small])]);
+        const versionRead = (url) => url.pathname.includes('/api/history/') && url.searchParams.has('rev') && !url.searchParams.has('raw');
+        await page.route(versionRead, async (route) => {
+            const res = await route.fetch();
+            await route.fulfill({response: res, json: {...await res.json(), max_size: small.length}});
+        });
+
+        // act
+        await page.goto(HISTORY.url.history(filePath));
+
+        // assert
+        await expect(page.getByTestId('version-file-before').locator('img')).toHaveCount(1);
+        await expect(page.getByTestId('version-file-before').getByTestId('version-file-download')).toHaveCount(1);
+        await expect(page.getByTestId('version-file-after').getByTestId('version-file-too-large')).toHaveText('Too large to show or download.');
+        await expect(page.getByTestId('version-file-after').locator('img')).toHaveCount(0);
+        await expect(page.getByTestId('version-file-after').getByTestId('version-file-download')).toHaveCount(0);
+    });
+
     test('a file leads to its history from the topbar and the menu, and from neither where history is off', async ({page}) => {
         // arrange
         const filePath = `${FOLDER}/menu-${Date.now()}.txt`;

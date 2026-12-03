@@ -174,7 +174,7 @@ func (s *Service) Diff(ctx context.Context, rev, p string) (string, error) {
 		return "", fmt.Errorf("history: diff: %w", err)
 	}
 	args := []string{
-		"diff-tree", "--root", "--no-commit-id", "-r", "-M", "-p",
+		"diff-tree", "--root", "--no-commit-id", "-r", "-M", "--raw", "-p", "-z", "--no-abbrev",
 		"--no-ext-diff", "--no-textconv", "--no-color",
 		rev, "--", cleaned,
 	}
@@ -182,7 +182,35 @@ func (s *Service) Diff(ctx context.Context, rev, p string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("history: diff %s %q: %w", rev, cleaned, err)
 	}
-	return string(out), nil
+	rows, patch, err := parseRows(out)
+	if err != nil {
+		return "", fmt.Errorf("history: diff %s %q: %w", rev, cleaned, err)
+	}
+	return patchOf(rows, string(bytes.TrimPrefix(patch, []byte{0})), cleaned), nil
+}
+
+const patchHead = "diff --git "
+
+func patchOf(rows []rawRow, patch, p string) string {
+	idx := slices.IndexFunc(rows, func(cand rawRow) bool { return cand.path == p })
+	sections := patchSections(patch)
+	if idx < 0 || len(sections) != len(rows) {
+		return ""
+	}
+	return sections[idx]
+}
+
+func patchSections(patch string) []string {
+	res := []string{}
+	for patch != "" {
+		end := strings.Index(patch[1:], "\n"+patchHead)
+		if end < 0 {
+			return append(res, patch)
+		}
+		res = append(res, patch[:end+2])
+		patch = patch[end+2:]
+	}
+	return res
 }
 
 func parseLog(out []byte, p string) ([]Entry, error) {

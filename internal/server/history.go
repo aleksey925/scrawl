@@ -297,6 +297,7 @@ func (m *mount) fileVersion(w http.ResponseWriter, r *http.Request, change histo
 		}
 		res[side.key] = size
 	}
+	res["max_size"] = history.MaxBlobBytes
 	writeJSON(w, http.StatusOK, res)
 }
 

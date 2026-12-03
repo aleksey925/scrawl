@@ -297,6 +297,7 @@ export interface HistoryVersionResponse {
   content?: string;
   before_size?: number;
   after_size?: number;
+  max_size?: number;
 }
 
 export interface VersionWriteRequest {

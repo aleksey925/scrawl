@@ -1479,13 +1479,13 @@ func TestAPIHistoryVersionOfAFileThatIsNoNote(t *testing.T) {
 		{name: "a text file carries its patch and its text, and no rendered blocks", path: "snippet.py", before: older, after: newer,
 			want: map[string]any{"type": "text", "diff": "patch\n", "content": string(newer)}},
 		{name: "a picture carries the sizes alone", path: "images/logo.png", before: older, after: picture,
-			want: map[string]any{"type": "image", "before_size": float64(len(older)), "after_size": float64(len(picture))}},
+			want: map[string]any{"type": "image", "before_size": float64(len(older)), "after_size": float64(len(picture)), "max_size": float64(history.MaxBlobBytes)}},
 		{name: "a file with a name of no text carries the sizes alone", path: "data.bin", before: older, after: []byte{0, 1, 2},
-			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(3)}},
+			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(3), "max_size": float64(history.MaxBlobBytes)}},
 		{name: "bytes that are no text under a text name are another file", path: "data.txt", before: older, after: []byte{0, 1, 2},
-			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(3)}},
+			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(3), "max_size": float64(history.MaxBlobBytes)}},
 		{name: "a text that was bytes of no text before is another file", path: "data.txt", before: []byte{0, 1, 2}, after: newer,
-			want: map[string]any{"type": "other", "before_size": float64(3), "after_size": float64(len(newer))}},
+			want: map[string]any{"type": "other", "before_size": float64(3), "after_size": float64(len(newer)), "max_size": float64(history.MaxBlobBytes)}},
 	}
 
 	for _, tc := range tests {
@@ -1535,7 +1535,7 @@ func TestAPIHistoryOfAFileLargerThanABlobIsRead(t *testing.T) {
 		require.Equal(t, http.StatusOK, resp.status, body)
 		assert.Equal(t, map[string]any{
 			"path": huge.Path, "rev": huge.Rev, "type": "image",
-			"before_size": float64(10), "after_size": float64(history.MaxBlobBytes + 1),
+			"before_size": float64(10), "after_size": float64(history.MaxBlobBytes + 1), "max_size": float64(history.MaxBlobBytes),
 		}, body)
 	})
 

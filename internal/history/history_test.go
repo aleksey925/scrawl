@@ -292,6 +292,23 @@ func TestServiceRecord(t *testing.T) {
 		assert.Equal(t, []string{"note.md", "note/image-1.png"}, trackedPaths(t, s))
 	})
 
+	t.Run("stages no folder, so nothing in it the operation did not name", func(t *testing.T) {
+		// arrange
+		s := newService(t)
+
+		// act
+		op := Op{Actor: "alex", Message: "move a folder", Paths: []string{"old", "moved"}}
+		err := s.Record(t.Context(), op, func() ([]string, error) {
+			writeFile(t, s.Root(), "moved/.env", "TOKEN=abc123\n")
+			writeFile(t, s.Root(), "moved/plan.md", "plan\n")
+			return []string{"old/plan.md", "moved/plan.md"}, nil
+		})
+
+		// assert
+		require.NoError(t, err)
+		assert.Equal(t, []string{"moved/plan.md"}, trackedPaths(t, s))
+	})
+
 	t.Run("skips the commit when the mutation changed nothing", func(t *testing.T) {
 		// arrange
 		s := newService(t)
@@ -1351,6 +1368,30 @@ func TestServiceDiff(t *testing.T) {
 		require.NoError(t, err)
 		assert.Contains(t, diff, "-first")
 		assert.Contains(t, diff, "+second")
+	})
+
+	t.Run("leaves out the files of a folder the file replaced at its path", func(t *testing.T) {
+		// arrange
+		s := newService(t)
+		writeFile(t, s.Root(), "vault/.env", "TOKEN=abc123\n")
+		writeFile(t, s.Root(), "vault/plan.md", "plan\n")
+		gitIn(t, s.Root(), "add", "-A")
+		gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "folder")
+		require.NoError(t, os.RemoveAll(filepath.Join(s.Root(), "vault")))
+		writeFile(t, s.Root(), "vault", "a file now\n")
+		gitIn(t, s.Root(), "add", "-A")
+		gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "file")
+		blob, err := s.Version(t.Context(), localHead(t, s.Root()), "vault")
+		require.NoError(t, err)
+
+		// act
+		diff, err := s.Diff(t.Context(), localHead(t, s.Root()), "vault")
+
+		// assert
+		require.NoError(t, err)
+		want := "diff --git a/vault b/vault\nnew file mode 100644\nindex 0000000.." + blob[:7] +
+			"\n--- /dev/null\n+++ b/vault\n@@ -0,0 +1 @@\n+a file now\n"
+		assert.Equal(t, want, diff)
 	})
 
 	t.Run("refuses anything that is not an object id", func(t *testing.T) {

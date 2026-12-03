@@ -16,6 +16,7 @@ export interface VersionFileProps {
   picture: boolean;
   beforeSize: number | undefined;
   afterSize: number | undefined;
+  maxSize: number | undefined;
 }
 
 interface Shown {
@@ -24,7 +25,7 @@ interface Shown {
   size: number;
 }
 
-export function VersionFile({ path, rev, picture, beforeSize, afterSize }: VersionFileProps): JSX.Element {
+export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize }: VersionFileProps): JSX.Element {
   const shown: Shown[] = [];
   if (beforeSize !== undefined) {
     shown.push({ side: 'before', label: 'Before', size: beforeSize });
@@ -44,24 +45,33 @@ export function VersionFile({ path, rev, picture, beforeSize, afterSize }: Versi
       <div className={classes.sides}>
         {shown.map((entry) => {
           const url = versionFileUrl(path, rev, entry.side);
+          const tooLarge = maxSize !== undefined && entry.size > maxSize;
           return (
             <figure key={entry.side} data-testid={`version-file-${entry.side}`} className={classes.side}>
               <figcaption className={classes.caption}>
                 <span className={classes.label}>{entry.label}</span>
                 <span data-testid="version-file-size">{fileSize(entry.size)}</span>
               </figcaption>
-              {picture && <img className={classes.picture} src={url} alt={`${name}, ${entry.label.toLowerCase()}`} />}
-              <Button
-                data-testid="version-file-download"
-                component="a"
-                href={url}
-                download={name}
-                size="xs"
-                variant="default"
-                leftSection={<IconDownload size={layout.iconSizeSmall} />}
-              >
-                Download
-              </Button>
+              {tooLarge ? (
+                <p data-testid="version-file-too-large" className={classes.note}>
+                  Too large to show or download.
+                </p>
+              ) : (
+                <>
+                  {picture && <img className={classes.picture} src={url} alt={`${name}, ${entry.label.toLowerCase()}`} />}
+                  <Button
+                    data-testid="version-file-download"
+                    component="a"
+                    href={url}
+                    download={name}
+                    size="xs"
+                    variant="default"
+                    leftSection={<IconDownload size={layout.iconSizeSmall} />}
+                  >
+                    Download
+                  </Button>
+                </>
+              )}
             </figure>
           );
         })}

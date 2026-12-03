@@ -18,9 +18,10 @@ versions are compared.
   does. A remote space adds an ignored file with `-f`, as what it holds is the
   copy it pushes. The repository has to be rooted exactly at the notes root;
   one that merely sits inside another repository is refused, never adopted.
-  Only the paths an operation names are staged, never the worktree, because
-  ignore rules cannot express what `store` treats as visible: git will not
-  descend into an excluded directory, and a `.gitignore` among the notes
+  Only the files an operation names are staged, never a folder, as `git add` of
+  a folder stages all it holds, a hidden file too, and never the worktree,
+  because ignore rules cannot express what `store` treats as visible: git will
+  not descend into an excluded directory, and a `.gitignore` among the notes
   outranks anything scrawl writes. The store mutation and the commit are one
   critical section, otherwise a second request's commit picks up the first
   one's write and signs it with the wrong actor. That section never holds a
@@ -59,7 +60,9 @@ versions are compared.
   resolved from the commit and the path it belonged to, never taken from the
   request, and a row of the log counts only when its path is the one asked for,
   as `git log --follow` on a deleted folder lists every file it held, hidden
-  ones too ([quirks](../quirks.md#git-and-git-hosts)). Past a copy the list
+  ones too ([quirks](../quirks.md#git-and-git-hosts)). The patch of a version
+  is the part of `git diff-tree` for that one path, as the path also matches
+  the files of a folder that stood there before or after. Past a copy the list
   goes on with the file it was copied from, as `git log --follow` does, while
   the copy itself is shown as a new file. The path a restore reads from is
   checked the same way as the one it writes. A restore is bounded by the same
@@ -131,9 +134,10 @@ versions are compared.
   before the change and the file of the version, from `?raw=before` and
   `?raw=after` on the version, served with the headers and the policy of
   `/raw/`. Any other file shows the size of each side and offers each as a
-  download from the same place. The picture on a file's page carries the time
-  of its last change in its query, as `/raw/` is cached for minutes and a
-  restore would show the old picture.
+  download from the same place. A side above the 64 MiB, which the server sends
+  as `max_size`, shows its size alone, as its raw read is a `413`. The picture
+  on a file's page carries the time of its last change in its query, as `/raw/`
+  is cached for minutes and a restore would show the old picture.
 - The editor's Changes compares the text in the editor with the text last
   saved, through `POST /api/compare`, which takes both and answers with the
   rows. Both sides are rendered as the preview is, under its size cap each and

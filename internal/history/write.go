@@ -135,7 +135,7 @@ func (s *Service) commitLocked(ctx context.Context, actor, msg string, paths []s
 }
 
 func (s *Service) stage(ctx context.Context, paths []string, timeout time.Duration) error {
-	args := []string{"add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"}
+	args := []string{"add", "-A", "--sparse", "--pathspec-from-file=-", "--pathspec-file-nul"}
 	if s.cfg.TrackIgnored {
 		args = append(args, "-f")
 	}

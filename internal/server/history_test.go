@@ -1797,28 +1797,65 @@ func TestAPIHistoryRestoreOfAPictureChangedSince(t *testing.T) {
 	assert.Equal(t, map[string]any{"error": "conflict", "current_rev": store.Rev(onDisk), "current_content": ""}, body)
 }
 
-func TestAPIHistoryRestoreOutOfAFolder(t *testing.T) {
-	// arrange
-	folder := history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: "images", Kind: history.KindModified}
-	ts := newTestServer(t, testOpts{history: &fakeHistory{
-		entries: []history.Entry{folder},
-		blobs:   map[string][]byte{folder.Blob: []byte("TOKEN=abc123\n")},
-	}})
-	_, current := ts.json(t, request{path: "/api/file/index.md"})
+func TestAPIHistoryOfAFileWhosePathIsAFolderNow(t *testing.T) {
+	ts := newTestServer(t, testOpts{})
+	first := "first\n"
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, "todo.txt"), []byte(first), 0o600))
+	gitRun(t, ts.root, "init", "--quiet", ".")
+	gitRun(t, ts.root, "add", "-A")
+	gitRun(t, ts.root, "commit", "--quiet", "-m", "by hand")
+	added := strings.TrimSpace(gitRun(t, ts.root, "rev-parse", "HEAD"))
+	gitRun(t, ts.root, "mv", "todo.txt", "done.txt")
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, "done.txt"), []byte("second\n"), 0o600))
+	require.NoError(t, os.MkdirAll(filepath.Join(ts.root, "todo.txt"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, "todo.txt", "inner.md"), []byte("# Inner\n"), 0o600))
+	gitRun(t, ts.root, "add", "-A")
+	gitRun(t, ts.root, "commit", "--quiet", "-m", "rename and a folder")
+	withHistory(t, ts)
 
-	// act
-	resp, body := ts.json(t, request{
-		method: http.MethodPost,
-		path:   "/api/history/restore/index.md",
-		body:   jsonBody(t, versionWriteRequest{Rev: current["rev"].(string), Version: folder.Rev, From: folder.Path}),
+	t.Run("opens the version from before the rename", func(t *testing.T) {
+		// act
+		resp, body := ts.json(t, request{path: "/api/history/todo.txt?rev=" + added})
+
+		// assert
+		require.Equal(t, http.StatusOK, resp.status, body)
+		assert.Equal(t, first, body["content"])
 	})
 
-	// assert
-	assert.Equal(t, http.StatusNotFound, resp.status)
-	assert.Equal(t, "not found", body["error"])
-	onDisk, err := os.ReadFile(filepath.Join(ts.root, "index.md"))
-	require.NoError(t, err)
-	assert.Equal(t, current["content"], string(onDisk))
+	t.Run("serves the file of the version from before the rename", func(t *testing.T) {
+		// act
+		resp, body := ts.do(t, request{path: "/api/history/todo.txt?raw=after&rev=" + added})
+
+		// assert
+		require.Equal(t, http.StatusOK, resp.status, body)
+		assert.Equal(t, first, body)
+	})
+
+	t.Run("lists no version of the folder", func(t *testing.T) {
+		// act
+		resp, _ := ts.do(t, request{path: "/api/history/todo.txt"})
+
+		// assert
+		assert.Equal(t, http.StatusNotFound, resp.status)
+	})
+
+	t.Run("restores the version from before the rename", func(t *testing.T) {
+		// arrange
+		_, current := ts.json(t, request{path: "/api/file/done.txt"})
+
+		// act
+		resp, body := ts.json(t, request{
+			method: http.MethodPost,
+			path:   "/api/history/restore/done.txt",
+			body:   jsonBody(t, versionWriteRequest{Rev: current["rev"].(string), Version: added, From: "todo.txt"}),
+		})
+
+		// assert
+		require.Equal(t, http.StatusOK, resp.status, body)
+		onDisk, err := os.ReadFile(filepath.Join(ts.root, "done.txt"))
+		require.NoError(t, err)
+		assert.Equal(t, first, string(onDisk))
+	})
 }
 
 func TestAPIHistoryUndoOfAFileThatIsNoNote(t *testing.T) {

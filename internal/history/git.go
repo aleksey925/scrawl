@@ -125,6 +125,7 @@ func hardenedArgs(root string) []string {
 		"-c", "core.fsmonitor=",
 		"-c", "commit.gpgSign=false",
 		"-c", "core.autocrlf=false",
+		"-c", "add.ignoreErrors=false",
 		"-c", "core.quotePath=false",
 		"-c", "user.name=" + committerName,
 		"-c", "user.email=" + committerEmail,

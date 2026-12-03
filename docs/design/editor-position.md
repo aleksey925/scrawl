@@ -40,11 +40,11 @@ other.
   button is only on the toolbar over the keyboard, so the cursor is always
   there, and the line at the top kept the cursor's line out of sight. A cursor
   scrolled out of sight sideways, with wrap off, is not on screen. Otherwise
-  the place is the line at the top of the source, even in Split after a scroll
-  of the preview, as the panes line up partway down and the preview's top would
-  move the source. With wrap off the source is held at the start of the line,
-  as the anchor's place in a long line scrolled the text sideways to the middle
-  of it.
+  the place is the top of the source, taken as above, even in Split after a
+  scroll of the preview, as the panes line up partway down and the preview's
+  top would move the source. With wrap off the source is held at the start of
+  the line, as the anchor's place in a long line scrolled the text sideways to
+  the middle of it.
 
 ## Split panes
 

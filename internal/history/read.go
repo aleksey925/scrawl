@@ -194,7 +194,7 @@ const patchHead = "diff --git "
 func patchOf(rows []rawRow, patch, p string) string {
 	idx := slices.IndexFunc(rows, func(cand rawRow) bool { return cand.path == p })
 	sections := patchSections(patch)
-	if idx < 0 || len(sections) != len(rows) {
+	if idx < 0 || rows[idx].special || len(sections) != len(rows) {
 		return ""
 	}
 	return sections[idx]
@@ -273,6 +273,7 @@ type rawRow struct {
 	status  string
 	from    string
 	path    string
+	special bool
 }
 
 func parseRows(in []byte) ([]rawRow, []byte, error) {
@@ -301,7 +302,7 @@ func parseRow(in []byte) (rawRow, []byte, error) {
 	if len(meta) != 5 {
 		return rawRow{}, nil, fmt.Errorf("unexpected change row %q", head[0])
 	}
-	status := meta[4]
+	srcMode, status := strings.TrimPrefix(meta[0], ":"), meta[4]
 	names := 1
 	if status[0] == 'R' || status[0] == 'C' {
 		names = 2
@@ -310,7 +311,25 @@ func parseRow(in []byte) (rawRow, []byte, error) {
 	if err != nil {
 		return rawRow{}, nil, err
 	}
-	return rawRow{srcBlob: meta[2], blob: meta[3], status: status, from: paths[0], path: paths[len(paths)-1]}, rest, nil
+	return rawRow{
+		srcBlob: fileBlob(srcMode, meta[2]),
+		blob:    fileBlob(meta[1], meta[3]),
+		status:  status,
+		from:    paths[0],
+		path:    paths[len(paths)-1],
+		special: !fileMode(srcMode) || !fileMode(meta[1]),
+	}, rest, nil
+}
+
+func fileMode(mode string) bool {
+	return strings.HasPrefix(mode, "100") || strings.Trim(mode, "0") == ""
+}
+
+func fileBlob(mode, blob string) string {
+	if !fileMode(mode) {
+		return ""
+	}
+	return blob
 }
 
 func entryOf(fields []string, row rawRow) (Entry, error) {

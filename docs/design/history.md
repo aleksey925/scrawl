@@ -13,25 +13,28 @@ versions are compared.
   ([ADR 35](../adr/0035-history-of-every-file.md)). A local space leaves out a
   file its repository ignores: `git add` gets every path, stages the rest and
   exits with 1 for an ignored one, which is taken as success, as every other
-  failure exits with 128 ([quirks](../quirks.md#git-and-git-hosts)). A file the
-  repository already tracks is staged even when an ignore rule names it, as git
-  does. A remote space adds an ignored file with `-f`, as what it holds is the
-  copy it pushes. The repository has to be rooted exactly at the notes root;
-  one that merely sits inside another repository is refused, never adopted.
-  Only the files an operation names are staged, never a folder, as `git add` of
-  a folder stages all it holds, a hidden file too, and never the worktree,
-  because ignore rules cannot express what `store` treats as visible: git will
-  not descend into an excluded directory, and a `.gitignore` among the notes
-  outranks anything scrawl writes. The store mutation and the commit are one
-  critical section, otherwise a second request's commit picks up the first
-  one's write and signs it with the wrong actor. That section never holds a
-  network step ([locks](remote-sync.md#locks)). A version is read by its blob,
-  because a path stops resolving against an older revision once a rename sits
-  in between. A failed commit is fatal only for an API token, so an agent never
-  gets a 200 for a change history missed; a browser save survives it and the
-  page says history fell behind. Paths reach git NUL-separated on stdin and
-  never in argv, and the tracked set is read as the whole index rather than
-  path by path, because a reconcile of a large corpus does not fit in argv.
+  failure exits with 128 ([quirks](../quirks.md#git-and-git-hosts)). That holds
+  only with `add.ignoreErrors` set to false and with `--sparse`, which scrawl
+  passes, as a file it cannot read, or one outside a sparse checkout, also
+  exits with 1 and would be left out unseen. A file the repository already
+  tracks is staged even when an ignore rule names it, as git does. A remote
+  space adds an ignored file with `-f`, as what it holds is the copy it pushes.
+  The repository has to be rooted exactly at the notes root; one that merely
+  sits inside another repository is refused, never adopted. Only the files an
+  operation names are staged, never a folder, as `git add` of a folder stages
+  all it holds, a hidden file too, and never the worktree, because ignore rules
+  cannot express what `store` treats as visible: git will not descend into an
+  excluded directory, and a `.gitignore` among the notes outranks anything
+  scrawl writes. The store mutation and the commit are one critical section,
+  otherwise a second request's commit picks up the first one's write and signs
+  it with the wrong actor. That section never holds a network step
+  ([locks](remote-sync.md#locks)). A version is read by its blob, because a
+  path stops resolving against an older revision once a rename sits in between.
+  A failed commit is fatal only for an API token, so an agent never gets a 200
+  for a change history missed; a browser save survives it and the page says
+  history fell behind. Paths reach git NUL-separated on stdin and never in
+  argv, and the tracked set is read as the whole index rather than path by
+  path, because a reconcile of a large corpus does not fit in argv.
 - A delete is a commit of the paths it names, and the trash it leaves at the
   root, `.scrawl-trash/`, is never staged, so git never tracks it. For the few
   minutes it is kept, `git status` in the notes folder lists it as untracked;
@@ -52,23 +55,27 @@ versions are compared.
   `GIT_INDEX_FILE` or an author override would send a commit somewhere we never
   looked, and `safe.directory` names the exact root, never `*`.
 - History answers only for paths the app would serve anyway: a file visible to
-  `store`, and not a folder. Git tracks whatever the repository holds, a file
-  the store hides included, so without that check the history routes are a
-  second way into the notes with no policy on them. A version renamed out of a
-  hidden file is shown as written from nothing, is not `undoable`, and its undo
-  is a `409`, so the hidden text never reaches the page or a note. A blob is
-  resolved from the commit and the path it belonged to, never taken from the
-  request, and a row of the log counts only when its path is the one asked for,
-  as `git log --follow` on a deleted folder lists every file it held, hidden
-  ones too ([quirks](../quirks.md#git-and-git-hosts)). The patch of a version
-  is the part of `git diff-tree` for that one path, as the path also matches
-  the files of a folder that stood there before or after. Past a copy the list
-  goes on with the file it was copied from, as `git log --follow` does, while
-  the copy itself is shown as a new file. The path a restore reads from is
-  checked the same way as the one it writes. A restore is bounded by the same
-  size an ordinary save takes: a text file by the size the editor saves, any
-  other file by the upload cap, and never above the 64 MiB the server reads a
-  blob up to, so a larger one is a `413`, as its `raw` side is.
+  `store`. The list of versions and the file a write goes to are not a folder
+  either, while a version and the path a restore reads from only need to be
+  visible, as a file renamed away can leave its old path to a folder. Git
+  tracks whatever the repository holds, a file the store hides included, so
+  without that check the history routes are a second way into the notes with no
+  policy on them. A version renamed out of a hidden file is shown as written
+  from nothing, is not `undoable`, and its undo is a `409`, so the hidden text
+  never reaches the page or a note. A blob is resolved from the commit and the
+  path it belonged to, never taken from the request, and a row of the log
+  counts only when its path is the one asked for, as `git log --follow` on a
+  deleted folder lists every file it held, hidden ones too
+  ([quirks](../quirks.md#git-and-git-hosts)). A symlink in a version is no
+  file, with no blob and no patch, as what git keeps for it is the path it
+  points to, which `store` never shows. The patch of a version is the part of
+  `git diff-tree` for that one path, as the path also matches the files of a
+  folder that stood there before or after. Past a copy the list goes on with
+  the file it was copied from, as `git log --follow` does, while the copy
+  itself is shown as a new file. A restore is bounded by the same size an
+  ordinary save takes: a text file by the size the editor saves, any other file
+  by the upload cap, and never above the 64 MiB the server reads a blob up to,
+  so a larger one is a `413`, as its `raw` side is.
 
 ## Undo and restore
 

@@ -496,6 +496,50 @@ func TestServiceRecord(t *testing.T) {
 		assert.Equal(t, []string{"build.log"}, commitPaths(t, s, "HEAD"))
 	})
 
+	t.Run("records a file outside the sparse checkout", func(t *testing.T) {
+		// arrange
+		root := t.TempDir()
+		gitInit(t, root)
+		writeFile(t, root, "in/a.md", "first\n")
+		writeFile(t, root, "out/b.md", "first\n")
+		gitIn(t, root, "add", "-A")
+		gitIn(t, root, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "by hand")
+		gitIn(t, root, "sparse-checkout", "set", "--cone", "in")
+		s := serviceAt(t, root)
+
+		// act
+		err := record(t, s, Op{Actor: "alex", Paths: []string{"in/a.md", "out/b.md"}},
+			map[string]string{"in/a.md": "second\n", "out/b.md": "second\n"})
+
+		// assert
+		require.NoError(t, err)
+		assert.False(t, s.Degraded())
+		assert.Equal(t, []string{"in/a.md", "out/b.md"}, commitPaths(t, s, "HEAD"))
+	})
+
+	t.Run("fails on a file it cannot read even when the repository ignores errors", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root reads a file of any mode")
+		}
+		// arrange
+		root := t.TempDir()
+		gitInit(t, root)
+		gitIn(t, root, "config", "add.ignoreErrors", "true")
+		s := serviceAt(t, root)
+
+		// act
+		err := s.Record(t.Context(), Op{Actor: "alex", Paths: []string{"a.md", "b.md"}, Strict: true}, func() ([]string, error) {
+			writeFile(t, root, "a.md", "readable\n")
+			writeFile(t, root, "b.md", "unreadable\n")
+			return nil, os.Chmod(filepath.Join(root, "b.md"), 0)
+		})
+
+		// assert
+		require.Error(t, err)
+		assert.True(t, s.Degraded())
+		assert.Equal(t, 0, commitCount(t, s))
+	})
+
 	t.Run("refuses a path that escapes the root and never runs the mutation", func(t *testing.T) {
 		// arrange
 		s := newService(t)
@@ -1715,6 +1759,62 @@ func TestServiceReadsNoFolder(t *testing.T) {
 			require.ErrorIs(t, err, ErrNoVersion)
 		})
 	}
+}
+
+func TestServiceReadsNoSymlink(t *testing.T) {
+	s := newService(t)
+	commit := func(msg string) string {
+		gitIn(t, s.Root(), "add", "-A")
+		gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", msg)
+		return localHead(t, s.Root())
+	}
+	link := filepath.Join(s.Root(), "link.txt")
+	require.NoError(t, os.Symlink("/etc/secret", link))
+	linked := commit("link by hand")
+	require.NoError(t, os.Remove(link))
+	writeFile(t, s.Root(), "link.txt", "text\n")
+	replaced := commit("file by hand")
+	blob := strings.TrimSpace(gitIn(t, s.Root(), "rev-parse", replaced+":link.txt"))
+
+	t.Run("the version of a symlink has no blob", func(t *testing.T) {
+		// act
+		got, err := s.Change(t.Context(), linked, "link.txt")
+
+		// assert
+		require.NoError(t, err)
+		assert.Equal(t, Change{From: "link.txt"}, got)
+	})
+
+	t.Run("a file in place of a symlink has nothing before it", func(t *testing.T) {
+		// act
+		got, err := s.Change(t.Context(), replaced, "link.txt")
+
+		// assert
+		require.NoError(t, err)
+		assert.Equal(t, Change{After: blob, From: "link.txt"}, got)
+	})
+
+	t.Run("the list carries no blob of a symlink", func(t *testing.T) {
+		// act
+		entries, err := s.Log(t.Context(), "link.txt", 0)
+
+		// assert
+		require.NoError(t, err)
+		blobs := make([]string, 0, len(entries))
+		for _, ent := range entries {
+			blobs = append(blobs, ent.Before+"/"+ent.Blob)
+		}
+		assert.Equal(t, []string{"/" + blob, "/"}, blobs)
+	})
+
+	t.Run("the patch of a symlink is empty", func(t *testing.T) {
+		// act
+		got, err := s.Diff(t.Context(), linked, "link.txt")
+
+		// assert
+		require.NoError(t, err)
+		assert.Empty(t, got)
+	})
 }
 
 func TestServiceSize(t *testing.T) {

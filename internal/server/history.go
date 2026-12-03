@@ -117,13 +117,13 @@ func (m *mount) restoreLimit(p string) int64 {
 	return history.MaxBlobBytes
 }
 
-func (m *mount) historyPath(w http.ResponseWriter, r *http.Request) (string, bool) {
+func (m *mount) historyPath(w http.ResponseWriter, r *http.Request, allowed func(string) bool) (string, bool) {
 	p, ok := contentPath(r, "path")
 	if !ok || p == "" {
 		jsonError(w, http.StatusBadRequest, "bad path")
 		return "", false
 	}
-	if !m.versioned(p) {
+	if !allowed(p) {
 		failJSON(w, r, fmt.Errorf("history %q: %w", p, store.ErrNotFound))
 		return "", false
 	}
@@ -131,12 +131,17 @@ func (m *mount) historyPath(w http.ResponseWriter, r *http.Request) (string, boo
 }
 
 func (m *mount) apiHistory(w http.ResponseWriter, r *http.Request) {
-	p, ok := m.historyPath(w, r)
+	query := r.URL.Query()
+	rev := query.Get("rev")
+	allowed := m.versioned
+	if rev != "" {
+		allowed = m.spc.Store.Visible
+	}
+	p, ok := m.historyPath(w, r, allowed)
 	if !ok {
 		return
 	}
-	query := r.URL.Query()
-	if rev := query.Get("rev"); rev != "" {
+	if rev != "" {
 		if side := query.Get("raw"); side != "" {
 			m.historyRaw(w, r, p, rev, side)
 			return
@@ -347,7 +352,7 @@ func (m *mount) historyRequest(w http.ResponseWriter, r *http.Request) (string, 
 	if m.refuseReadOnly(w, r) {
 		return "", versionWriteRequest{}, false
 	}
-	p, ok := m.historyPath(w, r)
+	p, ok := m.historyPath(w, r, m.versioned)
 	if !ok {
 		return "", versionWriteRequest{}, false
 	}
@@ -358,7 +363,7 @@ func (m *mount) historyRequest(w http.ResponseWriter, r *http.Request) (string, 
 	if req.From == "" {
 		req.From = p
 	}
-	if !m.versioned(req.From) {
+	if !m.spc.Store.Visible(req.From) {
 		failJSON(w, r, fmt.Errorf("history %q: %w", req.From, store.ErrNotFound))
 		return "", versionWriteRequest{}, false
 	}

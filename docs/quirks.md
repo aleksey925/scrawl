@@ -377,10 +377,12 @@ words; the fact itself is written here.
   [History](design/history.md)
 - Git will not descend into an excluded directory, and a `.gitignore` among the
   notes outranks anything scrawl writes. [History](design/history.md)
-- `git add` given an ignored path exits with 1 and stages the rest. Every other
-  failure exits with 128: a path that matches nothing, a file it cannot read. A
-  path it already tracks is staged even when an ignore rule names it. Checked
-  with git 2.47.3. [History](design/history.md)
+- `git add` given an ignored path exits with 1 and stages the rest. So does a
+  path outside a sparse checkout, without `--sparse`, and a file it cannot read
+  when the repository sets `add.ignoreErrors`. Otherwise every failure exits
+  with 128, a path that matches nothing and a file it cannot read too. A path
+  it already tracks is staged even when an ignore rule names it. Checked with
+  git 2.47.3. [History](design/history.md)
 - `git log --follow` on a directory lists every file under it, with no word
   that the path is no file. Checked with git 2.47.3.
   [History](design/history.md)

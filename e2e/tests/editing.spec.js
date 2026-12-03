@@ -2335,6 +2335,31 @@ test.describe('editing', () => {
         removeFixture(docPath);
     });
 
+    test('a scroll of the preview right after a switch to Split takes the source along', async ({page}) => {
+        // arrange
+        const docPath = scratch('split-switch-scroll');
+        const filler = (mark) => Array.from({length: 30}, (_, index) => `Абзац ${mark}-${index}.`).join('\n\n');
+        writeFixture(docPath, `# Начало\n\n${filler('a')}\n\n## Середина\n\n${filler('b')}\n\n## Конец\n\n${filler('c')}\n`);
+        await page.goto(routes.edit(docPath));
+        await expect(page.getByTestId('editor-preview').locator('h2', {hasText: 'Середина'})).toBeVisible();
+        await page.getByTestId('editor-layout-mode').getByText('Preview').click();
+        await expect(page.getByTestId('editor-panes')).toHaveAttribute('data-mode', 'preview');
+        await scrollPreviewTo(page, 'Середина', 40);
+        await page.getByTestId('editor-layout-mode').getByText('Split').click();
+        await expect(page.getByTestId('editor-panes')).toHaveAttribute('data-mode', 'split');
+
+        // act
+        await scrollPreviewTo(page, 'Конец', 40);
+
+        // assert
+        const height = await page.getByTestId('editor-source').evaluate((el) => el.clientHeight);
+        const nearTop = async () => Math.abs(await sourceLineTop(page, '## Конец')) < height / 2;
+        await expect.poll(nearTop).toBe(true);
+        await stays(nearTop, true, 1000);
+
+        removeFixture(docPath);
+    });
+
     test('a scroll in one pane does not come back as a shake in both', async ({page}) => {
         const docPath = await openTallDocument(page, 'scroll-sync');
         const tops = () => page.evaluate(() => ({

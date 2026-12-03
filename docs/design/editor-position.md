@@ -8,7 +8,9 @@ other.
 - The editor opens where the reader was. The rendered page carries the source
   line range of every block it emits, so the position crosses as a line and not
   as a pixel offset, and both panes are held at it until the preview has
-  arrived and the document has stopped moving.
+  arrived and the document has stopped moving. A touch, wheel or key in either
+  pane ends the hold of both, as the source held after a scroll of the preview
+  in Split jumps back and leaves the panes apart.
 - The position is the top edge of the screen, on both sides. Taken a quarter
   down, it kept what sat above it at its rendered height, and in the wrapped
   source on a phone the heading at the top went under the toolbar. The edge

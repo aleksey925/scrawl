@@ -174,7 +174,7 @@ func (s *Service) Diff(ctx context.Context, rev, p string) (string, error) {
 		return "", fmt.Errorf("history: diff: %w", err)
 	}
 	args := []string{
-		"diff-tree", "--root", "--no-commit-id", "-r", "-M", "--raw", "-p", "-z", "--no-abbrev",
+		"diff-tree", "--root", "--no-commit-id", "-r", "--no-renames", "--raw", "-p", "-z", "--no-abbrev",
 		"--no-ext-diff", "--no-textconv", "--no-color",
 		rev, "--", cleaned,
 	}

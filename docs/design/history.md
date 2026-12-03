@@ -16,25 +16,26 @@ versions are compared.
   failure exits with 128 ([quirks](../quirks.md#git-and-git-hosts)). That holds
   only with `add.ignoreErrors` set to false and with `--sparse`, which scrawl
   passes, as a file it cannot read, or one outside a sparse checkout, also
-  exits with 1 and would be left out unseen. A file the repository already
-  tracks is staged even when an ignore rule names it, as git does. A remote
-  space adds an ignored file with `-f`, as what it holds is the copy it pushes.
-  The repository has to be rooted exactly at the notes root; one that merely
-  sits inside another repository is refused, never adopted. Only the files an
-  operation names are staged, never a folder, as `git add` of a folder stages
-  all it holds, a hidden file too, and never the worktree, because ignore rules
-  cannot express what `store` treats as visible: git will not descend into an
-  excluded directory, and a `.gitignore` among the notes outranks anything
-  scrawl writes. The store mutation and the commit are one critical section,
-  otherwise a second request's commit picks up the first one's write and signs
-  it with the wrong actor. That section never holds a network step
-  ([locks](remote-sync.md#locks)). A version is read by its blob, because a
-  path stops resolving against an older revision once a rename sits in between.
-  A failed commit is fatal only for an API token, so an agent never gets a 200
-  for a change history missed; a browser save survives it and the page says
-  history fell behind. Paths reach git NUL-separated on stdin and never in
-  argv, and the tracked set is read as the whole index rather than path by
-  path, because a reconcile of a large corpus does not fit in argv.
+  exits with 1 and would be left out unseen. `git add --sparse` came in git
+  2.34, so recording needs that git or a newer one. A file the repository
+  already tracks is staged even when an ignore rule names it, as git does. A
+  remote space adds an ignored file with `-f`, as what it holds is the copy it
+  pushes. The repository has to be rooted exactly at the notes root; one that
+  merely sits inside another repository is refused, never adopted. Only the
+  files an operation names are staged, never a folder, as `git add` of a folder
+  stages all it holds, a hidden file too, and never the worktree, because
+  ignore rules cannot express what `store` treats as visible: git will not
+  descend into an excluded directory, and a `.gitignore` among the notes
+  outranks anything scrawl writes. The store mutation and the commit are one
+  critical section, otherwise a second request's commit picks up the first
+  one's write and signs it with the wrong actor. That section never holds a
+  network step ([locks](remote-sync.md#locks)). A version is read by its blob,
+  because a path stops resolving against an older revision once a rename sits
+  in between. A failed commit is fatal only for an API token, so an agent never
+  gets a 200 for a change history missed; a browser save survives it and the
+  page says history fell behind. Paths reach git NUL-separated on stdin and
+  never in argv, and the tracked set is read as the whole index rather than
+  path by path, because a reconcile of a large corpus does not fit in argv.
 - A delete is a commit of the paths it names, and the trash it leaves at the
   root, `.scrawl-trash/`, is never staged, so git never tracks it. For the few
   minutes it is kept, `git status` in the notes folder lists it as untracked;
@@ -70,7 +71,9 @@ versions are compared.
   file, with no blob and no patch, as what git keeps for it is the path it
   points to, which `store` never shows. The patch of a version is the part of
   `git diff-tree` for that one path, as the path also matches the files of a
-  folder that stood there before or after. Past a copy the list goes on with
+  folder that stood there before or after, and it is taken with no rename
+  detection, as a file of that folder renamed onto the path, a hidden one too,
+  would show its name and its removed lines. Past a copy the list goes on with
   the file it was copied from, as `git log --follow` does, while the copy
   itself is shown as a new file. A restore is bounded by the same size an
   ordinary save takes: a text file by the size the editor saves, any other file

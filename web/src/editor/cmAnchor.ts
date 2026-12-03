@@ -2,8 +2,6 @@ import { syntaxTree } from '@codemirror/language';
 import type { Line } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
-import { holdPosition } from '../reader/position';
-
 import {
   anchorLine,
   atDocumentStart,
@@ -145,8 +143,4 @@ export function scrollAnchorToTop(view: EditorView, anchor: ReadingAnchor): void
   const target = doc.line(clamp(line, 1, doc.lines));
   const pos = view.lineWrapping ? target.from + Math.round(within * target.length) : target.from;
   view.dispatch({ effects: EditorView.scrollIntoView(pos, { y: 'start', yMargin: anchor.offset }) });
-}
-
-export function holdAnchorAtTop(view: EditorView, anchor: ReadingAnchor): () => void {
-  return holdPosition(() => scrollAnchorToTop(view, anchor), view.dom);
 }

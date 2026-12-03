@@ -166,6 +166,9 @@ func (m *mount) apiHistory(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *mount) currentFile(p string, entries []history.Entry) (rev, blob string) {
+	if len(entries) == 0 {
+		return "", ""
+	}
 	f, fi, err := m.spc.Store.Open(p)
 	if err != nil {
 		return "", ""

@@ -12,7 +12,7 @@ import {
   recallAnchor,
   type ReadingAnchor,
 } from './anchor';
-import { captureCaret, captureFromSource, holdAnchorAtTop } from './cmAnchor';
+import { captureCaret, captureFromSource, scrollAnchorToTop } from './cmAnchor';
 import { createPaneSync } from './paneSync';
 import type { LayoutMode } from './useLayoutMode';
 
@@ -81,7 +81,11 @@ export function useEditorPosition({
     if (source === undefined || sourceAt === undefined) {
       return;
     }
-    return holdAnchorAtTop(source, sourceAt);
+    return holdPosition(() => {
+      if (!readerMoved.current) {
+        scrollAnchorToTop(source, sourceAt);
+      }
+    }, source.dom);
   }, [view, sourceAt, liveView]);
 
   useEffect(() => {

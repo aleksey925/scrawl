@@ -1438,6 +1438,29 @@ func TestServiceDiff(t *testing.T) {
 		assert.Equal(t, want, diff)
 	})
 
+	t.Run("shows no hidden file of the folder renamed onto the path", func(t *testing.T) {
+		// arrange
+		s := newService(t)
+		writeFile(t, s.Root(), "vault/.env", "TOKEN=abc123\nHOST=example.com\nPORT=8080\nUSER=alex\n")
+		gitIn(t, s.Root(), "add", "-A")
+		gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "folder")
+		require.NoError(t, os.RemoveAll(filepath.Join(s.Root(), "vault")))
+		writeFile(t, s.Root(), "vault", "HOST=example.com\nPORT=8080\nUSER=alex\n")
+		gitIn(t, s.Root(), "add", "-A")
+		gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "file")
+		blob, err := s.Version(t.Context(), localHead(t, s.Root()), "vault")
+		require.NoError(t, err)
+
+		// act
+		diff, err := s.Diff(t.Context(), localHead(t, s.Root()), "vault")
+
+		// assert
+		require.NoError(t, err)
+		want := "diff --git a/vault b/vault\nnew file mode 100644\nindex 0000000.." + blob[:7] +
+			"\n--- /dev/null\n+++ b/vault\n@@ -0,0 +1,3 @@\n+HOST=example.com\n+PORT=8080\n+USER=alex\n"
+		assert.Equal(t, want, diff)
+	})
+
 	t.Run("refuses anything that is not an object id", func(t *testing.T) {
 		// arrange
 		s := newService(t)

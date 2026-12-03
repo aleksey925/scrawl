@@ -1653,6 +1653,25 @@ func TestAPIHistoryListOfAFile(t *testing.T) {
 	}
 }
 
+func TestAPIHistoryListOfAFileWithNoVersions(t *testing.T) {
+	// arrange
+	ts := newTestServer(t, testOpts{history: &fakeHistory{}})
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, "ignored.bin"), []byte{0, 1, 2}, 0o600))
+
+	// act
+	resp, body := ts.json(t, request{path: "/api/history/ignored.bin"})
+
+	// assert
+	require.Equal(t, http.StatusOK, resp.status, body)
+	assert.Equal(t, map[string]any{
+		"path":     "ignored.bin",
+		"rev":      "",
+		"text":     false,
+		"degraded": false,
+		"entries":  []any{},
+	}, body)
+}
+
 func TestAPIHistoryRaw(t *testing.T) {
 	picture, older := tinyPNG(t), []byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>")
 	moved := history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: "images/logo.png", Kind: history.KindRenamed}

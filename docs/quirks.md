@@ -377,6 +377,11 @@ words; the fact itself is written here.
   [History](design/history.md)
 - Git will not descend into an excluded directory, and a `.gitignore` among the
   notes outranks anything scrawl writes. [History](design/history.md)
+- `git add` given an ignored path exits with 1 and stages the rest.
+  `git check-ignore` refuses `--literal-pathspecs` as magic it does not
+  support, reads a leading `:` as magic, takes `./<path>` as the path, and
+  names a tracked file only with `--no-index`. Checked with git 2.47.3.
+  [History](design/history.md)
 - A path stops resolving against an older revision once a rename sits in
   between. [History](design/history.md)
 - A shallow clone breaks the log and the push.

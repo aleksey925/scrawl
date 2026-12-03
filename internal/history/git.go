@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -19,6 +20,8 @@ const (
 	maxListBytes     = 32 << 20
 	maxStderrBytes   = 8 << 10
 )
+
+const literalPathspecs = "--literal-pathspecs"
 
 var (
 	errOutputCap = errors.New("output cap reached")
@@ -32,6 +35,7 @@ type command struct {
 	timeout time.Duration
 	network bool
 	exitOne bool
+	paths   bool
 }
 
 type gitRun struct {
@@ -91,11 +95,15 @@ func (s *Service) run(ctx context.Context, c command) ([]byte, error) {
 	if timeout <= 0 {
 		timeout = s.timeout()
 	}
+	base := s.baseArgs()
+	if c.paths {
+		base = slices.DeleteFunc(base, func(arg string) bool { return arg == literalPathspecs })
+	}
 	return runGit(ctx, gitRun{
 		git:     s.git,
 		dir:     s.root,
 		env:     s.env(c.network),
-		base:    s.baseArgs(),
+		base:    base,
 		args:    c.args,
 		stdin:   c.stdin,
 		limit:   c.limit,
@@ -119,7 +127,7 @@ func (s *Service) baseArgs() []string {
 func hardenedArgs(root string) []string {
 	return []string{
 		"--no-pager",
-		"--literal-pathspecs",
+		literalPathspecs,
 		"-c", "safe.directory=" + root,
 		"-c", "core.hooksPath=/dev/null",
 		"-c", "core.fsmonitor=",

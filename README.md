@@ -32,8 +32,8 @@ It ships as one static binary or a Docker image.
   notes keep one style and stay easy to read and diff as plain files in git
 - **Diagrams**: Mermaid and PlantUML, drawn in the browser with no Java and no
   PlantUML server
-- **History**: every page keeps its past versions, with a semantic diff between
-  them that ignores reformatting and marks the words that changed
+- **History**: every note and file keeps its past versions. A note's diff
+  ignores reformatting and marks the words that changed
 - **Nothing gets lost**: unsaved text survives a closed tab, a save never
   overwrites someone else's change, and with history on every save is a git
   commit

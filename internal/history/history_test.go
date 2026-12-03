@@ -396,29 +396,51 @@ func TestServiceRecord(t *testing.T) {
 		assert.Equal(t, ":colon.md", entries[0].Path)
 	})
 
-	t.Run("ignores a path whose extension is not versioned", func(t *testing.T) {
+	t.Run("versions a file of any type", func(t *testing.T) {
 		// arrange
 		s := newService(t)
 
 		// act
-		err := record(t, s, Op{Actor: "alex", Paths: []string{"notes.txt"}}, map[string]string{"notes.txt": "plain\n"})
+		err := record(t, s, Op{Actor: "alex", Paths: []string{"notes.txt", "notes.md", "data.bin"}},
+			map[string]string{"notes.txt": "plain\n", "notes.md": "markdown\n", "data.bin": "\x00\x01"})
 
 		// assert
 		require.NoError(t, err)
-		assert.Equal(t, 0, commitCount(t, s))
+		assert.Equal(t, []string{"data.bin", "notes.md", "notes.txt"}, trackedPaths(t, s))
 	})
 
-	t.Run("versions the configured extensions", func(t *testing.T) {
+	t.Run("leaves out a file the repository ignores and records the rest", func(t *testing.T) {
 		// arrange
-		s := newService(t, func(c *Config) { c.Extensions = []string{"txt"} })
+		root := t.TempDir()
+		gitInit(t, root)
+		writeFile(t, root, ".gitignore", "*.log\n")
+		s := serviceAt(t, root)
 
 		// act
-		err := record(t, s, Op{Actor: "alex", Paths: []string{"notes.txt", "notes.md"}},
-			map[string]string{"notes.txt": "plain\n", "notes.md": "markdown\n"})
+		err := record(t, s, Op{Actor: "alex", Paths: []string{"build.log", "notes.md"}},
+			map[string]string{"build.log": "noise\n", "notes.md": "markdown\n"})
 
 		// assert
 		require.NoError(t, err)
-		assert.Equal(t, []string{"notes.txt"}, trackedPaths(t, s))
+		assert.False(t, s.Degraded())
+		assert.Equal(t, []string{"notes.md"}, trackedPaths(t, s))
+	})
+
+	t.Run("records nothing when every path is ignored", func(t *testing.T) {
+		// arrange
+		root := t.TempDir()
+		gitInit(t, root)
+		writeFile(t, root, ".gitignore", "*.log\n")
+		writeFile(t, root, "other.md", "untouched\n")
+		s := serviceAt(t, root)
+
+		// act
+		err := record(t, s, Op{Actor: "alex", Paths: []string{"build.log"}}, map[string]string{"build.log": "noise\n"})
+
+		// assert
+		require.NoError(t, err)
+		assert.False(t, s.Degraded())
+		assert.Empty(t, trackedPaths(t, s))
 	})
 
 	t.Run("refuses a path that escapes the root and never runs the mutation", func(t *testing.T) {
@@ -729,7 +751,7 @@ func TestServiceReconcile(t *testing.T) {
 
 		// assert
 		require.NoError(t, err)
-		assert.Equal(t, []string{"one.md", "sub/two.md"}, trackedPaths(t, s))
+		assert.Equal(t, []string{"notes.txt", "one.md", "sub/two.md"}, trackedPaths(t, s))
 
 		entries, err := s.Log(t.Context(), "one.md", 0)
 		require.NoError(t, err)

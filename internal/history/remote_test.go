@@ -58,7 +58,7 @@ func remoteService(t *testing.T, dir, bare string, tune ...func(*Remote)) *Servi
 	}
 	return serviceAt(t, dir, func(cfg *Config) {
 		cfg.Remote = rm
-		cfg.TrackAll = true
+		cfg.TrackIgnored = true
 	})
 }
 
@@ -474,7 +474,7 @@ func TestUnsyncedFiltersBeforeItCaps(t *testing.T) {
 	dir := cloneOf(t, bare)
 	svc := serviceAt(t, dir, func(cfg *Config) {
 		cfg.Remote = &Remote{URL: bare, Branch: initialBranch}
-		cfg.TrackAll = true
+		cfg.TrackIgnored = true
 		cfg.Visible = func(p string) bool { return !strings.HasPrefix(p, "hidden/") }
 	})
 	for i := range unsyncedCap + 1 {

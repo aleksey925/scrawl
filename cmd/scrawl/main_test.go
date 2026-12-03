@@ -591,7 +591,8 @@ func TestReconcileImportsWhatTheStoreShows(t *testing.T) {
 
 	plain, err := hist.Log(t.Context(), "notes.txt", 0)
 	require.NoError(t, err)
-	assert.Empty(t, plain, "only the versioned extensions are imported")
+	require.Len(t, plain, 1)
+	assert.Equal(t, entries[0].Rev, plain[0].Rev)
 }
 
 func notesAt(t *testing.T, root string) *store.Store {

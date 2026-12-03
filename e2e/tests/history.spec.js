@@ -11,10 +11,26 @@ const text = require('../support/text');
 const lightTheme = require('../../internal/theme/themes/light.json');
 
 const FOLDER = 'e2e-history';
+const RED_DOT = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const CLEAR_DOT = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
 function freshDoc(name) {
     const stamp = Date.now();
     return {docPath: `${FOLDER}/${name}-${stamp}.md`, stamp};
+}
+
+function versionCount(page, filePath) {
+    return jsonRequest(page, 'GET', HISTORY.url.api(`/history/${filePath}`))
+        .then((res) => (res.status === 200 ? JSON.parse(res.body).entries.length : 0));
+}
+
+async function writeOnDisk(page, filePath, versions) {
+    for (const [index, content] of versions.entries()) {
+        writeFixture(filePath, content, HISTORY);
+        await expect.poll(() => versionCount(page, filePath), {timeout: 15_000}).toBe(index + 1);
+    }
 }
 
 async function saveInEditor(page, body) {
@@ -511,6 +527,98 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await shot(page, 'history-readonly');
+    });
+
+    test('a text file has its versions, its patch, and Undo and Restore, as a note does', async ({page}) => {
+        // arrange
+        const stamp = Date.now();
+        const filePath = `${FOLDER}/list-${stamp}.txt`;
+        const first = `milk ${stamp}\nbread\n`;
+        const created = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${filePath}`), {content: first, rev: ''});
+        const edited = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${filePath}`),
+            {content: `${first}eggs\n`, rev: JSON.parse(created.body).rev});
+        expect(edited.status).toBe(200);
+        await page.goto(HISTORY.url.doc(filePath));
+
+        // act
+        await page.getByTestId('file-history').click();
+
+        // assert
+        await expect(page).toHaveURL(HISTORY.url.history(filePath));
+        await expect(page.getByTestId('file')).toBeVisible();
+        await expect(page.getByTestId('version')).toHaveCount(2);
+        await expect(page.getByTestId('history-diff')).toContainText('eggs');
+        await expect(page.getByTestId('history-diff-view')).toHaveCount(0);
+        await expect(page.getByTestId('history-actions-hint')).toHaveText('Takes out only this change. Later changes stay.');
+        await shot(page, 'history-text-file');
+
+        // act
+        await page.getByTestId('version-undo').click();
+        await page.getByTestId('modal-confirm').click();
+
+        // assert
+        await expect(page.locator('[data-testid=toast][data-kind="ok"]')).toContainText(text.toast.undone);
+        await expect.poll(() => readFixture(filePath, HISTORY)).toBe(first);
+        await expect(page.getByTestId('version')).toHaveCount(3);
+        await expect(page.getByTestId('file-code')).not.toContainText('eggs');
+    });
+
+    test('a picture shows each version before and after its change, and is restored', async ({page}) => {
+        // arrange
+        const filePath = `${FOLDER}/dot-${Date.now()}.png`;
+        await writeOnDisk(page, filePath, [RED_DOT, CLEAR_DOT]);
+        const loaded = (side) => page.getByTestId(`version-file-${side}`).locator('img')
+            .evaluate((img) => img.complete && img.naturalWidth);
+
+        // act
+        await page.goto(HISTORY.url.history(filePath));
+
+        // assert
+        await expect(page.getByTestId('version')).toHaveCount(2);
+        await expect.poll(() => loaded('before')).toBe(1);
+        await expect.poll(() => loaded('after')).toBe(1);
+        await expect(page.getByTestId('version-file-note')).toHaveCount(0);
+        await expect(page.getByTestId('version-undo')).toHaveCount(0);
+        await expect(page.getByTestId('version-restore')).toHaveCount(0);
+        await shot(page, 'history-picture');
+
+        // act
+        await page.getByTestId('version').nth(1).click();
+
+        // assert
+        await expect(page.getByTestId('version-file-before')).toHaveCount(0);
+        await expect.poll(() => loaded('after')).toBe(1);
+        await expect(page.getByTestId('version-undo')).toHaveCount(0);
+        await expect(page.getByTestId('history-actions-hint')).toHaveText('Brings the whole file back to this version.');
+
+        // act
+        await page.getByTestId('version-restore').click();
+        await expect(page.locator('[data-testid=modal][data-variant="confirm"]')).toContainText('The file is overwritten with the version from');
+        await page.getByTestId('modal-confirm').click();
+
+        // assert
+        await expect(page.locator('[data-testid=toast][data-kind="ok"]')).toContainText(text.toast.restored);
+        await expect.poll(() => fs.readFileSync(fixtureFile(filePath, HISTORY)).equals(RED_DOT)).toBe(true);
+        await expect(page.getByTestId('version')).toHaveCount(3);
+    });
+
+    test('a file that is neither text nor a picture offers each version as a download', async ({page}) => {
+        // arrange
+        const filePath = `${FOLDER}/data-${Date.now()}.bin`;
+        await writeOnDisk(page, filePath, [Buffer.from([0, 1, 2]), Buffer.from([0, 1, 2, 3])]);
+
+        // act
+        await page.goto(HISTORY.url.history(filePath));
+
+        // assert
+        await expect(page.getByTestId('version-file-note')).toHaveText('This file cannot be shown here. Download a version to open it.');
+        await expect(page.getByTestId('version-file-before').getByTestId('version-file-size')).toHaveText('3 B');
+        await expect(page.getByTestId('version-file-after').getByTestId('version-file-size')).toHaveText('4 B');
+        const href = await page.getByTestId('version-file-after').getByTestId('version-file-download').getAttribute('href');
+        const downloaded = await page.evaluate((url) => fetch(url).then((res) => res.arrayBuffer()).then((buf) => Array.from(new Uint8Array(buf))), href);
+        expect(downloaded).toEqual([0, 1, 2, 3]);
+        await expect(page.getByTestId('version-undo')).toHaveCount(0);
+        await shot(page, 'history-other-file');
     });
 
     test('the History action leads to the page, and is gone where history is off', async ({page}) => {

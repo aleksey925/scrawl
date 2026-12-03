@@ -118,9 +118,10 @@ How the app works on a phone.
   only where the space records versions, a reader without the right to write
   sees no Rename, Move to or Delete, and the page width is not on a phone.
   Outline and Find in note are not in it, as they are in the capsule. The `⋯`
-  of a file holds Download, Copy link, Rename, Move to... and Delete. A row of
-  a list has a sheet of its own ([sidebar](sidebar.md)), and the outline is a
-  sheet with the same grabber and round ✕.
+  of a file holds Download, History, Copy link, Rename, Move to... and Delete,
+  History again only where the space records versions. A row of a list has a
+  sheet of its own ([sidebar](sidebar.md)), and the outline is a sheet with the
+  same grabber and round ✕.
 - The search and Find in note are light cards over the keyboard, as the capsule
   holds no field: a field in a bar of buttons squeezed both, and the keyboard
   covered the bar. The search fills the screen and covers the tab bar, with the

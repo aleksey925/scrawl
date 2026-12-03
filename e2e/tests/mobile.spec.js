@@ -4939,6 +4939,39 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(3);
     });
 
+    test('the sheet of a file has History after Download, and it opens the versions of the file', async ({page}) => {
+        // arrange
+        const file = `${HISTORY_FOLDER}/plain-${Date.now()}.txt`;
+        await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
+        const saved = await page.evaluate((url) => fetch(url, {
+            method: 'PUT',
+            headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
+            body: JSON.stringify({content: 'just text\n', rev: ''}),
+        }).then((res) => res.status), HISTORY.url.api(`/file/${file}`));
+        expect(saved).toBe(200);
+        await page.goto(HISTORY.url.doc(file));
+
+        // act
+        await page.getByTestId('file-menu').tap();
+
+        // assert
+        await openedMenu(page, 'file-menu-dropdown');
+        expect(await page.getByTestId('file-menu-dropdown').locator('[data-testid^=file-]')
+            .evaluateAll((items) => items.map((el) => el.dataset.testid))).toEqual([
+            'file-download', 'file-menu-history', 'file-menu-copy-link', 'file-menu-rename', 'file-menu-move', 'file-menu-delete',
+        ]);
+
+        // act
+        await page.getByTestId('file-menu-history').tap();
+
+        // assert
+        await expect(page).toHaveURL(HISTORY.url.history(file));
+        await expect(page.getByTestId('history-dialog')).toBeVisible();
+        await expect(page.getByTestId('version')).toHaveCount(1);
+        await expect(page.getByTestId('history-diff')).toContainText('just text');
+        await shot(page, 'mobile-history-file');
+    });
+
     test('the history sheet of a read-only space lists the versions and offers no Restore', async ({page}) => {
         // act
         await signIn(page, {baseURL: READONLY.baseURL, from: routes.history(DOC)});

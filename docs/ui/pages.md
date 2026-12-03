@@ -241,9 +241,9 @@ opens over them.
   engine to load, nor PlantUML for mermaid's. A diagram that could not be drawn
   shows its source again under the error, and one drawn again for a new theme
   keeps the old picture until the new one is ready.
-- History is a large dialog over the note at `/history/<path>`, so a link and
-  Back still reach it: what the picked version changed on the left, the
-  versions with the colored initial of their author and a tag on the right,
+- History is a large dialog over the note or the file at `/history/<path>`, so
+  a link and Back still reach it: what the picked version changed on the left,
+  the versions with the colored initial of their author and a tag on the right,
   Undo and Restore below them. The tag says how a version was made when it was
   not in the app (API, On disk) and otherwise what it did (Create, Edit,
   Rename, Delete), always in gray: a colored tag looked like a button. Closing
@@ -254,16 +254,16 @@ opens over them.
   `restorable`: never a deletion and never the text the file has now, hashed
   the way git names a blob. It says which can be undone in `undoable`: never
   the first version, a deletion, a rename alone or a rename out of a path that
-  is no note. The client read it off the blob and the row's place once, and the
-  newest row stops being the current text the moment the file changes on disk.
-  On a phone the history is a sheet of nearly the screen's height, "History"
-  and the count of versions over the file's name, and each version a card with
-  its time, marked current for the text the file has now, the initial and the
-  name of who made it, a user, a token's name or "outside the app", the tag,
-  and "as" and the old path when the file moved. The picked card, the first one
-  at the start, opens to show the switches of Rendered and Source and of Split
-  and Unified, the change, then Undo and Restore. On a desktop the two stand
-  below the versions, for the picked one. Both are small buttons with the
+  is no text file. The client read it off the blob and the row's place once,
+  and the newest row stops being the current text the moment the file changes
+  on disk. On a phone the history is a sheet of nearly the screen's height,
+  "History" and the count of versions over the file's name, and each version a
+  card with its time, marked current for the text the file has now, the initial
+  and the name of who made it, a user, a token's name or "outside the app", the
+  tag, and "as" and the old path when the file moved. The picked card, the
+  first one at the start, opens to show the switches of Rendered and Source and
+  of Split and Unified, the change, then Undo and Restore. On a desktop the two
+  stand below the versions, for the picked one. Both are small buttons with the
   accent for text, as they sit in a row of a list and not at the foot of a
   screen: on a phone 36px and tinted with the accent, on a desktop 32px, framed
   and on the ground of a button, as the tint all but vanished on the gray
@@ -281,6 +281,15 @@ opens over them.
   change out of. An undo whose lines, or lines next to them, were changed again
   later is refused in a toast. Each asks first, the address stays
   `/history/<path>`, and the ✕ goes back to the note.
+- A file that is not a note has the same history, from History among the
+  actions of its page, the icon in the topbar and the row of its `⋯`, as a note
+  has, and its texts say file where a note's say note. A text file shows the
+  patch of a version, with no Rendered and no Split, and has Undo and Restore.
+  A picture shows the picture before the change and the one of the version side
+  by side, each with its size and a Download under it, and a file that is
+  neither shows the two sizes and the two downloads under one line that says it
+  cannot be shown here. Neither has Undo, as only text is merged, and the line
+  under the buttons gives no reason for that.
 
 ## An HTML app
 

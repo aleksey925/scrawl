@@ -263,6 +263,8 @@ export interface HistoryEntry {
 
 export interface HistoryResponse {
   path: string;
+  rev: string;
+  text: boolean;
   degraded: boolean;
   entries: HistoryEntry[];
 }
@@ -282,12 +284,19 @@ export interface DiffRow {
   inline?: DiffSide;
 }
 
+export type VersionType = 'markdown' | 'text' | 'image' | 'other';
+
+export type VersionSide = 'before' | 'after';
+
 export interface HistoryVersionResponse {
   path: string;
   rev: string;
-  diff: string;
+  type: VersionType;
+  diff?: string;
   changes?: DiffRow[];
   content?: string;
+  before_size?: number;
+  after_size?: number;
 }
 
 export interface VersionWriteRequest {

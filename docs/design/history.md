@@ -1,27 +1,35 @@
 # History
 
-Git-backed versions of the notes, and how two versions are compared.
+Git-backed versions of the notes and the other files of a space, and how two
+versions are compared.
 
 ## Recording
 
 - Document history is git and optional: `--history=auto|on|off`, except for a
-  remote space, where it is always on and tracks every visible file - one that
-  stopped recording would also stop pushing, and the editor opens far more
-  types than the extension list keeps. The repository has to be rooted exactly
-  at the notes root; one that merely sits inside another repository is refused,
-  never adopted. Only the paths an operation names are staged, never the
-  worktree, because ignore rules cannot express what `store` treats as visible:
-  git will not descend into an excluded directory, and a `.gitignore` among the
-  notes outranks anything scrawl writes. The store mutation and the commit are
-  one critical section, otherwise a second request's commit picks up the first
-  one's write and signs it with the wrong actor. That section never holds a
-  network step ([locks](remote-sync.md#locks)). A version is read by its blob,
-  because a path stops resolving against an older revision once a rename sits
-  in between. A failed commit is fatal only for an API token, so an agent never
-  gets a 200 for a change history missed; a browser save survives it and the
-  page says history fell behind. Paths reach git NUL-separated on stdin and
-  never in argv, and the tracked set is read as the whole index rather than
-  path by path, because a reconcile of a large corpus does not fit in argv.
+  remote space, where it is always on, as one that stopped recording would also
+  stop pushing. It tracks every file `store` shows, a note, a text file, a
+  picture or anything else, as a version of a file is wanted as much as one of
+  a note. A local space leaves out a file its repository ignores: the paths
+  pass through `git check-ignore` before `git add`, which refuses an ignored
+  path and stages nothing else when it does, and each goes as `./<path>`, as
+  that command refuses `--literal-pathspecs` and a leading `:` is pathspec
+  magic ([quirks](../quirks.md#git-and-git-hosts)). A remote space adds an
+  ignored file with `-f`, as what it holds is the copy it pushes. The
+  repository has to be rooted exactly at the notes root; one that merely sits
+  inside another repository is refused, never adopted. Only the paths an
+  operation names are staged, never the worktree, because ignore rules cannot
+  express what `store` treats as visible: git will not descend into an excluded
+  directory, and a `.gitignore` among the notes outranks anything scrawl
+  writes. The store mutation and the commit are one critical section, otherwise
+  a second request's commit picks up the first one's write and signs it with
+  the wrong actor. That section never holds a network step
+  ([locks](remote-sync.md#locks)). A version is read by its blob, because a
+  path stops resolving against an older revision once a rename sits in between.
+  A failed commit is fatal only for an API token, so an agent never gets a 200
+  for a change history missed; a browser save survives it and the page says
+  history fell behind. Paths reach git NUL-separated on stdin and never in
+  argv, and the tracked set is read as the whole index rather than path by
+  path, because a reconcile of a large corpus does not fit in argv.
 - A delete is a commit of the paths it names, and the trash it leaves at the
   root, `.scrawl-trash/`, is never staged, so git never tracks it. For the few
   minutes it is kept, `git status` in the notes folder lists it as untracked;
@@ -41,14 +49,15 @@ Git-backed versions of the notes, and how two versions are compared.
   Every git call drops each `GIT_*` variable of the host, because `GIT_DIR`,
   `GIT_INDEX_FILE` or an author override would send a commit somewhere we never
   looked, and `safe.directory` names the exact root, never `*`.
-- History answers only for paths the app would serve anyway: markdown, and
-  visible to `store`. Git tracks whatever the repository holds, a file the
-  store hides included, so without that check the history routes are a second
-  way into the notes with no policy on them. A version renamed out of a hidden
-  file is shown as written from nothing, is not `undoable`, and its undo is a
-  `409`, so the hidden text never reaches the page or a note. A blob is
+- History answers only for paths the app would serve anyway: a file visible to
+  `store`, and not a folder. Git tracks whatever the repository holds, a file
+  the store hides included, so without that check the history routes are a
+  second way into the notes with no policy on them. A version renamed out of a
+  hidden file is shown as written from nothing, is not `undoable`, and its undo
+  is a `409`, so the hidden text never reaches the page or a note. A blob is
   resolved from the commit and the path it belonged to, never taken from the
-  request, and a restore is bounded by the same size an ordinary save takes.
+  request, and a restore is bounded by the same size an ordinary save takes: a
+  text file by the size the editor saves, any other file by the upload cap.
 
 ## Undo and restore
 
@@ -71,9 +80,13 @@ Git-backed versions of the notes, and how two versions are compared.
   is not the text on disk now, and `undoable` when the version has text both
   before and after its change and the two differ, which leaves out the first
   version, a deletion, a rename alone and a rename out of a path that is no
-  note. Both are checked against the revision the page read, an undo before it
-  merges, along with the size of the text on disk, and both write through
-  `store`, formatted as a save is and under the same size.
+  text file. Only a text file is merged, by its name on both sides and by its
+  bytes on disk, as `merge-file` on a picture writes a broken one. The list of
+  versions carries `text` for that, and `rev`, the revision of the file on
+  disk, which the page sends back with a write, as `/api/file/` reads no file
+  that is not text. Both are checked against the revision the page read, an
+  undo before it merges, along with the size of the text on disk, and both
+  write through `store`, formatted as a save is and under the same size.
 
 ## Comparing versions
 
@@ -96,6 +109,14 @@ Git-backed versions of the notes, and how two versions are compared.
   inside it, for the reason the editor with wrap off does
   ([quirks](../quirks.md#ios-and-safari)), and a version too large or too slow
   to compare still answers with the patch alone.
+- A version of a file that is not a note is shown by its kind, which the server
+  sends as `type`. A text file shows its patch alone, as there is no page to
+  render. A picture shows the file before the change and the file of the
+  version, from `?raw=before` and `?raw=after` on the version, served with the
+  headers and the policy of `/raw/`. Any other file shows the size of each side
+  and offers each as a download from the same place. The picture on a file's
+  page carries the time of its last change in its query, as `/raw/` is cached
+  for minutes and a restore would show the old picture.
 - The editor's Changes compares the text in the editor with the text last
   saved, through `POST /api/compare`, which takes both and answers with the
   rows. Both sides are rendered as the preview is, under its size cap each and

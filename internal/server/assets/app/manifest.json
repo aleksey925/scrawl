@@ -2825,7 +2825,6 @@
       "_AsyncContent.js",
       "_storage.js",
       "_client.js",
-      "_errors.js",
       "_NoteExtensions.js",
       "_icons.js",
       "index.html",

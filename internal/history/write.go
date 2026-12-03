@@ -3,9 +3,11 @@ package history
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -134,17 +136,51 @@ func (s *Service) commitLocked(ctx context.Context, actor, msg string, paths []s
 }
 
 func (s *Service) stage(ctx context.Context, paths []string, timeout time.Duration) error {
-	var stdin bytes.Buffer
-	for _, p := range paths {
-		stdin.WriteString(p)
-		stdin.WriteByte(0)
-	}
 	args := []string{"add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"}
-	if s.cfg.TrackAll {
+	if s.cfg.TrackIgnored {
 		args = append(args, "-f")
+	} else {
+		kept, err := s.notIgnored(ctx, paths, timeout)
+		if err != nil {
+			return err
+		}
+		paths = kept
 	}
-	_, err := s.run(ctx, command{args: args, stdin: stdin.Bytes(), timeout: timeout})
+	if len(paths) == 0 {
+		return nil
+	}
+	_, err := s.run(ctx, command{args: args, stdin: nulList(paths), timeout: timeout})
 	return err
+}
+
+func (s *Service) notIgnored(ctx context.Context, paths []string, timeout time.Duration) ([]string, error) {
+	relative := make([]string, 0, len(paths))
+	for _, p := range paths {
+		relative = append(relative, "./"+p)
+	}
+	args := []string{"check-ignore", "-z", "--stdin"}
+	c := command{args: args, stdin: nulList(relative), timeout: timeout, limit: maxListBytes, exitOne: true, paths: true}
+	out, err := s.run(ctx, c)
+	if err != nil && !errors.Is(err, errExitOne) {
+		return nil, err
+	}
+	ignored := map[string]struct{}{}
+	for _, p := range splitNul(out) {
+		ignored[strings.TrimPrefix(p, "./")] = struct{}{}
+	}
+	return slices.DeleteFunc(slices.Clone(paths), func(p string) bool {
+		_, skip := ignored[p]
+		return skip
+	}), nil
+}
+
+func nulList(paths []string) []byte {
+	var res bytes.Buffer
+	for _, p := range paths {
+		res.WriteString(p)
+		res.WriteByte(0)
+	}
+	return res.Bytes()
 }
 
 func (s *Service) stageable(ctx context.Context, paths []string, timeout time.Duration) ([]string, error) {
@@ -191,9 +227,7 @@ func (s *Service) recordPaths(paths []string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if s.versioned(cleaned) {
-			res = append(res, cleaned)
-		}
+		res = append(res, cleaned)
 	}
 	slices.Sort(res)
 	return slices.Compact(res), nil
@@ -207,9 +241,7 @@ func (s *Service) mutatedPaths(paths []string) []string {
 			log.Printf("[WARN] %s: skipping %q, which the mutation reported: %v", s.tag(), p, err)
 			continue
 		}
-		if s.versioned(cleaned) {
-			res = append(res, cleaned)
-		}
+		res = append(res, cleaned)
 	}
 	return res
 }
@@ -235,9 +267,7 @@ func (s *Service) reconcilePaths(ctx context.Context) ([]string, error) {
 			log.Printf("[WARN] %s: skipping %q: %v", s.tag(), p, cErr)
 			continue
 		}
-		if s.versioned(cleaned) {
-			add(cleaned)
-		}
+		add(cleaned)
 	}
 
 	tracked, err := s.tracked(ctx, s.initTimeout())

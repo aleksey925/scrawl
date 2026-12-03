@@ -10,13 +10,13 @@ import { Page, PageTitle } from '../components/Page';
 import { FieldMenuItem, menuRectOf, PopupMenu } from '../components/PopupMenu';
 import { SheetRow } from '../components/Sheet';
 import {
-  IconDots, IconDownload, IconEdit, IconFileOff, IconLink, IconMoveTo, IconPencil, IconPlay, IconTrash,
+  IconDots, IconDownload, IconEdit, IconFileOff, IconHistory, IconLink, IconMoveTo, IconPencil, IconPlay, IconTrash,
 } from '../icons';
-import { runState } from '../paths';
+import { historyUrl, runState } from '../paths';
 import { usePlatform } from '../platform';
 import { useDocumentControls } from '../reader/useDocumentControls';
 import { openViewer } from '../reader/viewer';
-import { layout, layoutBreakpoints, useBelow } from '../theme';
+import { layout, layoutBreakpoints, useAtLeast, useBelow } from '../theme';
 
 import { Capsule, CapsuleAction } from './Capsule';
 import { useFileActions } from './fileActionsContext';
@@ -118,7 +118,7 @@ function Picture({ file, raw }: { file: FilePageResponse; raw: string }): JSX.El
       >
         <img
           ref={image}
-          src={raw}
+          src={`${raw}?v=${encodeURIComponent(file.mod_time)}`}
           alt={file.name}
           style={scale > 1 && size !== undefined ? { width: size.width * scale, imageRendering: 'pixelated' } : undefined}
           onLoad={(event) => setSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
@@ -152,10 +152,12 @@ function TextLines({ file }: { file: FilePageResponse }): JSX.Element {
 }
 
 function FileActionsBar({ file, raw }: { file: FilePageResponse; raw: string }): JSX.Element {
-  const { canWrite } = useAccount();
+  const { canWrite, me } = useAccount();
   const location = useLocation();
+  const navigate = useNavigate();
   const actions = useFileActions();
   const runInTab = useRunInTab();
+  const wide = useAtLeast(layoutBreakpoints.compactTopbar);
   const runHere =
     runInTab === undefined
       ? undefined
@@ -168,6 +170,9 @@ function FileActionsBar({ file, raw }: { file: FilePageResponse; raw: string }):
     <>
       {canWrite && file.edit_url !== undefined && <TopbarAction testId="file-edit" label="Edit" to={file.edit_url} />}
       {file.run_url !== undefined && <TopbarAction testId="file-run" label="Run" icon={IconPlay} to={file.run_url} state={runState(location)} onClick={runHere} />}
+      {wide && me?.history_on === true && (
+        <TopbarAction testId="file-history" label="History" icon={IconHistory} to={historyUrl(file.path)} />
+      )}
       <Hint label="Download">
         <ActionIcon
           data-testid="file-download"
@@ -189,6 +194,15 @@ function FileActionsBar({ file, raw }: { file: FilePageResponse; raw: string }):
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown data-testid="file-menu-dropdown">
+          {me?.history_on === true && (
+            <Menu.Item
+              data-testid="file-menu-history"
+              leftSection={<IconHistory size={layout.iconSizeSmall} />}
+              onClick={() => void navigate(historyUrl(file.path))}
+            >
+              History
+            </Menu.Item>
+          )}
           <Menu.Item
             data-testid="file-menu-copy-link"
             leftSection={<IconLink size={layout.iconSizeSmall} />}
@@ -230,7 +244,7 @@ function FileActionsBar({ file, raw }: { file: FilePageResponse; raw: string }):
 }
 
 function FileBar({ file, raw }: { file: FilePageResponse; raw: string }): JSX.Element {
-  const { canWrite } = useAccount();
+  const { canWrite, me } = useAccount();
   const location = useLocation();
   const navigate = useNavigate();
   const runInTab = useRunInTab();
@@ -274,7 +288,14 @@ function FileBar({ file, raw }: { file: FilePageResponse; raw: string }): JSX.El
         testPrefix="file-menu"
         opened={menuOpened}
         onClose={closeMenu}
-        lead={<SheetRow testId="file-download" icon={IconDownload} label="Download" href={raw} download={file.name} onClick={closeMenu} />}
+        lead={
+          <>
+            <SheetRow testId="file-download" icon={IconDownload} label="Download" href={raw} download={file.name} onClick={closeMenu} />
+            {me?.history_on === true && (
+              <SheetRow testId="file-menu-history" icon={IconHistory} label="History" to={historyUrl(file.path)} onClick={closeMenu} />
+            )}
+          </>
+        }
       />
     </>
   );

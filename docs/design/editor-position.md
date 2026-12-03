@@ -35,7 +35,12 @@ other.
 - The wrap button keeps the place in the source as well. Turning wrap on or off
   changes the height of every long line, and on a touch screen moves the scroll
   from the editor to the pane, so the place is taken before the switch and the
-  source is held at it after.
+  source is held at it after. While the text has the focus and the cursor is on
+  screen, the place is the cursor at its distance from the top: on a phone the
+  button is only on the toolbar over the keyboard, so the cursor is always
+  there, and the line at the top kept the cursor's line out of sight. With wrap
+  off the source is held at the start of the line, as the anchor's place in a
+  long line scrolled the text sideways to the middle of it.
 
 ## Split panes
 

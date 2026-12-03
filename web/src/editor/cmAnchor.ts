@@ -59,6 +59,28 @@ export function captureFromSource(view: EditorView, path: string, rev: string): 
   };
 }
 
+export function captureCaret(view: EditorView, path: string, rev: string): ReadingAnchor | undefined {
+  if (!view.hasFocus) {
+    return undefined;
+  }
+  const scroller = sourceScroller(view);
+  const top = scroller.getBoundingClientRect().top + scroller.clientTop;
+  const head = view.state.selection.main.head;
+  const caret = view.coordsAtPos(head);
+  if (caret === null || caret.top < top || caret.bottom > top + scroller.clientHeight) {
+    return undefined;
+  }
+  const line = view.state.doc.lineAt(head);
+  return {
+    path,
+    rev,
+    startLine: line.number,
+    endLine: line.number,
+    fractionWithinBlock: line.length > 0 ? (head - line.from) / line.length : 0,
+    offset: caret.top - top,
+  };
+}
+
 export const codeNodes: ReadonlySet<string> = new Set(['FencedCode', 'CodeBlock']);
 
 const leafNodes = new Set([
@@ -116,7 +138,7 @@ export function scrollAnchorToTop(view: EditorView, anchor: ReadingAnchor): void
   const doc = view.state.doc;
   const { line, within } = anchorLine(anchor);
   const target = doc.line(clamp(line, 1, doc.lines));
-  const pos = target.from + Math.round(within * target.length);
+  const pos = view.lineWrapping ? target.from + Math.round(within * target.length) : target.from;
   view.dispatch({ effects: EditorView.scrollIntoView(pos, { y: 'start', yMargin: anchor.offset }) });
 }
 

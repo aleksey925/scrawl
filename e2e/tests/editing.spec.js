@@ -7,7 +7,7 @@ const docs = require('../support/docs');
 const {
     MAIN, PAST_DRAFT_DELAY_MS, SHARED, dialogButtons, editorStatus, fixtureFile, holdRoute, nameOf, okToast, pressShortcut, readFixture, recordPrompts,
     refuseDrafts, removeFixture, rgb, routes, save, setRefusingDrafts, setSource, shot, signIn, sourceText, stays, storedDrafts,
-    writeFixture,
+    writeFixture, scrollPreviewTo, scrollSourceTo, sourceLineTop, staysNear,
 } = require('../support/helpers');
 const text = require('../support/text');
 const lightTheme = require('../../internal/theme/themes/light.json');
@@ -2275,6 +2275,34 @@ test.describe('editing', () => {
         await expect.poll(headingOffset).toBeLessThan(250);
         expect(await headingOffset()).toBeGreaterThan(-250);
         await shot(page, 'editing-reading-position');
+
+        removeFixture(docPath);
+    });
+
+    test('Source and the wrap button keep the place the preview of Split was scrolled to', async ({page}) => {
+        // arrange
+        const docPath = scratch('layout-place');
+        const filler = (mark) => Array.from({length: 12}, (_, index) =>
+            `Абзац ${mark}-${index}: ${'длинная строка, которая переносится в узкой панели редактора, '.repeat(6)}`).join('\n\n');
+        writeFixture(docPath, `# Начало\n\n${filler('a')}\n\n## Середина\n\n${filler('b')}\n\n## Конец\n\n${filler('c')}\n`);
+        await page.goto(routes.edit(docPath));
+        await expect(page.getByTestId('editor-panes')).toHaveAttribute('data-mode', 'split');
+        await expect(page.getByTestId('editor-preview').locator('h2', {hasText: 'Середина'})).toBeVisible();
+        const inPreview = await scrollPreviewTo(page, 'Середина', 40);
+
+        // act
+        await page.getByTestId('editor-layout-mode').getByText('Source').click();
+
+        // assert
+        await staysNear(() => sourceLineTop(page, '## Середина'), inPreview);
+
+        // act
+        await scrollSourceTo(page, '## Конец');
+        await page.getByTestId('editor-wrap').click();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'false');
+        await staysNear(() => sourceLineTop(page, '## Конец'), 0);
 
         removeFixture(docPath);
     });

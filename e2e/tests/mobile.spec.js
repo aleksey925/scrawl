@@ -7,6 +7,7 @@ const {breakOrigin, restoreOrigin} = require('../support/git');
 const {
     DIALOG_TITLE, HISTORY, MAIN, MOVE_WAIT_MS, MULTI, PAST_DRAFT_DELAY_MS, READONLY, atHome, dialogButtons, expectNoHorizontalScroll, fixtureFile, headingAnchorGeometry, inStep,
     holdRoute, mockMe, nameOf, okToast, readFixture, recordMoves, refuseDrafts, removeFixture, rgb, routes, save, setSource, shot, signIn, sourceText, stays, titleRoom, writeFixture,
+    caretTop, previewHeadingTop, scrollPreviewTo, scrollSourceTo, sourceLineTop, staysNear,
 } = require('../support/helpers');
 const text = require('../support/text');
 const {user} = require('../support/env');
@@ -4091,60 +4092,32 @@ test.describe('mobile', () => {
         + 'на несколько рядов, а на странице занимает меньше места.').join('\n\n');
     const placeNote = `# Начало\n\n${placeFiller('a')}\n\n## Середина\n\n${placeFiller('b')}\n\n## Конец\n\n${placeFiller('c')}\n`;
 
-    const lineTop = (page, text) => page.evaluate((wanted) => {
-        const pane = document.querySelector('[data-testid=editor-source]');
-        const line = Array.from(pane?.querySelectorAll('.cm-line') ?? []).find((el) => el.textContent === wanted);
-        return line === undefined ? Number.NaN : Math.round(line.getBoundingClientRect().top - pane.getBoundingClientRect().top);
-    }, text);
-
-    const headingTop = (page, text) => page.getByTestId('editor-preview').locator('h2', {hasText: text}).evaluate((heading) =>
-        Math.round(heading.getBoundingClientRect().top - heading.closest('[data-testid=editor-preview]').getBoundingClientRect().top));
-
-    async function stayNear(read, expected) {
-        await expect.poll(read).toBeGreaterThanOrEqual(expected - 6);
-        await expect.poll(read).toBeLessThanOrEqual(expected + 6);
-    }
-
-    async function scrollSourceTo(page, text) {
-        await page.locator('[data-testid=editor-source] .cm-content').dispatchEvent('wheel', {deltaY: 0});
-        await expect.poll(() => page.evaluate((wanted) => {
-            const pane = document.querySelector('[data-testid=editor-source]');
-            const line = Array.from(pane.querySelectorAll('.cm-line')).find((el) => el.textContent === wanted);
-            if (line !== undefined) {
-                line.scrollIntoView({block: 'start', behavior: 'instant'});
-                return true;
-            }
-            const scroller = pane.scrollHeight > pane.clientHeight ? pane : pane.querySelector('.cm-scroller');
-            scroller.scrollTop += scroller.clientHeight / 2;
-            return false;
-        }, text)).toBe(true);
-        await expect.poll(() => lineTop(page, text)).toBeLessThanOrEqual(2);
-    }
-
     for (const wrap of ['true', 'false']) {
-        test(`the wrap button keeps the line at the top of the text where it was, from wrap ${wrap}`, async ({page}) => {
+        test(`the wrap button keeps the line with the cursor where it was on the screen, from wrap ${wrap}`, async ({page}) => {
         // arrange
         await page.addInitScript((value) => localStorage.setItem('scrawl.editor.wrap', value), wrap);
         writeFixture(SCRATCH, placeNote);
         await page.goto(routes.edit(SCRATCH));
         await expect(page.locator('.cm-line').first()).toBeVisible();
         await scrollSourceTo(page, '## Середина');
-        await page.locator('.cm-line', {hasText: '## Середина'}).tap();
+        await page.locator('.cm-line', {hasText: 'Абзац b-1:'}).tap();
         await expect(page.getByTestId('editor-wrap')).toBeVisible();
-        const before = await lineTop(page, '## Середина');
+        const before = await caretTop(page);
 
         // act
         await page.getByTestId('editor-wrap').tap();
 
         // assert
         await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', wrap === 'true' ? 'false' : 'true');
-        await stayNear(() => lineTop(page, '## Середина'), before);
+        await staysNear(() => caretTop(page), before);
+        expect(await page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => el.scrollLeft)).toBe(0);
 
         // act
         await page.getByTestId('editor-wrap').tap();
 
         // assert
-        await stayNear(() => lineTop(page, '## Середина'), before);
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', wrap);
+        await staysNear(() => caretTop(page), before);
     });
     }
 
@@ -4154,34 +4127,29 @@ test.describe('mobile', () => {
         await page.goto(routes.edit(SCRATCH));
         await expect(page.locator('.cm-line').first()).toBeVisible();
         await scrollSourceTo(page, '## Середина');
-        const inSource = await lineTop(page, '## Середина');
+        const inSource = await sourceLineTop(page, '## Середина');
 
         // act
         await page.getByTestId('editor-tab-preview').tap();
 
         // assert
-        await stayNear(() => headingTop(page, 'Середина'), inSource);
+        await staysNear(() => previewHeadingTop(page, 'Середина'), inSource);
 
         // act
-        const preview = page.getByTestId('editor-preview');
-        await preview.dispatchEvent('wheel', {deltaY: 0});
-        await preview.locator('h2', {hasText: 'Конец'}).evaluate((heading) => {
-            const pane = heading.closest('[data-testid=editor-preview]');
-            pane.scrollTop += heading.getBoundingClientRect().top - pane.getBoundingClientRect().top - 20;
-        });
-        const inPreview = await headingTop(page, 'Конец');
+        const inPreview = await scrollPreviewTo(page, 'Конец', 20);
         await page.getByTestId('editor-tab-source').tap();
 
         // assert
-        await stayNear(() => lineTop(page, '## Конец'), inPreview);
+        await staysNear(() => sourceLineTop(page, '## Конец'), inPreview);
 
         // act
+        await scrollSourceTo(page, '## Середина');
         await page.getByTestId('editor-tab-changes').tap();
         await expect(page.getByTestId('editor-source')).toHaveCount(0);
         await page.getByTestId('editor-tab-source').tap();
 
         // assert
-        await stayNear(() => lineTop(page, '## Конец'), inPreview);
+        await staysNear(() => sourceLineTop(page, '## Середина'), inSource);
     });
 
     test('with wrap off a touch screen scrolls the text up and down in the pane and sideways in the editor', async ({page}) => {

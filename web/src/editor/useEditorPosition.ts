@@ -12,7 +12,7 @@ import {
   recallAnchor,
   type ReadingAnchor,
 } from './anchor';
-import { captureFromSource, holdAnchorAtTop } from './cmAnchor';
+import { captureCaret, captureFromSource, holdAnchorAtTop } from './cmAnchor';
 import { createPaneSync } from './paneSync';
 import type { LayoutMode } from './useLayoutMode';
 
@@ -157,11 +157,13 @@ export function useEditorPosition({
   );
 
   const keepSourcePlace = useCallback((): void => {
-    const anchor = captureReadingPosition();
+    const source = liveView();
+    const caret = source === undefined ? undefined : captureCaret(source, path, revRef.current);
+    const anchor = caret ?? captureReadingPosition();
     if (anchor !== undefined) {
       placeAt(anchor, false);
     }
-  }, [captureReadingPosition, placeAt]);
+  }, [captureReadingPosition, liveView, path, placeAt, revRef]);
 
   useEffect(() => {
     const pane = previewRef.current;

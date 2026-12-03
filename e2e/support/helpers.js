@@ -329,6 +329,70 @@ async function stays(read, expected, ms) {
     expect(await read()).toEqual(expected);
 }
 
+async function staysNear(read, expected, ms = 1000) {
+    await expect.poll(read).toBeGreaterThanOrEqual(expected - 6);
+    await expect.poll(read).toBeLessThanOrEqual(expected + 6);
+    const until = Date.now() + ms;
+    while (Date.now() < until) {
+        const now = await read();
+        expect(now).toBeGreaterThanOrEqual(expected - 6);
+        expect(now).toBeLessThanOrEqual(expected + 6);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+}
+
+function sourceLineTop(page, text) {
+    return page.evaluate((wanted) => {
+        const pane = document.querySelector('[data-testid=editor-source]');
+        const line = Array.from(pane?.querySelectorAll('.cm-line') ?? []).find((el) => el.textContent === wanted);
+        return line === undefined ? Number.NaN : Math.round(line.getBoundingClientRect().top - pane.getBoundingClientRect().top);
+    }, text);
+}
+
+function caretTop(page) {
+    return page.evaluate(() => {
+        const pane = document.querySelector('[data-testid=editor-source]');
+        const caret = pane?.querySelector('.cm-cursor-primary');
+        return caret == null ? Number.NaN : Math.round(caret.getBoundingClientRect().top - pane.getBoundingClientRect().top);
+    });
+}
+
+function previewHeadingTop(page, text) {
+    return page.getByTestId('editor-preview').locator('h2', {hasText: text}).evaluate((heading) =>
+        Math.round(heading.getBoundingClientRect().top - heading.closest('[data-testid=editor-preview]').getBoundingClientRect().top));
+}
+
+async function scrollSourceTo(page, text) {
+    await page.locator('[data-testid=editor-source] .cm-content').dispatchEvent('wheel', {deltaY: 0});
+    await page.evaluate(() => {
+        const pane = document.querySelector('[data-testid=editor-source]');
+        pane.scrollTop = 0;
+        pane.querySelector('.cm-scroller').scrollTop = 0;
+    });
+    await expect.poll(() => page.evaluate((wanted) => {
+        const pane = document.querySelector('[data-testid=editor-source]');
+        const line = Array.from(pane.querySelectorAll('.cm-line')).find((el) => el.textContent === wanted);
+        if (line !== undefined) {
+            line.scrollIntoView({block: 'start', behavior: 'instant'});
+            return true;
+        }
+        const scroller = pane.scrollHeight > pane.clientHeight ? pane : pane.querySelector('.cm-scroller');
+        scroller.scrollTop += scroller.clientHeight / 2;
+        return false;
+    }, text)).toBe(true);
+    await expect.poll(() => sourceLineTop(page, text)).toBeLessThanOrEqual(2);
+}
+
+async function scrollPreviewTo(page, text, below) {
+    const preview = page.getByTestId('editor-preview');
+    await preview.dispatchEvent('wheel', {deltaY: 0});
+    await preview.locator('h2', {hasText: text}).evaluate((heading, gap) => {
+        const pane = heading.closest('[data-testid=editor-preview]');
+        pane.scrollTop += heading.getBoundingClientRect().top - pane.getBoundingClientRect().top - gap;
+    }, below);
+    return previewHeadingTop(page, text);
+}
+
 async function titleRoom(locator) {
     return locator.evaluate((element) => {
         const content = element.closest('.mantine-Modal-content, .mantine-Drawer-content');
@@ -428,6 +492,12 @@ module.exports = {
     signIn,
     sourceText,
     stays,
+    staysNear,
+    sourceLineTop,
+    caretTop,
+    previewHeadingTop,
+    scrollSourceTo,
+    scrollPreviewTo,
     storedDrafts,
     submitCredentials,
     switchCopy,

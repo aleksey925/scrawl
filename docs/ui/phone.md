@@ -95,8 +95,8 @@ How the app works on a phone.
   rename has its field in the bar on top, the note's capsule stays, and the
   keyboard covers it. The page of any other file has Run for an HTML app, Edit
   for a text file with the right to write, and `⋯`; its bar on top has no
-  Download and no `⋯`, and Download is the first row of its `⋯`, above Copy
-  link.
+  Download and no `⋯`, and Download is the first row of its `⋯`, then History
+  when history is on, above Copy link.
 - Every menu on a phone is a sheet from the bottom in the grouped style of iOS
   ([ADR 28](../adr/0028-the-phone-controls-float-at-the-bottom.md)): a grabber,
   the title with a round ✕, groups of rows with 14px corners on the sheet's

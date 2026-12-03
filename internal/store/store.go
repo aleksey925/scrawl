@@ -125,7 +125,19 @@ func (s *Store) ReadOnly() bool { return s.cfg.ReadOnly }
 
 func Rev(data []byte) string {
 	sum := sha256.Sum256(data)
-	return "sha256:" + hex.EncodeToString(sum[:])
+	return revOf(sum[:])
+}
+
+func ReadRev(r io.Reader) (string, error) {
+	h := sha256.New()
+	if _, err := io.Copy(h, r); err != nil {
+		return "", err
+	}
+	return revOf(h.Sum(nil)), nil
+}
+
+func revOf(sum []byte) string {
+	return "sha256:" + hex.EncodeToString(sum)
 }
 
 func (s *Store) Stat(p string) (FileInfo, error) {

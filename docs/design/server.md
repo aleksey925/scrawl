@@ -80,11 +80,13 @@ Spaces, routes, settings and the guards on every request.
   note, after bluemonday ran on the server, so the browser sanitizes it again:
   DOMPurify with its SVG profile, `<style>` refused, handing back a DOM
   fragment, so the markup is not parsed a second time on its way to the page.
-- `/raw/` never serves an executable document. The content type comes from an
-  allowlist keyed on the extension, or on the whole name for the few text files
-  that have none (`Makefile`, `Dockerfile`, `go.mod`), anything outside it is a
-  download, and the route carries its own `default-src 'none'; sandbox` policy
-  on top of `nosniff`. A file with no extension is never sniffed.
+- `/raw/` never serves an executable document, and neither does
+  `/api/history/<path>?raw=`, which serves a side of a version with the same
+  headers. The content type comes from an allowlist keyed on the extension, or
+  on the whole name for the few text files that have none (`Makefile`,
+  `Dockerfile`, `go.mod`), anything outside it is a download, and the route
+  carries its own `default-src 'none'; sandbox` policy on top of `nosniff`. A
+  file with no extension is never sniffed.
 - Rendering is superlinear on some inputs, so every render is bounded by a size
   cap and a deadline, and the whole server by a small throttle.
 - `script-src` is `'self'` with nothing inline, and that is the line that stops

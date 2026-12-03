@@ -45,6 +45,10 @@ async function tooSmall(page, selector, min = MIN_TAP) {
     }, [selector, min]);
 }
 
+function sourceScrollLeft(page) {
+    return page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => el.scrollLeft);
+}
+
 async function openedMenu(page, testId) {
     const menu = page.getByTestId(testId);
     await expect(menu).toBeVisible();
@@ -4110,7 +4114,7 @@ test.describe('mobile', () => {
         // assert
         await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', wrap === 'true' ? 'false' : 'true');
         await staysNear(() => caretTop(page), before);
-        expect(await page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => el.scrollLeft)).toBe(0);
+        expect(await sourceScrollLeft(page)).toBe(0);
 
         // act
         await page.getByTestId('editor-wrap').tap();
@@ -4118,8 +4122,28 @@ test.describe('mobile', () => {
         // assert
         await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', wrap);
         await staysNear(() => caretTop(page), before);
+        expect(await sourceScrollLeft(page)).toBe(0);
     });
     }
+
+    test('the wrap button keeps the line at the top when the cursor is off the screen', async ({page}) => {
+        // arrange
+        await page.addInitScript(() => localStorage.setItem('scrawl.editor.wrap', 'true'));
+        writeFixture(SCRATCH, placeNote);
+        await page.goto(routes.edit(SCRATCH));
+        await expect(page.locator('.cm-line').first()).toBeVisible();
+        await page.locator('.cm-line', {hasText: 'Абзац a-1:'}).tap();
+        await expect(page.locator('[data-testid=editor-source] .cm-content')).toBeFocused();
+        await scrollSourceTo(page, '## Конец');
+        const before = await sourceLineTop(page, '## Конец');
+
+        // act
+        await page.getByTestId('editor-wrap').tap();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'false');
+        await staysNear(() => sourceLineTop(page, '## Конец'), before);
+    });
 
     test('Text, Preview and Changes keep the place scrolled to in the one left', async ({page}) => {
         // arrange

@@ -112,11 +112,12 @@ the link names.
   [storage](docs/design/storage.md#access)
 - All rendered HTML is sanitized by the bluemonday policy in `render`, and a
   PlantUML diagram drawn in the browser by DOMPurify as well, every render is
-  bounded by a size cap and a deadline, `/raw/` never serves an executable
-  document, and `script-src` is `'self'` with nothing inline, plus
-  `'wasm-unsafe-eval'` for the Graphviz of PlantUML, and `frame-src` names only
-  the hosts of the HTML apps, which never share scrawl's origin.
-  [server](docs/design/server.md#guards), [HTML apps](docs/design/html-apps.md)
+  bounded by a size cap and a deadline, neither `/raw/` nor the `?raw=` of a
+  version in the history serves an executable document, and `script-src` is
+  `'self'` with nothing inline, plus `'wasm-unsafe-eval'` for the Graphviz of
+  PlantUML, and `frame-src` names only the hosts of the HTML apps, which never
+  share scrawl's origin. [server](docs/design/server.md#guards),
+  [HTML apps](docs/design/html-apps.md)
 - Write endpoints require auth and CSRF and are refused in read-only mode. A
   `Bearer` API token authenticates instead of the cookie and skips the
   cross-origin check, and a `:ro` token is refused the same writes.

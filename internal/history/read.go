@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -56,7 +57,7 @@ func (s *Service) Log(ctx context.Context, p string, limit int) ([]Entry, error)
 	if err != nil {
 		return nil, fmt.Errorf("history: log %q: %w", cleaned, err)
 	}
-	entries, err := parseLog(out)
+	entries, err := parseLog(out, cleaned)
 	if err != nil {
 		return nil, fmt.Errorf("history: log %q: %w", cleaned, err)
 	}
@@ -83,7 +84,7 @@ func (s *Service) Version(ctx context.Context, rev, p string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("history: version %s %q: %w", rev, cleaned, err)
 	}
-	entries, err := parseLog(out)
+	entries, err := parseLog(out, cleaned)
 	if err != nil {
 		return "", fmt.Errorf("history: version %s %q: %w", rev, cleaned, err)
 	}
@@ -122,10 +123,10 @@ func (s *Service) Change(ctx context.Context, rev, p string) (Change, error) {
 	if err != nil {
 		return Change{}, fmt.Errorf("history: change %s %q: %w", rev, cleaned, err)
 	}
-	if len(rows) == 0 || fields[1] != rev {
+	row, ok := rowOf(rows, cleaned)
+	if !ok || fields[1] != rev {
 		return Change{}, fmt.Errorf("history: change %s %q: %w", rev, cleaned, ErrNoVersion)
 	}
-	row := rows[0]
 	return Change{Before: row.before(), After: nonZero(row.blob), From: row.source()}, nil
 }
 
@@ -136,11 +137,29 @@ func (s *Service) Show(ctx context.Context, blob string) ([]byte, error) {
 	if !isOID(blob) {
 		return nil, fmt.Errorf("history: show: %q is not an object id", blob)
 	}
-	out, err := s.run(ctx, command{args: []string{"cat-file", "blob", blob}, limit: maxBlobBytes})
+	out, err := s.run(ctx, command{args: []string{"cat-file", "blob", blob}, limit: MaxBlobBytes})
 	if err != nil {
 		return nil, fmt.Errorf("history: show %s: %w", blob, err)
 	}
 	return out, nil
+}
+
+func (s *Service) Size(ctx context.Context, blob string) (int64, error) {
+	if s == nil {
+		return 0, ErrDisabled
+	}
+	if !isOID(blob) {
+		return 0, fmt.Errorf("history: size: %q is not an object id", blob)
+	}
+	out, err := s.run(ctx, command{args: []string{"cat-file", "-s", blob}})
+	if err != nil {
+		return 0, fmt.Errorf("history: size %s: %w", blob, err)
+	}
+	size, err := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("history: size %s: %w", blob, err)
+	}
+	return size, nil
 }
 
 func (s *Service) Diff(ctx context.Context, rev, p string) (string, error) {
@@ -166,25 +185,35 @@ func (s *Service) Diff(ctx context.Context, rev, p string) (string, error) {
 	return string(out), nil
 }
 
-func parseLog(out []byte) ([]Entry, error) {
+func parseLog(out []byte, p string) ([]Entry, error) {
 	res := []Entry{}
-	rest := out
+	name, rest := p, out
 	for len(rest) > 0 {
 		fields, rows, tail, err := nextRecord(rest)
 		if err != nil {
 			return nil, err
 		}
 		rest = tail
-		if len(rows) == 0 {
+		row, ok := rowOf(rows, name)
+		if !ok {
 			continue
 		}
-		entry, err := entryOf(fields, rows[0])
+		entry, err := entryOf(fields, row)
 		if err != nil {
 			return nil, err
 		}
 		res = append(res, entry)
+		name = row.from
 	}
 	return res, nil
+}
+
+func rowOf(rows []rawRow, p string) (rawRow, bool) {
+	idx := slices.IndexFunc(rows, func(row rawRow) bool { return row.path == p })
+	if idx < 0 {
+		return rawRow{}, false
+	}
+	return rows[idx], true
 }
 
 func nextRecord(in []byte) (fields []string, rows []rawRow, rest []byte, err error) {

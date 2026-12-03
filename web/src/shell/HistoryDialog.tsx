@@ -630,12 +630,16 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
             Something wrote to the {noun} after the history was opened, so nothing was changed. Reload to see where the{' '}
             {noun} stands now, then try again.
           </Text>
-          <Text size="sm" fw={500} c="dimmed">
-            On disk now
-          </Text>
-          <pre data-testid="history-conflict-current" className={classes.conflictText}>
-            {conflict ?? ''}
-          </pre>
+          {text && (
+            <>
+              <Text size="sm" fw={500} c="dimmed">
+                On disk now
+              </Text>
+              <pre data-testid="history-conflict-current" className={classes.conflictText}>
+                {conflict ?? ''}
+              </pre>
+            </>
+          )}
           <DialogActions>
             <Button data-testid="history-conflict-cancel" variant="default" onClick={() => setConflict(undefined)}>
               Cancel

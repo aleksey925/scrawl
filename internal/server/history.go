@@ -9,8 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"hash"
+	"io"
 	"log"
-	"math"
 	"net/http"
 	"path"
 	"slices"
@@ -40,6 +40,7 @@ type History interface {
 	Version(ctx context.Context, rev, p string) (string, error)
 	Change(ctx context.Context, rev, p string) (history.Change, error)
 	Show(ctx context.Context, blob string) ([]byte, error)
+	Size(ctx context.Context, blob string) (int64, error)
 	Diff(ctx context.Context, rev, p string) (string, error)
 	Undo(ctx context.Context, rev, p string, current []byte) ([]byte, error)
 }
@@ -91,7 +92,7 @@ func (m *mount) undoablePath(p string) bool {
 	return isTextFile(p) && m.spc.Store.Visible(p)
 }
 
-func versionType(p string, sides ...[]byte) string {
+func versionType(p string) string {
 	contentType, _ := rawContentType(p)
 	switch {
 	case isMarkdown(p):
@@ -101,11 +102,6 @@ func versionType(p string, sides ...[]byte) string {
 	case !isTextFile(p):
 		return versionOther
 	}
-	for _, side := range sides {
-		if side != nil && !textContent(side) {
-			return versionOther
-		}
-	}
 	return versionText
 }
 
@@ -113,10 +109,10 @@ func (m *mount) restoreLimit(p string) int64 {
 	switch {
 	case isTextFile(p):
 		return maxEditableFile
-	case m.MaxUpload <= 0:
-		return math.MaxInt64
+	case m.MaxUpload > 0:
+		return min(m.MaxUpload, history.MaxBlobBytes)
 	}
-	return m.MaxUpload
+	return history.MaxBlobBytes
 }
 
 func (m *mount) historyPath(w http.ResponseWriter, r *http.Request) (string, bool) {
@@ -152,24 +148,27 @@ func (m *mount) apiHistory(w http.ResponseWriter, r *http.Request) {
 		failHistory(w, r, err)
 		return
 	}
-	current, _, readErr := m.spc.Store.Read(p)
-	rev := ""
-	switch {
-	case readErr != nil:
-		current = nil
-	case current == nil:
-		current = []byte{}
-	}
-	if current != nil {
-		rev = store.Rev(current)
-	}
+	rev, current := m.currentFile(p, entries)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"path":     p,
 		"rev":      rev,
 		"text":     isTextFile(p),
 		"degraded": m.history().Degraded(),
-		"entries":  m.historyEntries(entries, currentBlob(current, entries)),
+		"entries":  m.historyEntries(entries, current),
 	})
+}
+
+func (m *mount) currentFile(p string, entries []history.Entry) (rev, blob string) {
+	f, fi, err := m.spc.Store.Open(p)
+	if err != nil {
+		return "", ""
+	}
+	defer f.Close()
+	h := blobHash(fi.Size, blobIDLen(entries))
+	if rev, err = store.ReadRev(io.TeeReader(f, h)); err != nil {
+		return "", ""
+	}
+	return rev, hex.EncodeToString(h.Sum(nil))
 }
 
 func (m *mount) historyRaw(w http.ResponseWriter, r *http.Request, p, rev, side string) {
@@ -194,9 +193,8 @@ func (m *mount) historyRaw(w http.ResponseWriter, r *http.Request, p, rev, side 
 		failHistory(w, r, fmt.Errorf("history: %s of %s %q: %w", side, rev, p, history.ErrNoVersion))
 		return
 	}
-	data, err := m.history().Show(r.Context(), blob)
-	if err != nil {
-		failHistory(w, r, err)
+	data, ok := m.blobWithin(w, r, blob, history.MaxBlobBytes)
+	if !ok {
 		return
 	}
 	h := w.Header()
@@ -205,10 +203,62 @@ func (m *mount) historyRaw(w http.ResponseWriter, r *http.Request, p, rev, side 
 	http.ServeContent(w, r, path.Base(name), time.Time{}, bytes.NewReader(data))
 }
 
+func (m *mount) blobWithin(w http.ResponseWriter, r *http.Request, blob string, limit int64) ([]byte, bool) {
+	size, err := m.history().Size(r.Context(), blob)
+	if err != nil {
+		failHistory(w, r, err)
+		return nil, false
+	}
+	if size > limit {
+		jsonError(w, http.StatusRequestEntityTooLarge, errMessage(store.ErrTooLarge))
+		return nil, false
+	}
+	data, err := m.history().Show(r.Context(), blob)
+	if err != nil {
+		failHistory(w, r, err)
+		return nil, false
+	}
+	return data, true
+}
+
 func (m *mount) historyVersion(w http.ResponseWriter, r *http.Request, p, rev string) {
 	change, err := m.history().Change(r.Context(), rev, p)
 	if err != nil {
 		failHistory(w, r, err)
+		return
+	}
+	if !m.spc.Store.Visible(change.From) {
+		change.Before = ""
+	}
+	kind := versionType(p)
+	res := map[string]any{"path": p, "rev": rev, "type": kind}
+	if kind == versionImage || kind == versionOther {
+		m.fileVersion(w, r, change, res)
+		return
+	}
+	m.textVersion(w, r, p, rev, change, res)
+}
+
+func (m *mount) textVersion(w http.ResponseWriter, r *http.Request, p, rev string, change history.Change, res map[string]any) {
+	after, err := m.blobContent(r.Context(), change.After)
+	if err != nil {
+		failHistory(w, r, err)
+		return
+	}
+	before, err := m.blobContent(r.Context(), change.Before)
+	if err != nil {
+		failHistory(w, r, err)
+		return
+	}
+	if before != nil {
+		res["before_size"] = len(before)
+	}
+	if after != nil {
+		res["after_size"] = len(after)
+	}
+	if !isMarkdown(p) && (binary(before) || binary(after)) {
+		res["type"] = versionOther
+		writeJSON(w, http.StatusOK, res)
 		return
 	}
 	diff, err := m.history().Diff(r.Context(), rev, p)
@@ -216,36 +266,11 @@ func (m *mount) historyVersion(w http.ResponseWriter, r *http.Request, p, rev st
 		failHistory(w, r, err)
 		return
 	}
-	after, err := m.blobContent(r.Context(), change.After)
-	if err != nil {
-		failHistory(w, r, err)
-		return
-	}
-	var before []byte
-	if m.spc.Store.Visible(change.From) {
-		if before, err = m.blobContent(r.Context(), change.Before); err != nil {
-			failHistory(w, r, err)
-			return
-		}
-	}
-
-	kind := versionType(p, before, after)
-	res := map[string]any{"path": p, "rev": rev, "type": kind}
-	if before != nil {
-		res["before_size"] = len(before)
-	}
-	if after != nil {
-		res["after_size"] = len(after)
-	}
-	if kind != versionMarkdown && kind != versionText {
-		writeJSON(w, http.StatusOK, res)
-		return
-	}
 	res["diff"] = diff
 	if after != nil && len(after) <= maxEditableFile {
 		res["content"] = string(after)
 	}
-	if kind == versionMarkdown {
+	if isMarkdown(p) {
 		changes, cErr := compareDocs(change.From, before, p, after, m.renderSaved)
 		if cErr != nil {
 			log.Printf("[WARN] compare %s at %s: %v", p, rev, cErr)
@@ -254,6 +279,26 @@ func (m *mount) historyVersion(w http.ResponseWriter, r *http.Request, p, rev st
 		}
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+func (m *mount) fileVersion(w http.ResponseWriter, r *http.Request, change history.Change, res map[string]any) {
+	sizes := []struct{ key, blob string }{{"before_size", change.Before}, {"after_size", change.After}}
+	for _, side := range sizes {
+		if side.blob == "" {
+			continue
+		}
+		size, err := m.history().Size(r.Context(), side.blob)
+		if err != nil {
+			failHistory(w, r, err)
+			return
+		}
+		res[side.key] = size
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func binary(data []byte) bool {
+	return data != nil && !textContent(data)
 }
 
 func (m *mount) blobContent(ctx context.Context, blob string) ([]byte, error) {
@@ -294,17 +339,6 @@ func (m *mount) renderSaved(p string, data []byte) (render.Result, error) {
 	return m.renderDoc(p, data, store.Rev(data))
 }
 
-func (m *mount) versionContent(ctx context.Context, rev, p string) ([]byte, error) {
-	blob, err := m.history().Version(ctx, rev, p)
-	if err != nil {
-		return nil, err
-	}
-	if blob == "" {
-		return nil, fmt.Errorf("history: version %s %q: %w", rev, p, history.ErrNoVersion)
-	}
-	return m.history().Show(ctx, blob)
-}
-
 func (m *mount) historyRequest(w http.ResponseWriter, r *http.Request) (string, versionWriteRequest, bool) {
 	if m.refuseReadOnly(w, r) {
 		return "", versionWriteRequest{}, false
@@ -320,7 +354,7 @@ func (m *mount) historyRequest(w http.ResponseWriter, r *http.Request) (string, 
 	if req.From == "" {
 		req.From = p
 	}
-	if !m.spc.Store.Visible(req.From) {
+	if !m.versioned(req.From) {
 		failJSON(w, r, fmt.Errorf("history %q: %w", req.From, store.ErrNotFound))
 		return "", versionWriteRequest{}, false
 	}
@@ -332,9 +366,17 @@ func (m *mount) apiHistoryRestore(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	data, err := m.versionContent(r.Context(), req.Version, req.From)
+	blob, err := m.history().Version(r.Context(), req.Version, req.From)
 	if err != nil {
 		failHistory(w, r, err)
+		return
+	}
+	if blob == "" {
+		failHistory(w, r, fmt.Errorf("history: version %s %q: %w", req.Version, req.From, history.ErrNoVersion))
+		return
+	}
+	data, ok := m.blobWithin(w, r, blob, m.restoreLimit(p))
+	if !ok {
 		return
 	}
 	m.writeVersion(w, r, p, req.Rev, data, "restore "+p)
@@ -343,6 +385,10 @@ func (m *mount) apiHistoryRestore(w http.ResponseWriter, r *http.Request) {
 func (m *mount) apiHistoryUndo(w http.ResponseWriter, r *http.Request) {
 	p, req, ok := m.historyRequest(w, r)
 	if !ok {
+		return
+	}
+	if !m.undoablePath(p) {
+		failHistory(w, r, fmt.Errorf("history: undo %s %q: %w", req.Version, p, history.ErrNothingToUndo))
 		return
 	}
 	current, _, err := m.spc.Store.Read(p)
@@ -363,8 +409,11 @@ func (m *mount) apiHistoryUndo(w http.ResponseWriter, r *http.Request) {
 		failHistory(w, r, err)
 		return
 	}
-	if !m.undoablePath(p) || !m.undoablePath(change.From) || !textContent(current) {
+	if !m.undoablePath(change.From) || !textContent(current) {
 		failHistory(w, r, fmt.Errorf("history: undo %s %q: %w", req.Version, change.From, history.ErrNothingToUndo))
+		return
+	}
+	if !m.textBlobs(w, r, change) {
 		return
 	}
 	data, err := m.history().Undo(r.Context(), req.Version, req.From, current)
@@ -373,6 +422,21 @@ func (m *mount) apiHistoryUndo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.writeVersion(w, r, p, req.Rev, data, "undo a change to "+p)
+}
+
+func (m *mount) textBlobs(w http.ResponseWriter, r *http.Request, change history.Change) bool {
+	for _, blob := range []string{change.Before, change.After} {
+		data, err := m.blobContent(r.Context(), blob)
+		if err != nil {
+			failHistory(w, r, err)
+			return false
+		}
+		if binary(data) {
+			failHistory(w, r, fmt.Errorf("history: undo %q: %w", change.From, history.ErrNothingToUndo))
+			return false
+		}
+	}
+	return true
 }
 
 func (m *mount) writeVersion(w http.ResponseWriter, r *http.Request, p, rev string, data []byte, message string) {
@@ -476,12 +540,12 @@ func (m *mount) historyEntries(entries []history.Entry, current string) []histor
 	return res
 }
 
-func currentBlob(current []byte, entries []history.Entry) string {
+func blobIDLen(entries []history.Entry) int {
 	idx := slices.IndexFunc(entries, func(ent history.Entry) bool { return ent.Blob != "" })
-	if idx < 0 || current == nil {
-		return ""
+	if idx < 0 {
+		return sha1.Size * 2
 	}
-	return blobID(current, len(entries[idx].Blob))
+	return len(entries[idx].Blob)
 }
 
 func conflictText(current []byte) []byte {
@@ -491,14 +555,13 @@ func conflictText(current []byte) []byte {
 	return nil
 }
 
-func blobID(data []byte, idLen int) string {
+func blobHash(size int64, idLen int) hash.Hash {
 	var h hash.Hash
 	if idLen == sha256.Size*2 {
 		h = sha256.New()
 	} else {
 		h = sha1.New() //nolint:gosec // git names a blob by its sha-1, this is no security check
 	}
-	h.Write([]byte("blob " + strconv.Itoa(len(data)) + "\x00"))
-	h.Write(data)
-	return hex.EncodeToString(h.Sum(nil))
+	h.Write([]byte("blob " + strconv.FormatInt(size, 10) + "\x00"))
+	return h
 }

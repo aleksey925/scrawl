@@ -38,7 +38,7 @@ func (s *Service) Undo(ctx context.Context, rev, p string, current []byte) ([]by
 	ours := strings.TrimSpace(string(out))
 
 	args := []string{"merge-file", "-p", "--object-id", ours, change.After, change.Before}
-	merged, err := s.run(ctx, command{args: args, limit: maxBlobBytes})
+	merged, err := s.run(ctx, command{args: args, limit: MaxBlobBytes})
 	if code := exitCode(err); code > 0 && code <= maxConflictExit {
 		return nil, fmt.Errorf("history: undo %s %q: %w", rev, cleaned, ErrUndoConflict)
 	}

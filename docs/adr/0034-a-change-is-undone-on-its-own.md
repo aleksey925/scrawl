@@ -1,6 +1,7 @@
 # 34. A change in the history is undone on its own, beside Restore
 
-Status: accepted. Where it applies:
+Status: accepted; Undo is offered for a text file alone by
+[ADR 35](0035-history-of-every-file.md). Where it applies:
 [history](../design/history.md#undo-and-restore), [pages](../ui/pages.md).
 
 ## Context

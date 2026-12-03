@@ -9,27 +9,28 @@ versions are compared.
   remote space, where it is always on, as one that stopped recording would also
   stop pushing. It tracks every file `store` shows, a note, a text file, a
   picture or anything else, as a version of a file is wanted as much as one of
-  a note. A local space leaves out a file its repository ignores: the paths
-  pass through `git check-ignore` before `git add`, which refuses an ignored
-  path and stages nothing else when it does, and each goes as `./<path>`, as
-  that command refuses `--literal-pathspecs` and a leading `:` is pathspec
-  magic ([quirks](../quirks.md#git-and-git-hosts)). A remote space adds an
-  ignored file with `-f`, as what it holds is the copy it pushes. The
-  repository has to be rooted exactly at the notes root; one that merely sits
-  inside another repository is refused, never adopted. Only the paths an
-  operation names are staged, never the worktree, because ignore rules cannot
-  express what `store` treats as visible: git will not descend into an excluded
-  directory, and a `.gitignore` among the notes outranks anything scrawl
-  writes. The store mutation and the commit are one critical section, otherwise
-  a second request's commit picks up the first one's write and signs it with
-  the wrong actor. That section never holds a network step
-  ([locks](remote-sync.md#locks)). A version is read by its blob, because a
-  path stops resolving against an older revision once a rename sits in between.
-  A failed commit is fatal only for an API token, so an agent never gets a 200
-  for a change history missed; a browser save survives it and the page says
-  history fell behind. Paths reach git NUL-separated on stdin and never in
-  argv, and the tracked set is read as the whole index rather than path by
-  path, because a reconcile of a large corpus does not fit in argv.
+  a note, and the first start commits every one of them, whatever its size
+  ([ADR 35](../adr/0035-history-of-every-file.md)). A local space leaves out a
+  file its repository ignores: `git add` gets every path, stages the rest and
+  exits with 1 for an ignored one, which is taken as success, as every other
+  failure exits with 128 ([quirks](../quirks.md#git-and-git-hosts)). A file the
+  repository already tracks is staged even when an ignore rule names it, as git
+  does. A remote space adds an ignored file with `-f`, as what it holds is the
+  copy it pushes. The repository has to be rooted exactly at the notes root;
+  one that merely sits inside another repository is refused, never adopted.
+  Only the paths an operation names are staged, never the worktree, because
+  ignore rules cannot express what `store` treats as visible: git will not
+  descend into an excluded directory, and a `.gitignore` among the notes
+  outranks anything scrawl writes. The store mutation and the commit are one
+  critical section, otherwise a second request's commit picks up the first
+  one's write and signs it with the wrong actor. That section never holds a
+  network step ([locks](remote-sync.md#locks)). A version is read by its blob,
+  because a path stops resolving against an older revision once a rename sits
+  in between. A failed commit is fatal only for an API token, so an agent never
+  gets a 200 for a change history missed; a browser save survives it and the
+  page says history fell behind. Paths reach git NUL-separated on stdin and
+  never in argv, and the tracked set is read as the whole index rather than
+  path by path, because a reconcile of a large corpus does not fit in argv.
 - A delete is a commit of the paths it names, and the trash it leaves at the
   root, `.scrawl-trash/`, is never staged, so git never tracks it. For the few
   minutes it is kept, `git status` in the notes folder lists it as untracked;
@@ -56,20 +57,26 @@ versions are compared.
   hidden file is shown as written from nothing, is not `undoable`, and its undo
   is a `409`, so the hidden text never reaches the page or a note. A blob is
   resolved from the commit and the path it belonged to, never taken from the
-  request, and a restore is bounded by the same size an ordinary save takes: a
-  text file by the size the editor saves, any other file by the upload cap.
+  request, and a row of the log counts only when its path is the one asked for,
+  as `git log --follow` on a deleted folder lists every file it held, hidden
+  ones too ([quirks](../quirks.md#git-and-git-hosts)). The path a restore reads
+  from is checked the same way as the one it writes. A restore is bounded by
+  the same size an ordinary save takes: a text file by the size the editor
+  saves, any other file by the upload cap, and never above the 64 MiB the
+  server reads a blob up to, so a larger one is a `413`, as its `raw` side is.
 
 ## Undo and restore
 
 - A version offers two writes
   ([ADR 34](../adr/0034-a-change-is-undone-on-its-own.md)). Restore writes the
-  text of the version back. Undo takes out only the change the version made:
-  `git merge-file` merges the text on disk with the text before the change,
-  over the version's text as the base, so the later changes stay. The text on
-  disk is hashed into the repository with `hash-object -w` first, as
-  `--object-id` reads objects; until it is committed it is a loose object that
-  nothing points to, and git's own gc removes it. `--object-id` needs git 2.43,
-  and with an older git every undo is a `500`.
+  version back: the text of a text file, the bytes of any other file. Undo
+  takes out only the change the version made: `git merge-file` merges the text
+  on disk with the text before the change, over the version's text as the base,
+  so the later changes stay. The text on disk is hashed into the repository
+  with `hash-object -w` first, as `--object-id` reads objects; until it is
+  committed it is a loose object that nothing points to, and git's own gc
+  removes it. `--object-id` needs git 2.43, and with an older git every undo is
+  a `500`.
 - A merge that conflicts is refused with a `409`, and nothing is resolved: a
   conflict marker never reaches a note. Git takes a later change on a line next
   to the undone ones as a conflict too. A version with no change of text to
@@ -80,13 +87,17 @@ versions are compared.
   is not the text on disk now, and `undoable` when the version has text both
   before and after its change and the two differ, which leaves out the first
   version, a deletion, a rename alone and a rename out of a path that is no
-  text file. Only a text file is merged, by its name on both sides and by its
-  bytes on disk, as `merge-file` on a picture writes a broken one. The list of
-  versions carries `text` for that, and `rev`, the revision of the file on
-  disk, which the page sends back with a write, as `/api/file/` reads no file
-  that is not text. Both are checked against the revision the page read, an
-  undo before it merges, along with the size of the text on disk, and both
-  write through `store`, formatted as a save is and under the same size.
+  text file. Only a text file is merged, by its name on both sides, by its
+  bytes on disk and by the bytes of both versions, as `merge-file` on a picture
+  writes a broken one and on bytes that are no text fails
+  ([ADR 35](../adr/0035-history-of-every-file.md)). The list goes by the name
+  alone, so a text file that once held such bytes shows Undo and its undo is a
+  `409`. The list of versions carries `text` for that, and `rev`, the revision
+  of the file on disk, which the page sends back with a write, as `/api/file/`
+  reads no file that is not text. Both are checked against the revision the
+  page read, an undo before it merges, along with the size of the text on disk,
+  and both write through `store`, formatted as a save is and under the size a
+  restore takes.
 
 ## Comparing versions
 
@@ -111,12 +122,14 @@ versions are compared.
   to compare still answers with the patch alone.
 - A version of a file that is not a note is shown by its kind, which the server
   sends as `type`. A text file shows its patch alone, as there is no page to
-  render. A picture shows the file before the change and the file of the
-  version, from `?raw=before` and `?raw=after` on the version, served with the
-  headers and the policy of `/raw/`. Any other file shows the size of each side
-  and offers each as a download from the same place. The picture on a file's
-  page carries the time of its last change in its query, as `/raw/` is cached
-  for minutes and a restore would show the old picture.
+  render. A picture and any other file are answered with the size of each side
+  from `git cat-file -s`, so a version never reads a large file to show it. A
+  picture shows the file before the change and the file of the version, from
+  `?raw=before` and `?raw=after` on the version, served with the headers and
+  the policy of `/raw/`. Any other file shows the size of each side and offers
+  each as a download from the same place. The picture on a file's page carries
+  the time of its last change in its query, as `/raw/` is cached for minutes
+  and a restore would show the old picture.
 - The editor's Changes compares the text in the editor with the text last
   saved, through `POST /api/compare`, which takes both and answers with the
   rows. Both sides are rendered as the preview is, under its size cap each and

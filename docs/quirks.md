@@ -369,18 +369,20 @@ words; the fact itself is written here.
 - `git merge-file` reads no attribute and runs no merge driver, even one the
   config names for `*`. It exits with the number of conflicts, capped at 127,
   and above 127 on an error: 128 for a blob it cannot read, 129 for an option
-  it does not know, such as `--object-id` before git 2.43. Checked with git
-  2.47.3. [History](design/history.md)
+  it does not know, such as `--object-id` before git 2.43, 255 for bytes that
+  are no text. Checked with git 2.47.3. [History](design/history.md)
 - A repository's config and its `.gitattributes` each name commands git runs
   during an ordinary commit: hooks, `core.fsmonitor`, filters. A diff driver
   and a textconv filter are commands it names too, run on diff and log.
   [History](design/history.md)
 - Git will not descend into an excluded directory, and a `.gitignore` among the
   notes outranks anything scrawl writes. [History](design/history.md)
-- `git add` given an ignored path exits with 1 and stages the rest.
-  `git check-ignore` refuses `--literal-pathspecs` as magic it does not
-  support, reads a leading `:` as magic, takes `./<path>` as the path, and
-  names a tracked file only with `--no-index`. Checked with git 2.47.3.
+- `git add` given an ignored path exits with 1 and stages the rest. Every other
+  failure exits with 128: a path that matches nothing, a file it cannot read. A
+  path it already tracks is staged even when an ignore rule names it. Checked
+  with git 2.47.3. [History](design/history.md)
+- `git log --follow` on a directory lists every file under it, with no word
+  that the path is no file. Checked with git 2.47.3.
   [History](design/history.md)
 - A path stops resolving against an older revision once a rename sits in
   between. [History](design/history.md)

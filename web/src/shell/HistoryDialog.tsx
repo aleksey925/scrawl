@@ -32,6 +32,7 @@ import { blockColorOf, blockStyle } from '../themes';
 import { showToast } from '../toast';
 
 import { DiffView } from './DiffView';
+import { historyOf, versionOf } from './historyAhead';
 import classes from './HistoryDialog.module.css';
 import { basenameOf } from './naming';
 import { useAccount } from './NavContext';
@@ -406,14 +407,14 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
   const [opened, setOpened] = useState(true);
   const close = (): void => setOpened(false);
 
-  const history = useApi((signal) => api.history(path, { signal }), [path, token]);
+  const history = useApi((signal) => historyOf(path, signal), [path, token]);
 
   const entries = history.data?.entries ?? [];
   const selected = entries.find((row) => row.rev === selectedRev) ?? entries[0];
 
   const detail = useApi<HistoryVersionResponse | undefined>(
     (signal) =>
-      selected === undefined ? Promise.resolve(undefined) : api.historyVersion(selected.path, selected.rev, { signal }),
+      selected === undefined ? Promise.resolve(undefined) : versionOf(selected.path, selected.rev, signal),
     [selected?.path, selected?.rev],
   );
 

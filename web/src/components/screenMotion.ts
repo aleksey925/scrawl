@@ -114,6 +114,30 @@ function keepScroll(copy: HTMLElement, parts: Scrolled[]): void {
 }
 
 export function sendOff(element: HTMLElement, from: number, speed: number): void {
+  leave(element, from, (width) => releaseMotion(width - from, speed));
+}
+
+export function leaveBack(): boolean {
+  const element = document.querySelector<HTMLElement>('[data-screen]');
+  const duration = motionMs(enterMs);
+  if (element === null || !moves() || duration === 0 || leaving !== undefined || screenHidden()) {
+    return false;
+  }
+  for (const animation of element.getAnimations()) {
+    animation.cancel();
+  }
+  Object.assign(element.style, { transform: '', opacity: '' });
+  leave(element, 0, () => ({ duration, easing: screenEasing }));
+  return true;
+}
+
+export function afterPaint(run: () => void): void {
+  window.requestAnimationFrame(() => {
+    window.setTimeout(run);
+  });
+}
+
+function leave(element: HTMLElement, from: number, timingOf: (width: number) => Release): void {
   reveal();
   const box = element.getBoundingClientRect();
   const scrolled = scrolledParts(element);
@@ -145,7 +169,7 @@ export function sendOff(element: HTMLElement, from: number, speed: number): void
   keepScroll(copy, scrolled);
   element.style.visibility = 'hidden';
   hidden = { element, timer: window.setTimeout(reveal, hideHoldMs) };
-  const timing = releaseMotion(box.width - from, speed);
+  const timing = timingOf(box.width);
   const animation = sheet.animate([{ transform: `translateX(${from}px)` }, { transform: 'translateX(100%)' }], {
     ...timing,
     fill: 'forwards',

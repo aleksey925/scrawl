@@ -772,6 +772,7 @@
       "node_modules/katex/dist/katex.mjs",
       "src/pages/NotePage.tsx",
       "src/pages/EditPage.tsx",
+      "src/pages/HistoryPage.tsx",
       "src/shell/SearchDialog.tsx",
       "src/shell/MoveDialog.tsx",
       "src/shell/ResetDialog.tsx",
@@ -779,7 +780,6 @@
       "src/pages/SearchPage.tsx",
       "src/pages/RecentPage.tsx",
       "src/pages/ProfilePage.tsx",
-      "src/pages/HistoryPage.tsx",
       "src/pages/NotFoundPage.tsx",
       "src/pages/RunPage.tsx"
     ],

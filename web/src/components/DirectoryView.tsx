@@ -2,7 +2,7 @@ import { Button, Menu } from '@mantine/core';
 import { useEffect, useState, type JSX } from 'react';
 
 import type { DirListing } from '../api/types';
-import { answerKeys, dirOf, useApi } from '../api/useApi';
+import { answerKeys, dirOf, useApi, warmDir } from '../api/useApi';
 import { IconChevronDown, IconFolderOpen, IconFolderPlus } from '../icons';
 import { usePlatform } from '../platform';
 import { useOptionalFileActions } from '../shell/fileActionsContext';
@@ -23,10 +23,27 @@ export interface DirectoryViewProps {
   path: string;
 }
 
+const warmDelayMs = 300;
+
+const warmedFolders = 10;
+
 export function DirectoryView({ path }: DirectoryViewProps): JSX.Element {
-  const { source } = usePlatform();
+  const { source, prefetch } = usePlatform();
   const { changes } = useTree();
   const state = useApi((signal) => dirOf(source, path, signal), [source, path, changes], answerKeys.dir(path));
+  const answered = state.loading ? undefined : state.data;
+
+  useEffect(() => {
+    if (!prefetch || answered === undefined) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      for (const sub of answered.entries.filter((listed) => listed.is_dir).slice(0, warmedFolders)) {
+        warmDir(source, sub.path);
+      }
+    }, warmDelayMs);
+    return () => window.clearTimeout(timer);
+  }, [answered, source, prefetch]);
 
   return (
     <AsyncContent state={state} testId="dir" page>

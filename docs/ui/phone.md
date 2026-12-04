@@ -277,24 +277,32 @@ How the app works on a phone.
   no move. The way up goes back in the history when the page before is the
   folder above, and pushes the folder only when it is not: a pushed folder left
   the note behind it, and the back of the browser or of Android opened the note
-  again. A note an editor is left for slides in from the left too. A screen
-  moves once for its entry of the history, and the editor and the run screen of
-  an HTML app, which are not such screens, mark that one was left: going back
-  to the note's own entry, the note came up with no move, and going back to the
-  page of an app, its page counted as the page before and did not move. An
-  entry that shows the page before, a link to a heading of the note or the
-  history opened over the note and closed, moves nothing: the note slid in
-  again under the sheet, as a swipe back given up. The move starts when the
-  page first shows the answer of its route, not on the tap: a screen keeps the
-  last answer while the next one loads, and a move on the tap slid in the old
-  screen and then swapped it. Only the page moves, never the bars, and `main`
-  clips what reaches past its edge. A back the browser takes moves nothing
-  outside an app from the home screen: Safari draws the page gone back to under
-  its own swipe, and a move of ours after it shook the page. The move's start
-  is also held inline, because WebKit paints a page just put in once at rest
-  before the move takes it, and the page jumped back to where the move starts.
-  `main` clips with `overflow-x: clip` and never `hidden`, which makes it a
-  scroll container, and every sticky bar inside it stopped sticking.
+  again. The way up sends the page off as a copy, as a swipe let go does, on
+  the 300ms and the curve of a screen opened, and the page gone back to slides
+  in under it: alone, the page gone back to slid in from the left while the
+  page left vanished in one frame, and an app's own back moves both. A tap on
+  it while a page still leaves, or while the list of a folder left is hidden
+  under the folder that loads, only goes back. A page still sliding in is put
+  at rest first: copied while it slid in, the copy kept its fade and its start,
+  and the page vanished in one frame. A note an editor is left for slides in
+  from the left too. A screen moves once for its entry of the history, and the
+  editor and the run screen of an HTML app, which are not such screens, mark
+  that one was left: going back to the note's own entry, the note came up with
+  no move, and going back to the page of an app, its page counted as the page
+  before and did not move. An entry that shows the page before, a link to a
+  heading of the note or the history opened over the note and closed, moves
+  nothing: the note slid in again under the sheet, as a swipe back given up.
+  The move starts when the page first shows the answer of its route, not on the
+  tap: a screen keeps the last answer while the next one loads, and a move on
+  the tap slid in the old screen and then swapped it. Only the page moves,
+  never the bars, and `main` clips what reaches past its edge. A back the
+  browser takes moves nothing outside an app from the home screen: Safari draws
+  the page gone back to under its own swipe, and a move of ours after it shook
+  the page. The move's start is also held inline, because WebKit paints a page
+  just put in once at rest before the move takes it, and the page jumped back
+  to where the move starts. `main` clips with `overflow-x: clip` and never
+  `hidden`, which makes it a scroll container, and every sticky bar inside it
+  stopped sticking.
 - A field that finds something, the search, the find bar of a note, the filter
   of the tree and Move to, starts in lower case with no autocorrect and no
   spell check, as a name or a word is looked up as typed; its return key reads
@@ -385,24 +393,24 @@ How the app works on a phone.
   left; asked only after the leave, it slid in a round trip later. The next
   screen of that folder takes the question as its own and asks nothing again,
   unless the question went to the copy kept offline and the app is online
-  again, or a change or a newer drag came since, or the drag was given up, or
-  the swipe was let go more than three seconds before: a folder that never
-  came, as a tab was tapped while it loaded, left its question for a later
-  visit. The answer is not kept for later, so a folder never comes back with a
-  name already renamed or deleted, and a refused question sends nobody to sign
-  in. The swipe never starts under a dialog, a sheet or a menu, nor in the
-  editor, and for a reader who asked for less motion it moves nothing on its
-  own. A touch at the edge holds every move until its direction is known, since
-  a move let through starts the page's own scroll, which shook the page up and
-  down under the drag; one that goes up or down is the scroll. The dragged page
-  is a layer of its own, or WebKit paints a long note again on every move. Let
-  go, the page goes on at the finger's speed, and a finger drawn back toward
-  the edge as it lifts keeps the page. The speed counts from where the finger
-  came down, so a flick of one move is a flick: from the moves alone it had no
-  speed and was put back. The point where it lifts is not counted: it is the
-  last move's point a little later, and it slowed every flick down. The swipe
-  follows a touch on the element it started on as well as on the document, as a
-  touch whose element left the page, such as a screen replaced by a folder that
+  again, or a change came since, or the drag was given up, or the swipe was let
+  go more than three seconds before: a folder that never came, as a tab was
+  tapped while it loaded, left its question for a later visit. The answer is
+  not kept for later, so a folder never comes back with a name already renamed
+  or deleted, and a refused question sends nobody to sign in. The swipe never
+  starts under a dialog, a sheet or a menu, nor in the editor, and for a reader
+  who asked for less motion it moves nothing on its own. A touch at the edge
+  holds every move until its direction is known, since a move let through
+  starts the page's own scroll, which shook the page up and down under the
+  drag; one that goes up or down is the scroll. The dragged page is a layer of
+  its own, or WebKit paints a long note again on every move. Let go, the page
+  goes on at the finger's speed, and a finger drawn back toward the edge as it
+  lifts keeps the page. The speed counts from where the finger came down, so a
+  flick of one move is a flick: from the moves alone it had no speed and was
+  put back. The point where it lifts is not counted: it is the last move's
+  point a little later, and it slowed every flick down. The swipe follows a
+  touch on the element it started on as well as on the document, as a touch
+  whose element left the page, such as a screen replaced by a folder that
   loaded, no longer reaches the document
   ([quirks](../quirks.md#phones-and-touch-screens)): the page stayed at the
   finger and held the diagrams until the next touch. The swipe saves a rename

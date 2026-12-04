@@ -119,54 +119,55 @@ How the react app in `web/` is built, shipped and wired.
   browser is idle after the page has loaded. The first load runs less. The
   pages of a note and, with the right to write, of the editor are loaded on
   idle the same way, in `web/src/pagePreloads.ts`, so the first tap on a note
-  or on Edit does not wait for its code. A load on idle that fails does nothing
-  on its own (`loadQuietly` in `staleBundle.ts`): it reloaded the page under a
-  person who was only reading. The load is marked failed instead, and the way
-  to that page, or the dialog opened, then loads the app again as a stale chunk
-  does, at the address the click was going to. A page checks the mark once its
-  import has come, since the router names that address only after it asked for
-  the page ([quirks](../quirks.md#react-mantine-and-the-editor)); a dialog
-  changes no address, so it checks before it loads. Both wait first for a load
-  on idle of the same chunk that is still on its way. Waiting for the import to
-  fail again was not enough: when only a stylesheet failed, the page opened
-  with no style, and an import made while vite still waited for that stylesheet
-  came without it ([quirks](../quirks.md#browsers)). A page whose mark is set
-  and that cannot load the app again, as less than a minute after the last
-  time, shows the error page, which asks to load the page again, and the router
-  keeps that answer until it is; a dialog shows the toast below. The error does
-  not name the import, so while a load on idle is on its way no failed chunk
-  reloads from `vite:preloadError`. A chunk the app waits for, a page, a dialog
-  opened or a diagram engine, goes through `loadChunk`, which then loads the
-  page again itself: a note with math opened at the start lost its KaTeX that
-  way. The formatter's chunks go through it as well, and while the editor holds
-  unsaved text a failed one only fails that format. A dialog whose chunk is
-  there draws in the same render as the click that opened it, with no
-  `Suspense`: one that waited for its chunk let the keys typed after Cmd+K go
-  to the page, and on a phone its field took the focus outside the tap, so no
-  keyboard opened ([quirks](../quirks.md#ios-and-safari)). A dialog opened
-  before the idle load is done draws nothing until its chunk comes, and has
-  those two faults. That window, from the page's load until the browser is idle
-  and the chunks have come, is short and is left open: holding the keys and the
-  tap would take a second field drawn in the main bundle. A chunk that does not
-  load as the dialog opens loads the page again as a stale chunk does, when the
-  editor holds no unsaved text. When it does, a dialog that was opening closes
-  with a toast that asks to load the page again: Chromium keeps a failed import
-  of a module for the life of the page ([quirks](../quirks.md#browsers)), so
-  asking again would fail the same way. Under unsaved text a dialog whose load
-  on idle failed closes with that toast too and keeps its mark for the next
-  time: vite does not ask for a failed stylesheet again, and the dialog would
-  open with no style. The mark is the import's, not its stylesheet's: the
-  Search page shares the stylesheet of the Search dialog, so when only that
-  stylesheet failed on idle, the Search page, reached from a missing note,
-  opens with no style until the page is loaded again. It is rare and loses
-  nothing, and a mark per stylesheet would need the chunks' lists of
-  stylesheets at run time. Two more cases are left open for the same reason.
-  When the app's frame is left, as for the run screen of a mini app, and opened
-  again, the dialogs load on idle once more; vite skips the stylesheet that
-  failed, the import comes, and the dialog then opens with no style without
-  looking at its mark. A page whose import comes after the person went
-  elsewhere still loads the app again, at the address they went to or the one
-  on screen; unsaved text holds that reload as it holds any other.
+  or on Edit does not wait for its code. The page of the history is loaded the
+  same quiet way when the menu of a note opens. A load on idle that fails does
+  nothing on its own (`loadQuietly` in `staleBundle.ts`): it reloaded the page
+  under a person who was only reading. The load is marked failed instead, and
+  the way to that page, or the dialog opened, then loads the app again as a
+  stale chunk does, at the address the click was going to. A page checks the
+  mark once its import has come, since the router names that address only after
+  it asked for the page ([quirks](../quirks.md#react-mantine-and-the-editor));
+  a dialog changes no address, so it checks before it loads. Both wait first
+  for a load on idle of the same chunk that is still on its way. Waiting for
+  the import to fail again was not enough: when only a stylesheet failed, the
+  page opened with no style, and an import made while vite still waited for
+  that stylesheet came without it ([quirks](../quirks.md#browsers)). A page
+  whose mark is set and that cannot load the app again, as less than a minute
+  after the last time, shows the error page, which asks to load the page again,
+  and the router keeps that answer until it is; a dialog shows the toast below.
+  The error does not name the import, so while a load on idle is on its way no
+  failed chunk reloads from `vite:preloadError`. A chunk the app waits for, a
+  page, a dialog opened or a diagram engine, goes through `loadChunk`, which
+  then loads the page again itself: a note with math opened at the start lost
+  its KaTeX that way. The formatter's chunks go through it as well, and while
+  the editor holds unsaved text a failed one only fails that format. A dialog
+  whose chunk is there draws in the same render as the click that opened it,
+  with no `Suspense`: one that waited for its chunk let the keys typed after
+  Cmd+K go to the page, and on a phone its field took the focus outside the
+  tap, so no keyboard opened ([quirks](../quirks.md#ios-and-safari)). A dialog
+  opened before the idle load is done draws nothing until its chunk comes, and
+  has those two faults. That window, from the page's load until the browser is
+  idle and the chunks have come, is short and is left open: holding the keys
+  and the tap would take a second field drawn in the main bundle. A chunk that
+  does not load as the dialog opens loads the page again as a stale chunk does,
+  when the editor holds no unsaved text. When it does, a dialog that was
+  opening closes with a toast that asks to load the page again: Chromium keeps
+  a failed import of a module for the life of the page
+  ([quirks](../quirks.md#browsers)), so asking again would fail the same way.
+  Under unsaved text a dialog whose load on idle failed closes with that toast
+  too and keeps its mark for the next time: vite does not ask for a failed
+  stylesheet again, and the dialog would open with no style. The mark is the
+  import's, not its stylesheet's: the Search page shares the stylesheet of the
+  Search dialog, so when only that stylesheet failed on idle, the Search page,
+  reached from a missing note, opens with no style until the page is loaded
+  again. It is rare and loses nothing, and a mark per stylesheet would need the
+  chunks' lists of stylesheets at run time. Two more cases are left open for
+  the same reason. When the app's frame is left, as for the run screen of a
+  mini app, and opened again, the dialogs load on idle once more; vite skips
+  the stylesheet that failed, the import comes, and the dialog then opens with
+  no style without looking at its mark. A page whose import comes after the
+  person went elsewhere still loads the app again, at the address they went to
+  or the one on screen; unsaved text holds that reload as it holds any other.
 - Mantine's styles come in one file per component, listed in
   `web/src/mantine.css`, which the app and a site import, in the order of
   mantine's own `styles.css`. The full file was 277 KB, most of it for
@@ -242,21 +243,38 @@ How the react app in `web/` is built, shipped and wired.
   control on every click, for the length of a round trip. What a click may not
   wait for is the highlight: the current row comes from the route and never
   from the answer.
-- `prefetchDir` asks for a folder ahead of its screen and keeps the question in
-  one slot with its source and path. A newer question replaces it, and
-  `forgetResponses`, a drag given up and three seconds after a swipe let go
-  clear it: kept after a drag given up, or after a swipe whose folder never
-  came, a screen opened minutes later took an old answer and asked nothing. The
-  next screen of that folder that asks the same source takes the question once,
-  as its own request (`dirOf`), and asks again if it failed; the copy kept
-  offline is another source, and its answer is not the folder online. The
-  question never writes to the answers `useApi` keeps: stored when it came, a
-  late answer brought back a folder from before a rename or a delete, and an
-  older question answered first pushed out the newer one. It is a background
-  request, so a refusal sends nobody to sign in while the person stays on the
-  page. A site asks nothing ahead (the platform's `prefetch` is false): its
+- A screen's answer can be asked for ahead of the screen (`askAhead`), as the
+  round trip is most of the wait after a tap: a press on a row of a folder's
+  list, by a finger or a mouse, asks for its folder or file (`prefetchDir`,
+  `prefetchPage`), the way up and a swipe from the edge ask for the folder
+  above, and the menu of a note, where the history is on, asks for its history
+  and the version the history opens on, and loads the history's code. A finger
+  rests some 100ms before the click. A question is kept by its key with its
+  source, and a key already asked is not asked again while its question is
+  kept. The next screen that asks the same key of the same source takes the
+  question once, as its own request (`takeAhead`), and asks again if it failed;
+  the copy kept offline is another source, and its answer is not the folder
+  online. A question is kept for ten seconds, and `forgetResponses`, a drag
+  given up and three seconds after a swipe let go clear it sooner: kept after a
+  drag given up, or after a swipe whose folder never came, a screen opened
+  minutes later took an old answer and asked nothing. The question never writes
+  to the answers `useApi` keeps: stored when it came, a late answer brought
+  back a folder from before a rename or a delete, and an older question
+  answered first pushed out the newer one. It is a background request, so a
+  refusal sends nobody to sign in while the person stays on the page. A press
+  that turns into a scroll has asked for nothing it uses, which costs one small
+  answer. A site asks nothing ahead (the platform's `prefetch` is false): its
   source answers from the pages it has read, and an older one took the place of
   the fresh page its router had just fetched and seeded.
+- A folder's list on screen warms the lists of its first ten folders 300ms
+  after its own answer has come (`warmDir`), so a folder opened from it shows
+  at once and then asks for its fresh answer, as a folder gone back to does. A
+  warm answer is stored only where the answers hold none for that folder and no
+  mutation has cleared them since it was asked: a late one does not bring back
+  a folder from before a rename, and does not push out a newer answer. Warm
+  answers are kept apart from the answers of screens shown, thirty at most:
+  kept with them, a few folders with many folders in them pushed the screens
+  gone back to out of the sixty answers kept.
 - `useApi` drops the answer of a run it has canceled, a success as well as an
   error: a source may not watch the signal, the copy's reads do not, and a slow
   answer of the note before would then land under the next one's address.

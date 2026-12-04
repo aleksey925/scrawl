@@ -26,6 +26,7 @@ const EMPTY_FOLDER = 'e2e-mobile/pusto';
 const HISTORY_FOLDER = 'e2e-mobile-history';
 const HISTORY_DOC = `${HISTORY_FOLDER}/versions.md`;
 const DIAGRAM_NOTE = 'e2e-mobile-diagram.md';
+const UNDER = `translateX(-${Math.round(0.28 * 390)}px)`;
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) '
     + 'Chrome/131.0.0.0 Mobile Safari/537.36';
 
@@ -54,6 +55,24 @@ async function openedMenu(page, testId) {
     await expect(menu).toBeVisible();
     await expect.poll(() => menu.evaluate((el) => getComputedStyle(el).transform))
         .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+}
+
+function watchAsked(page, wanted) {
+    const asked = [];
+    page.on('request', (request) => {
+        const kind = wanted(new URL(request.url()));
+        if (kind !== undefined) {
+            asked.push(`${kind}${request.headers()['x-scrawl-background'] === '1' ? ' ahead' : ''}`);
+        }
+    });
+    return asked;
+}
+
+async function pressOn(page, locator) {
+    const box = await locator.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: box.x + 40, y: box.y + box.height / 2}]});
+    return () => cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
 }
 
 async function watchSlides(page) {
@@ -786,17 +805,18 @@ test.describe('mobile', () => {
         await expect.poll(moves).toEqual(['translateX(28%)']);
         await page.getByTestId('topbar-up').tap();
         await expect(page).toHaveURL(atHome());
-        await expect.poll(moves).toEqual(['translateX(28%)', 'translateX(-28%)']);
+        await expect.poll(moves).toEqual(['translateX(28%)', 'translateX(0px)', UNDER]);
         await page.getByTestId('tab-profile').tap();
         await expect(page.getByTestId('tab-profile')).toHaveAttribute('data-current', 'true');
         await page.getByTestId('tab-notes').tap();
         await expect(page).toHaveURL(atHome());
-        expect(await moves()).toEqual(['translateX(28%)', 'translateX(-28%)']);
+        expect(await moves()).toEqual(['translateX(28%)', 'translateX(0px)', UNDER]);
         await expect.poll(() => page.locator('[data-screen]').evaluate((el) => [el.style.transform, el.style.opacity]))
             .toEqual(['', '']);
         const easeOut = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
         expect(await page.evaluate(() => window.timings)).toEqual([
             {opacity: '0', duration: 300, easing: easeOut},
+            {duration: 300, easing: easeOut},
             {opacity: '1', duration: 300, easing: easeOut},
         ]);
     });
@@ -833,7 +853,7 @@ test.describe('mobile', () => {
 
         // assert
         await expect(page.locator(`[data-screen] [data-testid=dir-row][data-path="${above}/note.md"]`)).toBeVisible();
-        await expect.poll(slides).toEqual(['translateX(28%)', 'translateX(-28%)']);
+        await expect.poll(slides).toEqual(['translateX(28%)', 'translateX(0px)', UNDER]);
         removeFixture(above);
     });
 
@@ -857,6 +877,128 @@ test.describe('mobile', () => {
         await expect.poll(slides).toEqual(['translateX(28%)']);
         await page.goBack();
         await expect.poll(slides).toEqual(['translateX(28%)', 'translateX(-28%)']);
+    });
+
+    test.describe('asked ahead', () => {
+        test('a finger pressed on a row asks for its note, and the tap takes that answer', async ({page}) => {
+            // arrange
+            await page.goto(MAIN.url.dir(docs.doc.folder));
+            const row = page.locator(`[data-testid=dir-row][data-path="${DOC}"] a`);
+            await expect(row).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            const asked = watchAsked(page, (url) => (url.pathname.endsWith(`/api/page/${DOC}`) ? 'note' : undefined));
+
+            // act
+            const lift = await pressOn(page, row);
+            await expect.poll(() => asked).toEqual(['note ahead']);
+            await lift();
+
+            // assert
+            await expect(page).toHaveURL(MAIN.url.doc(DOC));
+            await expect(page.locator('[data-screen] [data-testid=doc]')).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            expect(asked).toEqual(['note ahead']);
+        });
+
+        test('a note whose answer asked ahead failed is asked for again by the tap', async ({page}) => {
+            // arrange
+            await page.goto(MAIN.url.dir(docs.doc.folder));
+            const row = page.locator(`[data-testid=dir-row][data-path="${DOC}"] a`);
+            await expect(row).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            await page.route(new RegExp(`/api/page/${DOC}$`), (route) => route.abort(), {times: 1});
+            const asked = watchAsked(page, (url) => (url.pathname.endsWith(`/api/page/${DOC}`) ? 'note' : undefined));
+
+            // act
+            const lift = await pressOn(page, row);
+            await expect.poll(() => asked).toEqual(['note ahead']);
+            await lift();
+
+            // assert
+            await expect(page.locator('[data-screen] [data-testid=doc]')).toBeVisible();
+            expect(asked).toEqual(['note ahead', 'note']);
+        });
+
+        test('a folder on screen warms the lists of its folders, and one opened from it shows before its fresh answer comes', async ({page}) => {
+            // arrange
+            const warmed = page.waitForResponse((response) => response.url().endsWith(`/api/dir/${docs.folder.path}`)
+                && response.request().headers()['x-scrawl-background'] === '1');
+            await page.goto(routes.home());
+            await warmed;
+            const held = await holdRoute(page, new RegExp(`/api/dir/${docs.folder.path}$`));
+
+            // act
+            await page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`).tap();
+
+            // assert
+            await held.reached;
+            await expect(page.locator(`[data-screen] [data-testid=dir-row][data-path="${docs.folder.entry}"]`)).toBeVisible();
+            held.release();
+        });
+
+        test('the menu of a note asks for its history and the version it opens on, and History takes both', async ({page}) => {
+            // arrange
+            await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
+            await expect(page.getByTestId('doc')).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            const asked = watchAsked(page, (url) => {
+                if (!url.pathname.includes('/api/history/') || url.searchParams.has('raw')) {
+                    return undefined;
+                }
+                return url.searchParams.has('rev') ? 'version' : 'history';
+            });
+
+            // act
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+            await expect.poll(() => asked).toEqual(['history ahead', 'version ahead']);
+            await page.getByTestId('note-menu-history').tap();
+
+            // assert
+            await expect(page.getByTestId('history-version')).toBeVisible();
+            await expect(page.getByTestId('history-detail-loading')).toHaveCount(0);
+            await page.waitForLoadState('networkidle');
+            expect(asked).toEqual(['history ahead', 'version ahead']);
+        });
+    });
+
+    test('the way up sends the page off as a copy while the folder slides in under it', async ({page}) => {
+        // arrange
+        const slides = await watchSlides(page);
+        await page.goto(routes.home());
+        await page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`).tap();
+        await expect.poll(slides).toEqual(['translateX(28%)']);
+        await settled(page);
+        const leaving = page.locator('[data-leaving]');
+
+        // act
+        await page.getByTestId('topbar-up').tap();
+
+        // assert
+        await expect(leaving).toHaveCount(1);
+        await expect(page).toHaveURL(atHome());
+        await expect.poll(slides).toEqual(['translateX(28%)', 'translateX(0px)', UNDER]);
+        await expect(leaving).toHaveCount(0);
+        await expect(page.locator(`[data-screen] [data-testid=dir-row][data-path="${docs.folder.path}"]`)).toBeVisible();
+    });
+
+    test('the way up while a folder still slides in sends it off from its place at rest, seen', async ({page}) => {
+        // arrange
+        await page.goto(routes.home());
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Animation.enable');
+        await cdp.send('Animation.setPlaybackRate', {playbackRate: 0.1});
+        await page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`).tap();
+        await expect(page.locator(`[data-screen] [data-testid=dir-row][data-path="${docs.folder.entry}"]`)).toBeVisible();
+
+        // act
+        await page.getByTestId('topbar-up').tap();
+
+        // assert
+        const copy = page.locator('[data-leaving] > *');
+        await expect(copy).toHaveCount(1);
+        expect(await copy.evaluate((el) => [el.style.opacity, el.style.transform])).toEqual(['', '']);
+        await cdp.send('Animation.setPlaybackRate', {playbackRate: 1});
     });
 
     test.describe('the same page', () => {
@@ -2364,6 +2506,26 @@ test.describe('mobile', () => {
 
     test.describe('a tablet', () => {
         test.use({viewport: {width: 1024, height: 768}});
+
+        test('a finger pressed on a row of the table asks for its note, and the tap takes that answer', async ({page}) => {
+            // arrange
+            await page.goto(MAIN.url.dir(docs.doc.folder));
+            const row = page.locator(`[data-testid=dir-table] [data-testid=dir-row][data-path="${DOC}"]`);
+            await expect(row).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            const asked = watchAsked(page, (url) => (url.pathname.endsWith(`/api/page/${DOC}`) ? 'note' : undefined));
+
+            // act
+            const lift = await pressOn(page, row);
+            await expect.poll(() => asked).toEqual(['note ahead']);
+            await lift();
+
+            // assert
+            await expect(page).toHaveURL(MAIN.url.doc(DOC));
+            await expect(page.getByTestId('doc')).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            expect(asked).toEqual(['note ahead']);
+        });
 
         test('a touch beside a menu that never became a tap does not close the next one', async ({page}) => {
             // arrange

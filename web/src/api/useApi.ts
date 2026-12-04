@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DependencyList } from 'react';
 
 import type { ScrawlApi } from './client';
-import type { DirListing } from './types';
+import type { DirListing, PageResponse } from './types';
 import { ApiError } from './errors';
 
 export interface AsyncState<T> {
@@ -22,15 +22,28 @@ const responses = new Map<string, unknown>();
 
 const maxResponses = 60;
 
-function remember(key: string, data: unknown): void {
-  responses.delete(key);
-  responses.set(key, data);
-  if (responses.size > maxResponses) {
-    const oldest = responses.keys().next();
+const warmed = new Map<string, unknown>();
+
+const maxWarmed = 30;
+
+function keep(answers: Map<string, unknown>, cap: number, key: string, data: unknown): void {
+  answers.delete(key);
+  answers.set(key, data);
+  if (answers.size > cap) {
+    const oldest = answers.keys().next();
     if (!oldest.done) {
-      responses.delete(oldest.value);
+      answers.delete(oldest.value);
     }
   }
+}
+
+function remember(key: string, data: unknown): void {
+  warmed.delete(key);
+  keep(responses, maxResponses, key, data);
+}
+
+function heldAnswer<T>(key: string | undefined): T | undefined {
+  return key === undefined ? undefined : ((responses.get(key) ?? warmed.get(key)) as T | undefined);
 }
 
 function heldIfEqual<T>(held: T | undefined, data: T): T {
@@ -49,32 +62,90 @@ export function seedResponse(key: string, data: unknown): void {
 
 type DirSource = Pick<ScrawlApi, 'dir'>;
 
-let prefetched: { source: DirSource; path: string; answer: Promise<DirListing> } | undefined;
+type PageSource = Pick<ScrawlApi, 'page'>;
 
-export function prefetchDir(source: DirSource, path: string): () => void {
-  const answer = source.dir(path, { background: true });
+interface Ahead {
+  source: object;
+  answer: Promise<unknown>;
+  at: number;
+}
+
+const ahead = new Map<string, Ahead>();
+
+const aheadKeepMs = 10_000;
+
+let generation = 0;
+
+export function askAhead(key: string, source: object, ask: () => Promise<unknown>): () => void {
+  const now = performance.now();
+  for (const [name, question] of ahead) {
+    if (now - question.at > aheadKeepMs) {
+      ahead.delete(name);
+    }
+  }
+  if (ahead.get(key)?.source === source) {
+    return () => undefined;
+  }
+  const answer = ask();
   answer.catch(() => undefined);
-  const asked = { source, path, answer };
-  prefetched = asked;
+  const asked = { source, answer, at: now };
+  ahead.set(key, asked);
   return () => {
-    if (prefetched === asked) {
-      prefetched = undefined;
+    if (ahead.get(key) === asked) {
+      ahead.delete(key);
     }
   };
 }
 
-export function dirOf(source: DirSource, path: string, signal: AbortSignal): Promise<DirListing> {
-  const taken = prefetched;
-  if (taken?.source !== source || taken.path !== path) {
-    return source.dir(path, { signal });
+export function takeAhead<T>(key: string, source: object, ask: () => Promise<T>): Promise<T> {
+  const taken = ahead.get(key);
+  if (taken?.source !== source) {
+    return ask();
   }
-  prefetched = undefined;
-  return taken.answer.catch(() => source.dir(path, { signal }));
+  ahead.delete(key);
+  if (performance.now() - taken.at > aheadKeepMs) {
+    return ask();
+  }
+  return (taken.answer as Promise<T>).catch(() => ask());
+}
+
+export function prefetchDir(source: DirSource, path: string): () => void {
+  return askAhead(answerKeys.dir(path), source, () => source.dir(path, { background: true }));
+}
+
+export function prefetchPage(source: PageSource, path: string): () => void {
+  return askAhead(answerKeys.page(path), source, () => source.page(path, { background: true }));
+}
+
+export function dirOf(source: DirSource, path: string, signal: AbortSignal): Promise<DirListing> {
+  return takeAhead(answerKeys.dir(path), source, () => source.dir(path, { signal }));
+}
+
+export function pageOf(source: PageSource, path: string, signal: AbortSignal): Promise<PageResponse> {
+  return takeAhead(answerKeys.page(path), source, () => source.page(path, { signal }));
+}
+
+export function warmDir(source: DirSource, path: string): void {
+  const key = answerKeys.dir(path);
+  if (heldAnswer(key) !== undefined || ahead.has(key)) {
+    return;
+  }
+  const asked = generation;
+  source.dir(path, { background: true }).then(
+    (data) => {
+      if (asked === generation && heldAnswer(key) === undefined) {
+        keep(warmed, maxWarmed, key, data);
+      }
+    },
+    () => undefined,
+  );
 }
 
 export function forgetResponses(): void {
   responses.clear();
-  prefetched = undefined;
+  warmed.clear();
+  ahead.clear();
+  generation += 1;
 }
 
 interface Answer<T> {
@@ -91,7 +162,7 @@ export function useApi<T>(
   { keepEqual = false }: { keepEqual?: boolean } = {},
 ): AsyncState<T> {
   const [state, setState] = useState<Answer<T>>(() => {
-    const cached = key === undefined ? undefined : (responses.get(key) as T | undefined);
+    const cached = heldAnswer<T>(key);
     return { data: cached, dataKey: cached === undefined ? undefined : key, loading: true };
   });
   const shown = useRef(state.data);
@@ -99,7 +170,7 @@ export function useApi<T>(
 
   useEffect(() => {
     const controller = new AbortController();
-    const cached = key === undefined ? undefined : (responses.get(key) as T | undefined);
+    const cached = heldAnswer<T>(key);
     setState((prev) =>
       cached === undefined ? { ...prev, error: undefined, loading: true } : { data: cached, dataKey: key, loading: true },
     );

@@ -248,45 +248,48 @@ opens over them.
   not in the app (API, On disk) and otherwise what it did (Create, Edit,
   Rename, Delete), always in gray: a colored tag looked like a button. Closing
   it goes to the note once the dialog has left, as going at once took the
-  dialog away in one frame. A button beside the close one expands it to the
-  window less 16px a side, and the choice is kept. The change of size is part
-  of mantine's own transition, because mantine writes that one inline and it
-  outranks the stylesheet. The server says which versions can be restored, in
-  `restorable`: never a deletion and never the text the file has now, hashed
-  the way git names a blob. It says which can be undone in `undoable`: never
-  the first version, a deletion, a rename alone or a rename out of a path that
-  is no text file. The client read it off the blob and the row's place once,
-  and the newest row stops being the current text the moment the file changes
-  on disk. On a phone the history is a sheet of nearly the screen's height,
-  "History" and the count of versions over the file's name, and each version a
-  card with its time, marked current for the text the file has now, the initial
-  and the name of who made it, a user, a token's name or "outside the app", the
-  tag, and "as" and the old path when the file moved. The picked card, the
-  first one at the start, opens to show the switches of Rendered and Source and
-  of Split and Unified, the change, then Undo and Restore. A card picked under
-  the open one stays where it was tapped while the open one closes, as the
-  scroll alone left it a long change above the screen. On a desktop Undo and
-  Restore stand below the versions, for the picked one. Both are small buttons
-  with the accent for text, as they sit in a row of a list and not at the foot
-  of a screen: on a phone 36px and tinted with the accent, on a desktop 32px,
-  framed and on the ground of a button, as the tint all but vanished on the
-  gray panel. Neither is the main one, as both change the note and both ask
-  first. When both can run, "Undo Change" and "Restore Version" share one row;
-  when one can, it fills the row as "Undo This Change" or "Restore This
-  Version". An action that cannot run is not drawn at all, as a disabled button
-  would be the loudest thing there while doing nothing, and while a write runs,
-  or the note or its history is still loading, the buttons stay, dimmed.
-  Centered under the buttons, a line for each says what it does, and a line
-  says why each missing action is missing, once when both have the same reason,
-  and none when the reason is that the version is the text the note has now.
-  Each is a line of its own, as two put in one paragraph broke in the middle of
-  a sentence and read as one. Undo takes out only the change the version made
-  and keeps the later ones, and Restore brings the whole note back to the
-  version. Both are hidden without the right to write. Undo cannot run while
-  the note is deleted, as there is no text to take the change out of. An undo
-  whose lines, or lines next to them, were changed again later is refused in a
-  toast. Each asks first, the address stays `/history/<path>`, and the ✕ goes
-  back to the note.
+  dialog away in one frame. It goes back in the history when the page before is
+  that note, as leaving the editor does, and otherwise takes the place of the
+  history's entry: a note pushed after it left the history behind the note, and
+  Back or a swipe from the note opened the history again or never went back to
+  the folder. A button beside the close one expands it to the window less 16px
+  a side, and the choice is kept. The change of size is part of mantine's own
+  transition, because mantine writes that one inline and it outranks the
+  stylesheet. The server says which versions can be restored, in `restorable`:
+  never a deletion and never the text the file has now, hashed the way git
+  names a blob. It says which can be undone in `undoable`: never the first
+  version, a deletion, a rename alone or a rename out of a path that is no text
+  file. The client read it off the blob and the row's place once, and the
+  newest row stops being the current text the moment the file changes on disk.
+  On a phone the history is a sheet of nearly the screen's height, "History"
+  and the count of versions over the file's name, and each version a card with
+  its time, marked current for the text the file has now, the initial and the
+  name of who made it, a user, a token's name or "outside the app", the tag,
+  and "as" and the old path when the file moved. The picked card, the first one
+  at the start, opens to show the switches of Rendered and Source and of Split
+  and Unified, the change, then Undo and Restore. A card picked under the open
+  one stays where it was tapped while the open one closes, as the scroll alone
+  left it a long change above the screen. On a desktop Undo and Restore stand
+  below the versions, for the picked one. Both are small buttons with the
+  accent for text, as they sit in a row of a list and not at the foot of a
+  screen: on a phone 36px and tinted with the accent, on a desktop 32px, framed
+  and on the ground of a button, as the tint all but vanished on the gray
+  panel. Neither is the main one, as both change the note and both ask first.
+  When both can run, "Undo Change" and "Restore Version" share one row; when
+  one can, it fills the row as "Undo This Change" or "Restore This Version". An
+  action that cannot run is not drawn at all, as a disabled button would be the
+  loudest thing there while doing nothing, and while a write runs, or the note
+  or its history is still loading, the buttons stay, dimmed. Centered under the
+  buttons, a line for each says what it does, and a line says why each missing
+  action is missing, once when both have the same reason, and none when the
+  reason is that the version is the text the note has now. Each is a line of
+  its own, as two put in one paragraph broke in the middle of a sentence and
+  read as one. Undo takes out only the change the version made and keeps the
+  later ones, and Restore brings the whole note back to the version. Both are
+  hidden without the right to write. Undo cannot run while the note is deleted,
+  as there is no text to take the change out of. An undo whose lines, or lines
+  next to them, were changed again later is refused in a toast. Each asks
+  first, the address stays `/history/<path>`, and the ✕ goes back to the note.
 - A file that is not a note has the same history, from History among the
   actions of its page, the icon in the topbar and the row of its `⋯`, as a note
   has, and its texts say file where a note's say note. A text file shows the
@@ -388,7 +391,9 @@ opens over them.
   hold says `This is not on this device`.
 - `/edit/`, `/history/` and `/search` opened with no network show
   `Needs a network`, with a link back to the note, or to all notes from
-  `/search`. An editor that was open when the network went stays open, so no
+  `/search`. The link goes back in the history when the page before is that
+  page, and otherwise takes the place of the screen's entry, as closing the
+  history does. An editor that was open when the network went stays open, so no
   typed text is lost; its save fails the way it fails today.
 - The mark goes, and the controls come back, only once the server answered who
   the person is. See [offline copy](../design/offline.md).

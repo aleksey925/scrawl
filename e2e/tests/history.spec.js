@@ -524,6 +524,38 @@ test.describe.serial('history', () => {
         expect(await faded()).toEqual([{path: dialogAt, value: '1'}, {path: dialogAt, value: '0'}]);
     });
 
+    test('the ✕ of the history goes back to the note it was opened from, so Back from the note leaves it', async ({page}) => {
+        // arrange
+        await page.goto(HISTORY.url.dir(docs.doc.folder));
+        await page.locator(`[data-testid=dir-row][data-path="${docs.doc.path}"]`).click();
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.getByTestId('doc-history').click();
+        await expect(page.getByTestId('history-list')).toBeVisible();
+
+        // act
+        await page.getByTestId('history-close').click();
+        await expect(page).toHaveURL(HISTORY.url.doc(docs.doc.path));
+        await page.goBack();
+
+        // assert
+        await expect(page).toHaveURL(HISTORY.url.dir(docs.doc.folder));
+    });
+
+    test('the history opened at its own address leaves no entry of its own once closed', async ({page}) => {
+        // arrange
+        await page.goto(HISTORY.url.dir(docs.doc.folder));
+        await page.goto(HISTORY.url.history(docs.doc.path));
+        await expect(page.getByTestId('history-list')).toBeVisible();
+
+        // act
+        await page.getByTestId('history-close').click();
+        await expect(page).toHaveURL(HISTORY.url.doc(docs.doc.path));
+        await page.goBack();
+
+        // assert
+        await expect(page).toHaveURL(HISTORY.url.dir(docs.doc.folder));
+    });
+
     test('the history expands to nearly the whole window, and stays so', async ({page}) => {
         // arrange
         await page.goto(HISTORY.url.history(docs.doc.path));

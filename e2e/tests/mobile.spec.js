@@ -1184,6 +1184,41 @@ test.describe('mobile', () => {
             }, {start, moves, end});
         }
 
+        test('a swipe from a note whose history was opened, picked in and dragged down goes back to its folder', async ({page}) => {
+            // arrange
+            const above = `${HISTORY_FOLDER}/swiped-${Date.now()}`;
+            const note = `${above}/note.md`;
+            await asStandalone(page);
+            await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
+            const created = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${note}`), {content: '# One\n', rev: ''});
+            const edited = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${note}`), {content: '# Two\n', rev: JSON.parse(created.body).rev});
+            expect(edited.status).toBe(200);
+            await page.goto(HISTORY.url.dir(above));
+            const folderEntry = await page.evaluate(() => window.history.state.idx);
+            await page.locator(`[data-screen] [data-testid=dir-row][data-path="${note}"]`).tap();
+            await expect(page.locator('[data-screen] [data-testid=doc]')).toBeVisible();
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+            await page.getByTestId('note-menu-history').tap();
+            await expect(page.getByTestId('version')).toHaveCount(2);
+            await openedMenu(page, 'history-dialog');
+            await page.getByTestId('version').nth(1).getByTestId('version-when').tap();
+            const box = await page.getByTestId('history-dialog').boundingBox();
+            const head = {x: box.x + box.width / 2, y: box.y + 24};
+            await touchDrag(page, head, {x: head.x, y: head.y + box.height * 0.4}, {steps: 20, pauseMs: 20});
+            await expect(page.getByTestId('history-dialog')).toHaveCount(0);
+            await expect(page).toHaveURL(HISTORY.url.doc(note));
+            await settled(page);
+
+            // act
+            await swipe(page, 300);
+
+            // assert
+            await expect(page).toHaveURL(HISTORY.url.dir(above));
+            await expect(page.locator(`[data-screen] [data-testid=dir-row][data-path="${note}"]`)).toBeVisible();
+            expect(await page.evaluate(() => window.history.state.idx)).toBe(folderEntry);
+        });
+
         test('every move of a drag from the edge is the drag\'s, and the page is a layer while it is dragged', async ({page}) => {
             // arrange
             await asStandalone(page);

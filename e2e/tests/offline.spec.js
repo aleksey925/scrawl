@@ -288,6 +288,26 @@ test.describe('offline access', () => {
         await expect(page.getByTestId('doc').locator('h1').first()).toContainText('Offline note');
     });
 
+    test('the way back of a page that needs the server leaves no entry of its own', async ({page, context}) => {
+        // arrange
+        await copyOn(page);
+        await context.setOffline(true);
+        await page.goto(routes.doc(NOTE));
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.goto(routes.edit(NOTE));
+        const needs = page.getByTestId('app-needs-network');
+        await expect(needs).toBeVisible();
+
+        // act
+        await needs.getByRole('link').click();
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.goBack();
+
+        // assert
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await expect(needs).toHaveCount(0);
+    });
+
     test('an editor open when the network goes stays open', async ({page, context}) => {
         // arrange
         await copyOn(page);

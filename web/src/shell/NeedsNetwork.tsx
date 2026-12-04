@@ -1,8 +1,9 @@
 import { Anchor, Text } from '@mantine/core';
-import { useRef, type JSX, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useRef, type JSX, type MouseEvent, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 import { Page, PageTitle } from '../components/Page';
+import { cameFrom } from '../historyTrail';
 import { useConnection } from '../offline/connection';
 import { documentUrl } from '../paths';
 
@@ -31,16 +32,17 @@ interface ScreenMessageProps {
   message: string;
   to: string;
   back: string;
+  onBack?: (event: MouseEvent) => void;
 }
 
-export function ScreenMessage({ title, message, to, back }: ScreenMessageProps): JSX.Element {
+export function ScreenMessage({ title, message, to, back, onBack }: ScreenMessageProps): JSX.Element {
   return (
     <>
       {title !== undefined && <PageTitle>{title}</PageTitle>}
       <Text c="dimmed" mb="md">
         {message}
       </Text>
-      <Anchor component={Link} to={to}>
+      <Anchor component={Link} to={to} onClick={onBack}>
         {back}
       </Anchor>
     </>
@@ -49,13 +51,19 @@ export function ScreenMessage({ title, message, to, back }: ScreenMessageProps):
 
 function NeedsNetwork({ note }: { note: string | undefined }): JSX.Element {
   usePageChrome(standaloneChrome(needsNetworkTitle));
+  const navigate = useNavigate();
+  const to = note === undefined ? '/' : documentUrl(note);
   return (
     <Page data-testid="app-needs-network">
       <ScreenMessage
         title={needsNetworkTitle}
         message={noNetworkText}
-        to={note === undefined ? '/' : documentUrl(note)}
+        to={to}
         back={note === undefined ? 'Back to all notes' : 'Back to the note'}
+        onBack={(event) => {
+          event.preventDefault();
+          void (cameFrom(to) ? navigate(-1) : navigate(to, { replace: true }));
+        }}
       />
     </Page>
   );

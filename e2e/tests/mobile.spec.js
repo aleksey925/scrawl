@@ -3458,6 +3458,22 @@ test.describe('mobile', () => {
         expect(await overscroll()).toBe('none');
     });
 
+    test('an app from the home screen is not zoomed by a pinch or a double tap, a tab of Safari is', async ({page}) => {
+        // act
+        await page.goto(routes.doc(DOC));
+        await expect(page.getByTestId('doc')).toBeVisible();
+
+        // assert
+        const inTab = await page.getByTestId('doc').locator('p').first().evaluate((el) => getComputedStyle(el).touchAction);
+        const inApp = await page.evaluate(() => Array.from(document.styleSheets)
+            .flatMap((sheet) => Array.from(sheet.cssRules))
+            .filter((rule) => rule instanceof CSSMediaRule && rule.conditionText === '(display-mode: standalone)')
+            .flatMap((rule) => Array.from(rule.cssRules))
+            .filter((rule) => rule.selectorText === '*')
+            .map((rule) => rule.style.touchAction));
+        expect([inTab, inApp]).toEqual(['auto', ['pan-x pan-y']]);
+    });
+
     test('a folder list that fits the screen does not scroll', async ({page}) => {
         // arrange
         const folder = 'e2e-mobile/short';

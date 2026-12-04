@@ -95,6 +95,10 @@ words; the fact itself is written here.
   [Phone](ui/phone.md)
 - A finger that only starts a scroll sends `pointerdown` too, so only the
   `click` after it tells a tap. [Touch](ui/touch.md)
+- After a tap on a button in a row, Chromium at times keeps the row `:active`
+  without the button while the sheet the button opened comes in, often enough
+  to draw the row's pressed tone. A real iPhone has not been checked here.
+  [Touch](ui/touch.md)
 - A tap on text that takes no focus may leave a field focused, with no blur.
   Chromium blurs the field there; a real iPhone has not been checked here yet.
   [Touch](ui/touch.md)

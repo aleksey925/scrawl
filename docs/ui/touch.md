@@ -56,15 +56,17 @@ Sizes and feedback on a touch screen, phone or tablet.
   tone keeps that delay, the one of Mantine's outlined and subtle buttons and
   subtle icon buttons and the ✕ of a field included; the 1px shift Mantine
   gives a pressed button shows at once. A button in a row, its menu or its Run,
-  takes the press alone, and the row under it stays as it is. The faint name of
-  a new note in a phone's editor bar is a tap as tall as the bar, across the
-  bar's middle cell, though its line is 21px. A list row's press is one band
-  under the whole row: drawn as its background with a shadow for the gutter,
-  the two ends lit and went out apart from the middle. A row shrinks for a long
-  press only once the finger has rested 150ms, so a tap moves nothing. A long
-  press on the chrome selects nothing and opens no preview of a link, while a
-  note, code and what a reader types still select. iOS draws `:active` only
-  under a `touchstart` listener, so the document carries an empty one.
+  takes the press alone, and the row under it stays as it is, also while the
+  menu of the row is open ([quirks](../quirks.md#phones-and-touch-screens)).
+  The faint name of a new note in a phone's editor bar is a tap as tall as the
+  bar, across the bar's middle cell, though its line is 21px. A list row's
+  press is one band under the whole row: drawn as its background with a shadow
+  for the gutter, the two ends lit and went out apart from the middle. A row
+  shrinks for a long press only once the finger has rested 150ms, so a tap
+  moves nothing. A long press on the chrome selects nothing and opens no
+  preview of a link, while a note, code and what a reader types still select.
+  iOS draws `:active` only under a `touchstart` listener, so the document
+  carries an empty one.
 - In an app from the home screen neither a pinch nor a double tap zooms the
   page, as in a native app: every element allows only `pan-x pan-y`. A site
   added to the home screen opens there as an app too, with no zoom either. A

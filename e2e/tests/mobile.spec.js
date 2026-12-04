@@ -2988,6 +2988,7 @@ test.describe('mobile', () => {
             await page.getByTestId('tree-row-menu-move').tap();
             await expect.poll(async () => Math.round((await page.getByTestId('move-dialog').boundingBox()).width))
                 .toBe(page.viewportSize().width);
+            await openedMenu(page, 'move-dialog');
             await shot(page, 'mobile-move');
 
             await page.getByTestId('move-input').fill('into');
@@ -3014,6 +3015,7 @@ test.describe('mobile', () => {
             await rowOf(page, file).getByTestId('tree-row-menu').tap();
             await openedMenu(page, 'tree-row-menu-dropdown');
             await page.getByTestId('tree-row-menu-move').tap();
+            await openedMenu(page, 'move-dialog');
             await page.getByTestId('move-input').fill(nameOf(FOLDER));
             const here = page.locator(`[data-testid=move-place][data-path="${FOLDER}"]`);
             await expect(here).toHaveAttribute('data-current', 'true');
@@ -5257,6 +5259,7 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('history-dialog')).toBeVisible();
         await expect(page.getByTestId('version')).toHaveCount(1);
         await expect(page.getByTestId('history-diff')).toContainText('just text');
+        await openedMenu(page, 'history-dialog');
         await shot(page, 'mobile-history-file');
     });
 

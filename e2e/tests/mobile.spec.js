@@ -7,7 +7,7 @@ const {breakOrigin, restoreOrigin} = require('../support/git');
 const {
     DIALOG_TITLE, HISTORY, MAIN, MOVE_WAIT_MS, MULTI, PAST_DRAFT_DELAY_MS, READONLY, atHome, caretTop, dialogButtons, expectNoHorizontalScroll, fixtureFile,
     headingAnchorGeometry, inStep, holdRoute, jsonRequest, mockMe, nameOf, okToast, previewHeadingTop, readFixture, recordMoves, refuseDrafts, removeFixture, rgb, routes,
-    save, scrollPreviewTo, scrollSourceTo, setSource, shot, signIn, sourceLineTop, sourceText, stays, staysNear, titleRoom, watchStyle, writeFixture,
+    save, scrollPreviewTo, scrollSourceTo, setSource, shot, signIn, sourceLineTop, sourceText, stays, staysNear, titleRoom, watchStyle, watchTop, writeFixture,
 } = require('../support/helpers');
 const text = require('../support/text');
 const {user} = require('../support/env');
@@ -3060,6 +3060,7 @@ test.describe('mobile', () => {
             await page.getByTestId('tree-row-menu-move').tap();
             await openedMenu(page, 'move-dialog');
             const leftBy = await watchStyle(page, '[data-testid=move-dialog]', 'transform');
+            const slid = await watchTop(page, '[data-testid=move-dialog]');
 
             // act
             await page.getByTestId('move-dialog').getByTestId('sheet-close').tap();
@@ -3068,6 +3069,7 @@ test.describe('mobile', () => {
             await expect(page.getByTestId('move-dialog')).toHaveCount(0);
             const folderAt = new URL(MAIN.url.dir(FOLDER)).pathname;
             expect(await leftBy()).toEqual([{path: folderAt, value: 'translateY(0px)'}, {path: folderAt, value: 'translateY(100%)'}]);
+            expect(await slid()).toBeGreaterThan(2);
             removeFixture(file);
         });
 
@@ -3109,6 +3111,17 @@ test.describe('mobile', () => {
             await page.getByTestId('move-input').fill(nameOf(target));
             await page.locator(`[data-testid=move-place][data-path="${target}"]`).tap();
             const leftBy = await watchStyle(page, '[data-testid=move-dialog]', 'transform');
+            const atRest = await page.getByTestId('move-dialog').boundingBox();
+            await page.evaluate(() => {
+                window.sheetTopsAtMove = [];
+                const send = window.fetch;
+                window.fetch = function (input, init) {
+                    if (String(input).endsWith('/api/move')) {
+                        window.sheetTopsAtMove.push(document.querySelector('[data-testid=move-dialog]').getBoundingClientRect().top);
+                    }
+                    return send.call(this, input, init);
+                };
+            });
 
             // act
             await page.getByTestId('move-submit').tap();
@@ -3117,6 +3130,7 @@ test.describe('mobile', () => {
             await expect(page.getByTestId('move-dialog')).toHaveCount(0);
             const folderAt = new URL(MAIN.url.dir(FOLDER)).pathname;
             expect(await leftBy()).toEqual([{path: folderAt, value: 'translateY(0px)'}, {path: folderAt, value: 'translateY(100%)'}]);
+            expect(await page.evaluate(() => window.sheetTopsAtMove)).toEqual([atRest.y]);
             await expect.poll(() => fs.existsSync(fixtureFile(`${target}/${nameOf(file)}`))).toBe(true);
             removeFixture(target);
             removeFixture(file);
@@ -5248,6 +5262,7 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version').first()).toBeVisible();
         await openedMenu(page, 'history-dialog');
         const leftBy = await watchStyle(page, '[data-testid=history-dialog]', 'transform');
+        const slid = await watchTop(page, '[data-testid=history-dialog]');
 
         // act
         await page.getByTestId('history-dialog').getByTestId('sheet-close').tap();
@@ -5257,6 +5272,7 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('history-dialog')).toHaveCount(0);
         const sheetAt = new URL(READONLY.url.history(DOC)).pathname;
         expect(await leftBy()).toEqual([{path: sheetAt, value: 'translateY(0px)'}, {path: sheetAt, value: 'translateY(100%)'}]);
+        expect(await slid()).toBeGreaterThan(2);
         await stays(slides, [], 300);
     });
 
@@ -5701,6 +5717,23 @@ test.describe('mobile', () => {
             expect(await sheet.boundingBox()).toEqual(box);
         });
 
+        test('a little and let go, then its ✕ slides it down', async ({page}) => {
+            // arrange
+            const sheet = page.getByTestId('note-menu-dropdown');
+            const box = await openNoteSheet(page);
+            const head = {x: box.x + box.width / 2, y: box.y + 24};
+            await touchDrag(page, head, {x: head.x, y: head.y + 40}, {steps: 4, pauseMs: 40});
+            await expect.poll(() => sheet.evaluate((el) => getComputedStyle(el).translate)).toBe('none');
+            const slid = await watchTop(page, '[data-testid=note-menu-dropdown]');
+
+            // act
+            await sheet.getByTestId('sheet-close').tap();
+
+            // assert
+            await expect(sheet).toHaveCount(0);
+            expect(await slid()).toBeGreaterThan(2);
+        });
+
         test('by a fast flick closes it', async ({page}) => {
             // arrange
             const box = await openNoteSheet(page);
@@ -5737,7 +5770,7 @@ test.describe('mobile', () => {
             // arrange
             await page.goto(routes.doc(DOC));
             await page.getByTestId('note-bar-outline').tap();
-            await expect(page.getByTestId('toc-entry').first()).toBeVisible();
+            await openedMenu(page, 'toc-drawer');
             const box = await page.getByTestId('toc-drawer').boundingBox();
             const head = {x: box.x + box.width / 2, y: box.y + 24};
 
@@ -5755,7 +5788,7 @@ test.describe('mobile', () => {
             writeFixture(doc, `# Long outline\n\n${sections}`);
             await page.goto(routes.doc(doc));
             await page.getByTestId('note-bar-outline').tap();
-            await expect(page.getByTestId('toc-entry').first()).toBeVisible();
+            await openedMenu(page, 'toc-drawer');
             const list = page.getByTestId('toc-drawer').locator('.mantine-Drawer-body');
             const end = await list.evaluate((el) => {
                 el.scrollTop = el.scrollHeight;
@@ -5778,7 +5811,7 @@ test.describe('mobile', () => {
             // arrange
             await page.goto(routes.doc(DOC));
             await page.getByTestId('note-bar-outline').tap();
-            await expect(page.getByTestId('toc-entry').first()).toBeVisible();
+            await openedMenu(page, 'toc-drawer');
             const box = await page.getByTestId('toc-drawer').boundingBox();
             const head = {x: box.x + box.width / 2, y: box.y + 24};
 

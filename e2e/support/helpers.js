@@ -257,6 +257,21 @@ async function watchStyle(page, selector, property) {
     return () => page.evaluate(() => window.styled);
 }
 
+async function watchTop(page, selector) {
+    await page.evaluate((sel) => {
+        window.tops = [];
+        const tick = () => {
+            const el = document.querySelector(sel);
+            if (el) {
+                window.tops.push(el.getBoundingClientRect().top);
+            }
+            requestAnimationFrame(tick);
+        };
+        tick();
+    }, selector);
+    return () => page.evaluate(() => window.tops.filter((top) => top > window.tops[0] && top < window.tops.at(-1)).length);
+}
+
 function okToast(page) {
     return page.locator('[data-testid=toast][data-kind="ok"]');
 }
@@ -522,5 +537,6 @@ module.exports = {
     titleRoom,
     user,
     watchStyle,
+    watchTop,
     writeFixture,
 };

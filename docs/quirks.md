@@ -229,6 +229,10 @@ words; the fact itself is written here.
   that is not set. [Look](ui/look.md)
 - Mantine writes a modal's transition inline, which outranks the stylesheet.
   [Pages](ui/pages.md)
+- React writes an inline style again only when its value changes, so mantine
+  sets a drawer's `transition-property` once. A `transition` set on it by hand
+  replaced that for good, and the drawer then left, and came in, in one frame.
+  [Frontend](design/frontend.md)
 - A mantine drawer mounted already open shows at once, with no slide: its
   transition starts only when `opened` changes. [Frontend](design/frontend.md)
 - Mantine's `setColorScheme` turns every transition off for a moment with

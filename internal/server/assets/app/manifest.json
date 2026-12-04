@@ -2819,6 +2819,7 @@
       "_rolldown-runtime.js",
       "_naming.js",
       "_Segmented.js",
+      "_anchor.js",
       "_Hint.js",
       "_Stack.js",
       "_Text.js",

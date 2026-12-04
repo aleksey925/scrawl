@@ -25,6 +25,7 @@ import { Sheet } from '../components/Sheet';
 import { RenderedDiff, type DiffLayout } from '../diff/RenderedDiff';
 import { IconMaximize, IconMinimize } from '../icons';
 import { isMarkdown } from '../paths';
+import { scrollParent } from '../reader/scroll';
 import { localStore, readText, writeText } from '../storage';
 import { layout, layoutBreakpoints, useBelow } from '../theme';
 import { blockColorOf, blockStyle } from '../themes';
@@ -378,16 +379,6 @@ function VersionCard({ entry, path, selected, onPick, children }: VersionCardPro
   );
 }
 
-function scrollBoxOf(element: HTMLElement): HTMLElement | null {
-  for (let node = element.parentElement; node !== null; node = node.parentElement) {
-    const overflow = getComputedStyle(node).overflowY;
-    if (overflow === 'auto' || overflow === 'scroll') {
-      return node;
-    }
-  }
-  return null;
-}
-
 function versionCount(count: number): string {
   return count === 1 ? '1 version' : `${count} versions`;
 }
@@ -448,7 +439,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
     }
     const delta = picked.head.getBoundingClientRect().top - picked.top;
     if (delta !== 0) {
-      scrollBoxOf(picked.head)?.scrollBy({ top: delta, behavior: 'instant' });
+      scrollParent(picked.head)?.scrollBy({ top: delta, behavior: 'instant' });
     }
   }, [selected?.rev]);
 

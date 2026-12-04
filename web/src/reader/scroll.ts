@@ -1,11 +1,15 @@
-function scrollerOf(element: HTMLElement): HTMLElement | Window {
+export function scrollParent(element: HTMLElement): HTMLElement | null {
   for (let node = element.parentElement; node !== null; node = node.parentElement) {
     const overflow = getComputedStyle(node).overflowY;
     if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) {
       return node;
     }
   }
-  return window;
+  return null;
+}
+
+function scrollerOf(element: HTMLElement): HTMLElement | Window {
+  return scrollParent(element) ?? window;
 }
 
 export function preserveScroll(root: HTMLElement, update: () => void): void {

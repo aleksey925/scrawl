@@ -3,19 +3,11 @@ import { useEffect, useRef, type JSX, type MouseEvent } from 'react';
 
 import { layoutBreakpoints, useAtLeast } from '../theme';
 
+import { scrollParent } from './scroll';
 import type { Outline } from './useOutline';
 
 export interface ReaderTocProps {
   outline: Outline;
-}
-
-function scrollParent(from: HTMLElement): HTMLElement | null {
-  for (let at = from.parentElement; at !== null; at = at.parentElement) {
-    if (at.scrollHeight > at.clientHeight && /auto|scroll/.test(getComputedStyle(at).overflowY)) {
-      return at;
-    }
-  }
-  return null;
 }
 
 function useKeepInView(activeId: string | null): (node: HTMLAnchorElement | null) => void {

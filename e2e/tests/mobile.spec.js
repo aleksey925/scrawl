@@ -5143,33 +5143,35 @@ test.describe('mobile', () => {
         await shot(page, 'mobile-history');
     });
 
-    test('a version picked under an open one with a long change stays where it was tapped', async ({page}) => {
-        // arrange
-        const note = `${HISTORY_FOLDER}/long-${Date.now()}.md`;
-        const paragraphs = Array.from({length: 80}, (_, index) => `Абзац ${index + 1}.`).join('\n\n');
-        const short = Array.from({length: 10}, (_, index) => `# Короткая ${index + 1}\n`);
-        await signIn(page, {baseURL: HISTORY.baseURL, from: routes.edit(note)});
-        for (const body of [...short, `${short.at(-1)}\n${paragraphs}\n`]) {
-            await setSource(page, body);
-            await save(page);
-        }
-        await page.goto(HISTORY.url.history(note));
-        await expect(page.getByTestId('version')).toHaveCount(short.length + 1);
-        await expect(page.getByTestId('rendered-diff')).toBeVisible();
-        await openedMenu(page, 'history-dialog');
-        await page.addStyleTag({content: '* { overflow-anchor: none; }'});
-        const picked = page.getByTestId('version').nth(1);
-        await picked.evaluate((el) => el.scrollIntoView({block: 'start', behavior: 'instant'}));
-        const before = Math.round((await picked.boundingBox()).y);
+    for (const anchoring of ['auto', 'none']) {
+        test(`a version picked under an open one with a long change stays where it was tapped, with scroll anchoring ${anchoring}`, async ({page}) => {
+            // arrange
+            const note = `${HISTORY_FOLDER}/long-${anchoring}-${Date.now()}.md`;
+            const paragraphs = Array.from({length: 80}, (_, index) => `Абзац ${index + 1}.`).join('\n\n');
+            const short = Array.from({length: 10}, (_, index) => `# Короткая ${index + 1}\n`);
+            await signIn(page, {baseURL: HISTORY.baseURL, from: routes.edit(note)});
+            for (const body of [...short, `${short.at(-1)}\n${paragraphs}\n`]) {
+                await setSource(page, body);
+                await save(page);
+            }
+            await page.goto(HISTORY.url.history(note));
+            await expect(page.getByTestId('version')).toHaveCount(short.length + 1);
+            await expect(page.getByTestId('rendered-diff')).toBeVisible();
+            await openedMenu(page, 'history-dialog');
+            await page.addStyleTag({content: `* { overflow-anchor: ${anchoring}; }`});
+            const picked = page.getByTestId('version').nth(1);
+            await picked.evaluate((el) => el.scrollIntoView({block: 'start', behavior: 'instant'}));
+            const before = Math.round((await picked.boundingBox()).y);
 
-        // act
-        await picked.tap();
+            // act
+            await picked.tap();
 
-        // assert
-        await expect(picked).toHaveAttribute('data-selected', 'true');
-        await expect(page.getByTestId('history-version')).toContainText(short.at(-1).slice(2).trim());
-        await staysNear(async () => Math.round((await picked.boundingBox()).y), before);
-    });
+            // assert
+            await expect(picked).toHaveAttribute('data-selected', 'true');
+            await expect(page.getByTestId('history-version')).toContainText(short.at(-1).slice(2).trim());
+            await staysNear(async () => Math.round((await picked.boundingBox()).y), before);
+        });
+    }
 
     test('Restore in the history sheet asks first and then brings the picked version back', async ({page}) => {
         // arrange

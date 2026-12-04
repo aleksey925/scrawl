@@ -45,6 +45,7 @@ type fakeHistory struct {
 	sizes    map[string]int64
 	before   map[string]history.Change
 	diff     string
+	diffErr  error
 	readErr  error
 	undone   []byte
 	undoErr  error
@@ -165,6 +166,9 @@ func (f *fakeHistory) Size(ctx context.Context, blob string) (int64, error) {
 }
 
 func (f *fakeHistory) Diff(context.Context, string, string) (string, error) {
+	if f.diffErr != nil {
+		return "", f.diffErr
+	}
 	return f.diff, f.readErr
 }
 
@@ -1470,11 +1474,12 @@ func TestAPIHistoryVersionOfAFileThatIsNoNote(t *testing.T) {
 	older, newer := []byte("print('older')\n"), []byte("print('newer')\n")
 	picture := tinyPNG(t)
 	tests := []struct {
-		name   string
-		path   string
-		before []byte
-		after  []byte
-		want   map[string]any
+		name    string
+		path    string
+		before  []byte
+		after   []byte
+		diffErr error
+		want    map[string]any
 	}{
 		{name: "a text file carries its patch and its text, and no rendered blocks", path: "snippet.py", before: older, after: newer,
 			want: map[string]any{"type": "text", "diff": "patch\n", "content": string(newer)}},
@@ -1486,6 +1491,8 @@ func TestAPIHistoryVersionOfAFileThatIsNoNote(t *testing.T) {
 			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(3), "max_size": float64(history.MaxBlobBytes)}},
 		{name: "a text that was bytes of no text before is another file", path: "data.txt", before: []byte{0, 1, 2}, after: newer,
 			want: map[string]any{"type": "other", "before_size": float64(3), "after_size": float64(len(newer)), "max_size": float64(history.MaxBlobBytes)}},
+		{name: "a text file whose patch is over the cap carries the sizes alone", path: "data.csv", before: older, after: newer, diffErr: fmt.Errorf("history: diff: %w", history.ErrOutputCap),
+			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(len(newer)), "max_size": float64(history.MaxBlobBytes)}},
 	}
 
 	for _, tc := range tests {
@@ -1497,6 +1504,7 @@ func TestAPIHistoryVersionOfAFileThatIsNoNote(t *testing.T) {
 				blobs:   map[string][]byte{version.Blob: tc.after, oid("b1"): tc.before},
 				before:  map[string]history.Change{version.Rev: {Before: oid("b1"), From: tc.path}},
 				diff:    "patch\n",
+				diffErr: tc.diffErr,
 			}})
 
 			// act

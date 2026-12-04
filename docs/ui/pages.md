@@ -285,7 +285,9 @@ opens over them.
   actions of its page, the icon in the topbar and the row of its `⋯`, as a note
   has, and its texts say file where a note's say note. A text file shows the
   patch of a version, with no Rendered and no Split, and has Undo and Restore.
-  A picture shows the picture before the change and the one of the version side
+  A version whose patch is too large to show, of a note as well, shows the two
+  sizes and the two downloads as a file that is neither text nor a picture. A
+  picture shows the picture before the change and the one of the version side
   by side, each with its size and a Download under it, and a file that is
   neither shows the two sizes and the two downloads under one line that says it
   cannot be shown here. A side above 64 MiB shows its size and "Too large to

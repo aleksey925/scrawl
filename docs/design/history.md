@@ -152,16 +152,19 @@ versions are compared.
 - A version of a file that is not a note is shown by its kind, which the server
   sends as `type`. A text file shows its patch alone, as there is no page to
   render. A note or a text file with a side above the 64 MiB the server reads a
-  blob up to is a `413`, checked by size before it is read. A picture and any
-  other file are answered with the size of each side from `git cat-file -s`, so
-  a version never reads a large file to show it. A picture shows the file
-  before the change and the file of the version, from `?raw=before` and
-  `?raw=after` on the version, served with the headers and the policy of
-  `/raw/`. Any other file shows the size of each side and offers each as a
-  download from the same place. A side above the 64 MiB, which the server sends
-  as `max_size`, shows its size alone, as its raw read is a `413`. The picture
-  on a file's page carries the time of its last change in its query, as `/raw/`
-  is cached for minutes and a restore would show the old picture.
+  blob up to is a `413`, checked by size before it is read. A version whose
+  patch is over the 2 MiB the server reads it up to is answered as any other
+  file, so a large text file and a note rewritten as a whole still show and
+  download. A picture and any other file are answered with the size of each
+  side from `git cat-file -s`, so a version never reads a large file to show
+  it. A picture shows the file before the change and the file of the version,
+  from `?raw=before` and `?raw=after` on the version, served with the headers
+  and the policy of `/raw/`. Any other file shows the size of each side and
+  offers each as a download from the same place. A side above the 64 MiB, which
+  the server sends as `max_size`, shows its size alone, as its raw read is a
+  `413`. The picture on a file's page carries the time of its last change in
+  its query, as `/raw/` is cached for minutes and a restore would show the old
+  picture.
 - The editor's Changes compares the text in the editor with the text last
   saved, through `POST /api/compare`, which takes both and answers with the
   rows. Both sides are rendered as the preview is, under its size cap each and

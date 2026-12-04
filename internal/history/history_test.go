@@ -1492,6 +1492,21 @@ func TestServiceDiff(t *testing.T) {
 		require.Error(t, err)
 	})
 
+	t.Run("refuses a patch over its cap", func(t *testing.T) {
+		// arrange
+		s := newService(t)
+		content := strings.Repeat("row,value\n", maxDiffBytes/10+1)
+		require.NoError(t, record(t, s, Op{Actor: "alex", Paths: []string{"note.md"}}, map[string]string{"note.md": content}))
+		entries, err := s.Log(t.Context(), "note.md", 0)
+		require.NoError(t, err)
+
+		// act
+		_, err = s.Diff(t.Context(), entries[0].Rev, entries[0].Path)
+
+		// assert
+		assert.ErrorIs(t, err, ErrOutputCap)
+	})
+
 	t.Run("a disabled service reports it", func(t *testing.T) {
 		// arrange
 		var s *Service

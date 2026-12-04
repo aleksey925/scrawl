@@ -266,6 +266,11 @@ func (m *mount) textVersion(w http.ResponseWriter, r *http.Request, p, rev strin
 		return
 	}
 	diff, err := m.history().Diff(r.Context(), rev, p)
+	if errors.Is(err, history.ErrOutputCap) {
+		res["type"] = versionOther
+		m.fileVersion(w, r, change, res)
+		return
+	}
 	if err != nil {
 		failHistory(w, r, err)
 		return

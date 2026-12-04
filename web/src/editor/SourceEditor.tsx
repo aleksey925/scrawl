@@ -34,13 +34,9 @@ const highlighting = syntaxHighlighting(
 
 const setup: BasicSetupOptions = { lineNumbers: true, foldGutter: false, highlightActiveLine: false, highlightActiveLineGutter: true };
 
-const gutterCover = EditorView.scrollMargins.of((view) => {
-  const gutters = view.dom.querySelector<HTMLElement>('.cm-gutters');
-  if (gutters === null || gutters.offsetWidth === 0) {
-    return null;
-  }
-  return { left: gutters.getBoundingClientRect().right - view.scrollDOM.getBoundingClientRect().left };
-});
+const gutterCover = EditorView.scrollMargins.of((view) => ({
+  left: (view.dom.querySelector('.cm-gutters')?.getBoundingClientRect().right ?? 0) - view.scrollDOM.getBoundingClientRect().left,
+}));
 
 function surface(dark: boolean): Extension {
   return EditorView.theme(

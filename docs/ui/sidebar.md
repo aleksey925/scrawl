@@ -101,7 +101,12 @@ The tree, its head and its foot.
   `No network, nothing downloaded yet`, `Not enough space on this device, ...`
   or `Could not update, ...`. A tap turns it on or off, and off deletes the
   copy at once with no question, as everything is on the server. The size is
-  what the browser holds for the site, which is what off deletes. On a page
-  that is not secure the row is greyed out with `Needs HTTPS`. With no network
-  the menu reads the spaces from the copy and has no sign out: the switch is
-  the way to delete the data then. See [offline copy](../design/offline.md).
+  that of the files of the spaces the copy holds, as the server lists them, and
+  it moves only when they change. The browser's own estimate of what it holds
+  for the site counted the app as well, two versions of it after an update, and
+  its own overhead, and it moved by tens of megabytes with nothing changed. The
+  count of a space is shown once the copy has its list, after the first update
+  of a release that counts it. On a page that is not secure the row is greyed
+  out with `Needs HTTPS`. With no network the menu reads the spaces from the
+  copy and has no sign out: the switch is the way to delete the data then. See
+  [offline copy](../design/offline.md).

@@ -5,7 +5,7 @@ import { clockTime, fileSize, shortDate } from '../components/formats';
 
 import { onMessage, post } from './channel';
 import type { AppState } from './keys';
-import { readState, type CopyError, type CopyState } from './records';
+import { readState, storedSize, type CopyError, type CopyState } from './records';
 
 export interface CopyProgress {
   done: number;
@@ -17,7 +17,7 @@ export interface OfflineStatus {
   progress?: CopyProgress;
   state?: CopyState;
   error?: CopyError;
-  usage?: number;
+  size?: number;
 }
 
 const changed = changeSignal();
@@ -35,11 +35,8 @@ export function progressChanged(progress: CopyProgress | undefined): void {
 }
 
 export async function refreshStatus(): Promise<void> {
-  const [state, estimate] = await Promise.all([
-    readState().catch(() => undefined),
-    navigator.storage.estimate().catch(() => undefined),
-  ]);
-  update({ state, usage: estimate?.usage });
+  const [state, size] = await Promise.all([readState().catch(() => undefined), storedSize().catch(() => undefined)]);
+  update({ state, size });
 }
 
 export function roundEnded(error: CopyError): void {
@@ -56,7 +53,7 @@ export function stateChanged(): void {
 }
 
 export function forgetStatus(): void {
-  update({ app: undefined, progress: undefined, state: undefined, error: undefined, usage: undefined });
+  update({ app: undefined, progress: undefined, state: undefined, error: undefined, size: undefined });
 }
 
 export function startStatus(): void {
@@ -137,6 +134,6 @@ export function statusLine({ supported, wanted, online, status: current, now }: 
   if (updatedAt === 0) {
     return 'Downloading...';
   }
-  const size = current.usage === undefined ? '' : `${fileSize(current.usage)}, `;
+  const size = current.size === undefined ? '' : `${fileSize(current.size)}, `;
   return `${size}updated at ${copyTime(updatedAt, now)}`;
 }

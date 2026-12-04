@@ -198,7 +198,7 @@ test.describe('offline access', () => {
 
         // assert
         await expect(status(page)).toContainText(text.offline.downloading);
-        await expect(status(page)).toContainText(/MB, updated at \d\d:\d\d/, {timeout: 60_000});
+        await expect(status(page)).toContainText(/^\d+(\.\d)? (B|KB|MB|GB), updated at \d\d:\d\d/, {timeout: 60_000});
         await expect.poll(() => workerState(page), {timeout: 60_000}).toBe('activated');
         const names = await cacheNames(page);
         expect(names).toContain('scrawl-data');
@@ -269,6 +269,39 @@ test.describe('offline access', () => {
         await expect(page.getByTestId('space-menu-signout')).toHaveCount(0);
         await expect(page.getByTestId('space-menu-readonly')).toHaveCount(0);
         await shot(page, 'offline-menu');
+    });
+
+    test('the size under the switch is that of the files of the spaces, and stays the same with nothing changed', async ({page}) => {
+        // arrange
+        await copyOn(page);
+        const listed = await page.evaluate(async () => {
+            const spaces = await (await fetch('/api/spaces')).json();
+            const sizes = {};
+            for (const space of spaces) {
+                const list = await (await fetch(`/s/${encodeURIComponent(space.name)}/api/versions`)).json();
+                sizes[space.name] = list.entries.reduce((sum, listed) => sum + (listed.size ?? 0), 0);
+            }
+            return sizes;
+        });
+
+        // act
+        const stored = await page.evaluate(async (names) => {
+            const sizes = {};
+            for (const name of names) {
+                const record = await caches.match(`/__scrawl-offline/space/${encodeURIComponent(name)}`, {cacheName: 'scrawl-data'});
+                sizes[name] = (await record.json()).size;
+            }
+            return sizes;
+        }, Object.keys(listed));
+        await openSpaceMenu(page);
+        const shown = await status(page).textContent();
+        await page.reload();
+        await openSpaceMenu(page);
+
+        // assert
+        expect(stored).toEqual(listed);
+        expect(shown).toMatch(/^\d+(\.\d)? (B|KB|MB|GB), updated at/);
+        await expect(status(page)).toHaveText(shown);
     });
 
     test('offline a page that needs the server says so', async ({page, context}) => {

@@ -184,20 +184,24 @@ How the app works on a phone.
   ([look](look.md)). Sign out is one red row of 48px. A desktop has no link to
   the page and keeps the space's menu. With nobody signed in the card reads
   "Not signed in" beside the user icon. Workspace lists the spaces with a check
-  on the current one and a "read-only" badge on a read-only one, and Theme is
-  Auto, Light and Dark as one pill. The list of keys stays on a desktop. The
-  page has no way up and no swipe back, as the first screen of a tab of iOS has
-  none. The Sync group says what the popover of the sync control says on a
-  desktop: one row while all is sent or is being sent, with no time, as
-  `/api/me` carries none; with a problem a row with the name of the state and
-  its facts as the footer under it, then the files not synced as a group of
-  rows that open them, under "Conflicting files" when the clone has diverged,
-  and "Replace local copy..." where it is allowed, a red row in a group of its
-  own. A space whose bar shows no sync control has no Sync group, and with the
-  reading copy the group is one row, Offline. The yellow banner of a problem is
-  hidden on this page, as the group says the same. The sync control at the top
-  right stays as it was, on Profile too, and a tap on it opens its popover, as
-  on a desktop ([pages](pages.md#layout)).
+  on the current one and a "read-only" badge on a read-only one. The list is
+  there as the page opens: the app asks for the spaces once the browser is idle
+  after it starts and keeps the last list it got, and the page asks again
+  behind it. Asked only by the page, Workspace came a round trip after the rest
+  and pushed the groups under it down on every visit. Theme is Auto, Light and
+  Dark as one pill. The list of keys stays on a desktop. The page has no way up
+  and no swipe back, as the first screen of a tab of iOS has none. The Sync
+  group says what the popover of the sync control says on a desktop: one row
+  while all is sent or is being sent, with no time, as `/api/me` carries none;
+  with a problem a row with the name of the state and its facts as the footer
+  under it, then the files not synced as a group of rows that open them, under
+  "Conflicting files" when the clone has diverged, and "Replace local copy..."
+  where it is allowed, a red row in a group of its own. A space whose bar shows
+  no sync control has no Sync group, and with the reading copy the group is one
+  row, Offline. The yellow banner of a problem is hidden on this page, as the
+  group says the same. The sync control at the top right stays as it was, on
+  Profile too, and a tap on it opens its popover, as on a desktop
+  ([pages](pages.md#layout)).
 - On a phone everything starts on a 16px line: the page text, the first and
   last icon of the bar on top, the way back and Save of the editor's bar, the
   way back and the last icon of the run screen's bar, and the text and buttons

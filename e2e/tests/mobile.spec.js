@@ -3643,6 +3643,22 @@ test.describe('mobile', () => {
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(routes.doc(DOC));
     });
 
+    test('the spaces of the profile are there as it opens, while their fresh answer is still on its way', async ({page}) => {
+        // arrange
+        const asked = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/spaces');
+        await page.goto(routes.home());
+        const spaces = await (await asked).json();
+        const held = await holdRoute(page, /\/api\/spaces$/);
+
+        // act
+        await page.getByTestId('tab-profile').tap();
+
+        // assert
+        await held.reached;
+        await expect(page.getByTestId('profile-space-item')).toContainText(spaces.map((entry) => entry.label));
+        held.release();
+    });
+
     test('the Profile tab opens the profile page with the account, the spaces, the theme and Sign out', async ({page}) => {
         // act
         await openProfile(page);

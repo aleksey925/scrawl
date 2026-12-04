@@ -20,7 +20,7 @@ import { RowMenu } from './RowMenu';
 import { RunLink } from './RunLink';
 import { SearchProvider } from './SearchProvider';
 import { SpaceAlerts } from './SpaceAlerts';
-import { SpaceMenu } from './SpaceMenu';
+import { SpaceMenu, useSpacesAhead } from './SpaceMenu';
 import { SyncControl } from './SyncControl';
 import { TabBar } from './TabBar';
 import { useMe, type MeState } from './useMe';
@@ -59,6 +59,7 @@ export function AppLayout(): JSX.Element {
 function PagePreloads(): null {
   const { canWrite } = useAccount();
   useEffect(() => preloadPage(documentPage), []);
+  useSpacesAhead();
   useEffect(() => {
     if (canWrite) {
       preloadPage(editPage);

@@ -1,11 +1,12 @@
 import { Badge, Menu, Text } from '@mantine/core';
-import type { JSX } from 'react';
+import { useEffect, type JSX } from 'react';
 
-import { api } from '../api/client';
+import { api, type RequestOptions } from '../api/client';
 import type { SpaceEntry } from '../api/types';
 import { useApi } from '../api/useApi';
 import { PopupMenu } from '../components/PopupMenu';
 import { IconCheck, IconEyeOff, IconLogin, IconLogout } from '../icons';
+import { whenIdle } from '../idle';
 import { goToLogin } from '../login';
 import { useReadingCopy } from '../offline/connection';
 import { deleteOfflineData } from '../offline/register';
@@ -124,8 +125,27 @@ export function SpaceMenuDropdown(): JSX.Element {
   );
 }
 
+let knownSpaces: SpaceEntry[] | undefined;
+
+async function spacesOf(fromCopy: boolean, options: RequestOptions): Promise<SpaceEntry[]> {
+  const spaces = await (fromCopy ? storedSpaces() : api.spaces(options));
+  knownSpaces = spaces;
+  return spaces;
+}
+
 export function useSpaces(): SpaceEntry[] {
   const fromCopy = useReadingCopy();
-  const state = useApi((signal) => (fromCopy ? storedSpaces() : api.spaces({ signal })), [fromCopy]);
-  return state.data ?? [];
+  const state = useApi((signal) => spacesOf(fromCopy, { signal }), [fromCopy]);
+  return state.data ?? knownSpaces ?? [];
+}
+
+export function useSpacesAhead(): void {
+  const fromCopy = useReadingCopy();
+  useEffect(() => {
+    whenIdle(() => {
+      if (knownSpaces === undefined) {
+        spacesOf(fromCopy, { background: true }).catch(() => undefined);
+      }
+    });
+  }, [fromCopy]);
 }

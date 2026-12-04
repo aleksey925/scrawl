@@ -359,8 +359,8 @@ How the react app in `web/` is built, shipped and wired.
   it on the next render, since a drawer mounted open does not slide in
   ([quirks](../quirks.md#react-mantine-and-the-editor)). A sheet or a modal its
   parent mounts only while shown, Move to and the history, keeps its own
-  `opened`: its close sets it false, and the parent unmounts it from `onClosed`
-  of a `Sheet`, or `onExitTransitionEnd` of a `Modal`, as a drawer taken off
+  `opened`: its close sets it false, and the parent unmounts it from
+  `onExitTransitionEnd`, of a `Sheet` as of a `Modal`, as a drawer taken off
   while open left in one frame, and its scrim with it.
 - A right click on a row of a folder's list, and on the free space of a
   folder's page and of the tree, opens its menu at the pointer, through

@@ -11,7 +11,7 @@ import { useSheetDrag } from './useSheetDrag';
 export interface SheetProps {
   opened: boolean;
   onClose: () => void;
-  onClosed?: () => void;
+  onExitTransitionEnd?: () => void;
   title: ReactNode;
   subtitle?: ReactNode;
   icon?: ReactNode;
@@ -24,7 +24,7 @@ export interface SheetProps {
 }
 
 export function Sheet({
-  opened, onClose, onClosed, title, subtitle, icon, testId, overlayTestId, tall = false, footer, returnFocus = true, children,
+  opened, onClose, onExitTransitionEnd, title, subtitle, icon, testId, overlayTestId, tall = false, footer, returnFocus = true, children,
 }: SheetProps): JSX.Element | null {
   const drag = useSheetDrag(opened, onClose);
   const [used, setUsed] = useState(false);
@@ -40,7 +40,7 @@ export function Sheet({
     <Drawer.Root
       opened={opened && used}
       onClose={onClose}
-      onExitTransitionEnd={onClosed}
+      onExitTransitionEnd={onExitTransitionEnd}
       returnFocus={returnFocus}
       position="bottom"
       size="auto"

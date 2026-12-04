@@ -5,7 +5,7 @@ const fs = require('fs');
 const docs = require('../support/docs');
 const {
     HISTORY, MAIN, READONLY, fixtureFile, jsonRequest, readFixture, removeFixture, rgb, routes, save, setSource, shot,
-    signIn, writeFixture,
+    signIn, watchStyle, writeFixture,
 } = require('../support/helpers');
 const text = require('../support/text');
 const lightTheme = require('../../internal/theme/themes/light.json');
@@ -512,15 +512,7 @@ test.describe.serial('history', () => {
         await page.getByTestId('doc-history').click();
         const content = page.getByTestId('history-dialog').locator('.mantine-Modal-content');
         await expect.poll(() => content.evaluate((el) => el.style.opacity)).toBe('1');
-        await page.evaluate(() => {
-            window.fadedAt = [];
-            new MutationObserver(() => {
-                const faded = document.querySelector('[data-testid=history-dialog] .mantine-Modal-content')?.style.opacity === '0';
-                if (faded && !window.fadedAt.includes(location.pathname)) {
-                    window.fadedAt.push(location.pathname);
-                }
-            }).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['style']});
-        });
+        const faded = await watchStyle(page, '[data-testid=history-dialog] .mantine-Modal-content', 'opacity');
 
         // act
         await page.getByTestId('history-close').click();
@@ -528,7 +520,8 @@ test.describe.serial('history', () => {
         // assert
         await expect(page).toHaveURL(HISTORY.url.doc(docs.doc.path));
         await expect(page.getByTestId('history-list')).toHaveCount(0);
-        expect(await page.evaluate(() => window.fadedAt)).toEqual([new URL(HISTORY.url.history(docs.doc.path)).pathname]);
+        const dialogAt = new URL(HISTORY.url.history(docs.doc.path)).pathname;
+        expect(await faded()).toEqual([{path: dialogAt, value: '1'}, {path: dialogAt, value: '0'}]);
     });
 
     test('the history expands to nearly the whole window, and stays so', async ({page}) => {

@@ -241,6 +241,22 @@ function recordPrompts(page) {
     return prompts;
 }
 
+async function watchStyle(page, selector, property) {
+    await page.evaluate(([sel, prop]) => {
+        window.styled = [];
+        const note = () => {
+            const value = document.querySelector(sel)?.style[prop];
+            const path = location.pathname;
+            if (value && !window.styled.some((seen) => seen.value === value && seen.path === path)) {
+                window.styled.push({path, value});
+            }
+        };
+        note();
+        new MutationObserver(note).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['style']});
+    }, [selector, property]);
+    return () => page.evaluate(() => window.styled);
+}
+
 function okToast(page) {
     return page.locator('[data-testid=toast][data-kind="ok"]');
 }
@@ -505,5 +521,6 @@ module.exports = {
     switchCopy,
     titleRoom,
     user,
+    watchStyle,
     writeFixture,
 };

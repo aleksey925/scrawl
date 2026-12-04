@@ -394,7 +394,8 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
   const [selectedRev, setSelectedRev] = useState<string | undefined>(undefined);
   const [writing, setWriting] = useState(false);
   const [conflict, setConflict] = useState<string | undefined>(undefined);
-  const [shown, setShown] = useState(true);
+  const [opened, setOpened] = useState(true);
+  const close = (): void => setOpened(false);
 
   const history = useApi((signal) => api.history(path, { signal }), [path, token]);
 
@@ -489,9 +490,9 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
     <>
       {phone ? (
         <Sheet
-          opened={shown}
-          onClose={() => setShown(false)}
-          onClosed={onClose}
+          opened={opened}
+          onClose={close}
+          onExitTransitionEnd={onClose}
           testId="history-dialog"
           tall
           title={
@@ -552,8 +553,8 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
         </Sheet>
       ) : (
         <Modal
-          opened={shown}
-          onClose={() => setShown(false)}
+          opened={opened}
+          onClose={close}
           onExitTransitionEnd={onClose}
           size={expanded ? '100%' : 1100}
           xOffset={expanded ? expandedGap : undefined}
@@ -600,7 +601,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                   {expanded ? <IconMinimize size={layout.iconSizeSmall} /> : <IconMaximize size={layout.iconSizeSmall} />}
                 </ActionIcon>
               </Hint>
-              <CloseButton data-testid="history-close" aria-label="Close the history" onClick={() => setShown(false)} />
+              <CloseButton data-testid="history-close" aria-label="Close the history" onClick={close} />
             </div>
             <div className={classes.list} tabIndex={-1} data-autofocus>
               <AsyncContent state={history} testId="history">

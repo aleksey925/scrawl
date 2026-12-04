@@ -333,7 +333,7 @@ function MoveSheet(props: MoveDialogProps): JSX.Element {
     <Sheet
       opened={opened}
       onClose={() => setOpened(false)}
-      onClosed={onClose}
+      onExitTransitionEnd={onClose}
       testId="move-dialog"
       tall
       title={`Move ${name}`}

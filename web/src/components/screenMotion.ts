@@ -3,6 +3,7 @@ import { useLocation, useNavigationType } from 'react-router';
 
 import { iosHomeScreenApp } from '../homeScreen';
 import { holdScreen, motionMs, noteEntering } from '../motion';
+import { pageUnderHistory } from '../paths';
 import { scopeDiagramIds } from '../reader/diagramSvg';
 import { findScreenOf } from '../reader/findScreen';
 import { decodeFragment } from '../reader/dom';
@@ -237,7 +238,7 @@ function alongLeaving(): Enter | undefined {
 }
 
 function pageUnder(pathname: string): string {
-  return decodeFragment(pathname.replace(/^\/history\//, '/doc/'));
+  return decodeFragment(pageUnderHistory(pathname));
 }
 
 function motionOf(before: string | undefined, pathname: string, navigation: string): Motion {

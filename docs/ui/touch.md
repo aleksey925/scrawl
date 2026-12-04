@@ -66,6 +66,7 @@ Sizes and feedback on a touch screen, phone or tablet.
   note, code and what a reader types still select. iOS draws `:active` only
   under a `touchstart` listener, so the document carries an empty one.
 - In an app from the home screen neither a pinch nor a double tap zooms the
-  page, as in a native app: every element allows only `pan-x pan-y`. A tab of
-  Safari, the app's or a site's, keeps the browser's zoom. The picture viewer
-  still zooms by its own pinch and double tap ([pages](pages.md)).
+  page, as in a native app: every element allows only `pan-x pan-y`. A site
+  added to the home screen opens there as an app too, with no zoom either. A
+  tab of Safari, the app's or a site's, keeps the browser's zoom. The picture
+  viewer still zooms by its own pinch and double tap ([pages](pages.md)).

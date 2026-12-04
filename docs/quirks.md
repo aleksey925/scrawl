@@ -206,6 +206,10 @@ words; the fact itself is written here.
 
 ## React, mantine and the editor
 
+- Codemirror keeps a cursor clear of its line numbers by their own width,
+  counted from the edge of its scroller. The left padding of the scroller,
+  which the numbers stick past, is not counted, so a line scrolled back to its
+  start kept its first letters under them. [Editor](ui/editor.md)
 - React hands a press inside a portal up to the component the portal belongs
   to. [Sidebar](ui/sidebar.md)
 - When a menu item puts a field on the page, mantine's menu gives the focus

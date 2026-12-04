@@ -3038,6 +3038,35 @@ test.describe('editing', () => {
         removeFixture(docPath);
     });
 
+    test('with wrapping off the cursor sent back to the start of a long line brings its first letter out from under the line numbers', async ({page}) => {
+        // arrange
+        const docPath = scratch('no-wrap-line-start');
+        const line = `Начало ${'длинная строка без переноса '.repeat(40)}`;
+        writeFixture(docPath, `короткая\n\n${line}\n`);
+        await page.goto(routes.edit(docPath));
+        await page.getByTestId('editor-layout-mode').getByText('Source').click();
+        await page.getByTestId('editor-wrap').click();
+        await expect.poll(() => sourceLayout(page)).toEqual({longLineWrapped: false, scrollsSideways: true});
+        await page.locator('.cm-line', {hasText: 'Начало'}).click();
+        await page.keyboard.press('End');
+        await expect.poll(() => page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => el.scrollLeft))
+            .toBeGreaterThan(400);
+
+        // act
+        await page.keyboard.press('Home');
+
+        // assert
+        await expect.poll(() => page.getByTestId('editor-source').evaluate((root) => {
+            const numbers = root.querySelector('.cm-gutters').getBoundingClientRect();
+            const text = Array.from(root.querySelectorAll('.cm-line')).find((el) => el.textContent.startsWith('Начало'));
+            const first = document.createRange();
+            first.setStart(text.firstChild.firstChild ?? text.firstChild, 0);
+            first.setEnd(text.firstChild.firstChild ?? text.firstChild, 1);
+            return first.getBoundingClientRect().left >= numbers.right;
+        })).toBe(true);
+        removeFixture(docPath);
+    });
+
     test.describe('the changes', () => {
         test('show the unsaved edit against the saved note, and nothing once it is saved', async ({page}) => {
             // arrange

@@ -38,15 +38,17 @@ other.
   changes the height of every long line, and on a touch screen moves the scroll
   from the editor to the pane, so the place is taken before the switch and the
   source is held at it after. While the text has the focus and the cursor is on
-  screen, the place is the cursor at its distance from the top: on a phone the
-  button is only on the toolbar over the keyboard, so the cursor is always
-  there, and the line at the top kept the cursor's line out of sight. A cursor
-  scrolled out of sight sideways, with wrap off, is not on screen. Otherwise
-  the place is the top of the source, taken as above, even in Split after a
-  scroll of the preview, as the panes line up partway down and the preview's
-  top would move the source. With wrap off the source is held at the start of
-  the line, as the anchor's place in a long line scrolled the text sideways to
-  the middle of it.
+  screen, the place is the cursor at its distance from the top, measured on the
+  row it is drawn on, as a cursor at the end of a wrapped row has the same
+  position as the start of the next one and CodeMirror draws it by the side it
+  leans to: on a phone the button is only on the toolbar over the keyboard, so
+  the cursor is always there, and the line at the top kept the cursor's line
+  out of sight. A cursor scrolled out of sight sideways, with wrap off, is not
+  on screen. Otherwise the place is the top of the source, taken as above, even
+  in Split after a scroll of the preview, as the panes line up partway down and
+  the preview's top would move the source. With wrap off the source is held at
+  the start of the line, as the anchor's place in a long line scrolled the text
+  sideways to the middle of it.
 
 ## Split panes
 

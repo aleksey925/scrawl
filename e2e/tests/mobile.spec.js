@@ -4145,6 +4145,31 @@ test.describe('mobile', () => {
         await staysNear(() => sourceLineTop(page, '## Конец'), before);
     });
 
+    test('the wrap button keeps the line where the cursor was drawn at the end of a wrapped row', async ({page}) => {
+        // arrange
+        await page.addInitScript(() => localStorage.setItem('scrawl.editor.wrap', 'true'));
+        writeFixture(SCRATCH, placeNote);
+        await page.goto(routes.edit(SCRATCH));
+        await expect(page.locator('.cm-line').first()).toBeVisible();
+        await scrollSourceTo(page, '## Середина');
+        const line = page.locator('.cm-line', {hasText: 'Абзац b-1:'});
+        await line.tap({position: {x: 8, y: 4}});
+        await page.keyboard.press('End');
+        await expect.poll(() => line.evaluate((el) => {
+            const caret = el.closest('[data-testid=editor-source]').querySelector('.cm-cursor-primary').getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return caret.left > box.left + box.width / 2 && caret.top < box.top + 8;
+        })).toBe(true);
+        const before = await caretTop(page);
+
+        // act
+        await page.getByTestId('editor-wrap').tap();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'false');
+        await staysNear(() => caretTop(page), before);
+    });
+
     test('the wrap button keeps the line at the top when the cursor is out of sight sideways', async ({page}) => {
         // arrange
         await page.addInitScript(() => localStorage.setItem('scrawl.editor.wrap', 'false'));
@@ -4152,12 +4177,18 @@ test.describe('mobile', () => {
         await page.goto(routes.edit(SCRATCH));
         await expect(page.locator('.cm-line').first()).toBeVisible();
         await scrollSourceTo(page, '## Середина');
-        await page.locator('.cm-line', {hasText: 'Абзац b-1:'}).tap();
+        await page.locator('.cm-line', {hasText: 'Абзац b-1:'}).tap({position: {x: 8, y: 4}});
+        await expect(page.getByTestId('editor-keyboard-bar')).toBeVisible();
         await page.keyboard.press('End');
-        await expect.poll(() => sourceScrollLeft(page)).toBeGreaterThan(0);
+        await expect.poll(() => page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => {
+            const caret = el.querySelector('.cm-cursor-primary').getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return caret.left > box.left + box.width / 2 && caret.right <= box.right;
+        })).toBe(true);
         await page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => {
             el.scrollLeft = 0;
         });
+        await stays(() => sourceScrollLeft(page), 0, 300);
         await expect(page.locator('[data-testid=editor-source] .cm-content')).toBeFocused();
         const before = await sourceLineTop(page, '## Середина');
 

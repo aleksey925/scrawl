@@ -61,13 +61,15 @@ versions are compared.
   visible, as a file renamed away can leave its old path to a folder. Git
   tracks whatever the repository holds, a file the store hides included, so
   without that check the history routes are a second way into the notes with no
-  policy on them. A version renamed out of a hidden file is shown as written
-  from nothing, is not `undoable`, and its undo is a `409`, so the hidden text
-  never reaches the page or a note. A blob is resolved from the commit and the
-  path it belonged to, never taken from the request, and a row of the log
-  counts only when its path is the one asked for, as `git log --follow` on a
-  deleted folder lists every file it held, hidden ones too
-  ([quirks](../quirks.md#git-and-git-hosts)). A symlink in a version is no
+  policy on them. The list leaves out every row whose path the store hides, as
+  `git log --follow` goes on past a rename into the hidden path and would show
+  its name and its commits. A version renamed out of a hidden file is shown as
+  written from nothing, is not `undoable`, and its undo is a `409`, so the
+  hidden text never reaches the page or a note. A blob is resolved from the
+  commit and the path it belonged to, never taken from the request, and a row
+  of the log counts only when its path is the one asked for, as
+  `git log --follow` on a deleted folder lists every file it held, hidden ones
+  too ([quirks](../quirks.md#git-and-git-hosts)). A symlink in a version is no
   file, with no blob and no patch, as what git keeps for it is the path it
   points to, which `store` never shows. The patch of a version is the part of
   `git diff-tree` for that one path, as the path also matches the files of a
@@ -76,9 +78,9 @@ versions are compared.
   would show its name and its removed lines. Past a copy the list goes on with
   the file it was copied from, as `git log --follow` does, while the copy
   itself is shown as a new file. A restore is bounded by the same size an
-  ordinary save takes: a text file by the size the editor saves, any other file
-  by the upload cap, and never above the 64 MiB the server reads a blob up to,
-  so a larger one is a `413`, as its `raw` side is.
+  ordinary save takes: a text by the size the editor saves, and bytes that are
+  no text, under any name, by the upload cap, and never above the 64 MiB the
+  server reads a blob up to, so a larger one is a `413`, as its `raw` side is.
 
 ## Undo and restore
 
@@ -111,8 +113,9 @@ versions are compared.
   of the file on disk, which the page sends back with a write, as `/api/file/`
   reads no file that is not text. Both are checked against the revision the
   page read, an undo before it merges, along with the size of the text on disk,
-  and both write through `store`, formatted as a save is and under the size a
-  restore takes.
+  and both write through `store`, under the size a restore takes, and a text is
+  formatted as a save is, while bytes that are no text are written as they are,
+  as the formatter takes text only.
 
 ## Comparing versions
 

@@ -68,8 +68,8 @@ export function captureCaret(view: EditorView, path: string, rev: string): Readi
   }
   const scroller = sourceScroller(view);
   const top = scroller.getBoundingClientRect().top + scroller.clientTop;
-  const head = view.state.selection.main.head;
-  const caret = view.coordsAtPos(head);
+  const { head, assoc } = view.state.selection.main;
+  const caret = view.coordsAtPos(head, assoc || 1);
   const box = view.scrollDOM.getBoundingClientRect();
   const left = view.dom.querySelector('.cm-gutters')?.getBoundingClientRect().right ?? box.left;
   if (

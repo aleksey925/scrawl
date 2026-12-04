@@ -107,9 +107,9 @@ func versionType(p string) versionKind {
 	return versionText
 }
 
-func (m *mount) restoreLimit(p string) int64 {
+func (m *mount) restoreLimit(p string, data []byte) int64 {
 	switch {
-	case isTextFile(p):
+	case isTextFile(p) && textContent(data):
 		return maxEditableFile
 	case m.MaxUpload > 0:
 		return min(m.MaxUpload, history.MaxBlobBytes)
@@ -387,7 +387,7 @@ func (m *mount) apiHistoryRestore(w http.ResponseWriter, r *http.Request) {
 		failHistory(w, r, fmt.Errorf("history: version %s %q: %w", req.Version, req.From, history.ErrNoVersion))
 		return
 	}
-	data, ok := m.blobWithin(w, r, blob, m.restoreLimit(p))
+	data, ok := m.blobWithin(w, r, blob, history.MaxBlobBytes)
 	if !ok {
 		return
 	}
@@ -452,12 +452,14 @@ func (m *mount) textBlobs(w http.ResponseWriter, r *http.Request, change history
 }
 
 func (m *mount) writeVersion(w http.ResponseWriter, r *http.Request, p, rev string, data []byte, message string) {
-	if int64(len(data)) > m.restoreLimit(p) {
+	if int64(len(data)) > m.restoreLimit(p, data) {
 		jsonError(w, http.StatusRequestEntityTooLarge, errMessage(store.ErrTooLarge))
 		return
 	}
-	r = m.keepThrough(r, p)
-	data = []byte(m.formatOnSave(r, p, string(data)).text)
+	if textContent(data) {
+		r = m.keepThrough(r, p)
+		data = []byte(m.formatOnSave(r, p, string(data)).text)
+	}
 
 	var fi store.FileInfo
 	err := m.record(r, history.Op{Message: message, Paths: []string{p}}, func() ([]string, error) {
@@ -536,6 +538,9 @@ func failHistory(w http.ResponseWriter, r *http.Request, err error) {
 func (m *mount) historyEntries(entries []history.Entry, current string) []historyEntry {
 	res := make([]historyEntry, 0, len(entries))
 	for _, ent := range entries {
+		if !m.spc.Store.Visible(ent.Path) {
+			continue
+		}
 		res = append(res, historyEntry{
 			Rev:        ent.Rev,
 			Short:      ent.Short,

@@ -1672,6 +1672,34 @@ func TestAPIHistoryListOfAFileWithNoVersions(t *testing.T) {
 	}, body)
 }
 
+func TestAPIHistoryListOfAFileRenamedOutOfAHiddenOne(t *testing.T) {
+	// arrange
+	ts := newTestServer(t, testOpts{})
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, ".draft.txt"), []byte("plan\n"), 0o600))
+	gitRun(t, ts.root, "init", "--quiet", ".")
+	gitRun(t, ts.root, "add", "-A")
+	gitRun(t, ts.root, "commit", "--quiet", "-m", "secret draft")
+	gitRun(t, ts.root, "mv", ".draft.txt", "plan.txt")
+	gitRun(t, ts.root, "commit", "--quiet", "-m", "publish the plan")
+	moved := strings.TrimSpace(gitRun(t, ts.root, "rev-parse", "HEAD"))
+	withHistory(t, ts)
+
+	// act
+	resp, body := ts.json(t, request{path: "/api/history/plan.txt"})
+
+	// assert
+	require.Equal(t, http.StatusOK, resp.status, body)
+	listed, ok := body["entries"].([]any)
+	require.True(t, ok)
+	rows := make([]map[string]any, 0, len(listed))
+	for _, raw := range listed {
+		row, isMap := raw.(map[string]any)
+		require.True(t, isMap)
+		rows = append(rows, map[string]any{"rev": row["rev"], "path": row["path"], "message": row["message"]})
+	}
+	assert.Equal(t, []map[string]any{{"rev": moved, "path": "plan.txt", "message": "publish the plan"}}, rows)
+}
+
 func TestAPIHistoryRaw(t *testing.T) {
 	picture, older := tinyPNG(t), []byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>")
 	moved := history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: "images/logo.png", Kind: history.KindRenamed}
@@ -1814,6 +1842,46 @@ func TestAPIHistoryRestoreOfAPictureChangedSince(t *testing.T) {
 	// assert
 	assert.Equal(t, http.StatusPreconditionFailed, resp.status)
 	assert.Equal(t, map[string]any{"error": "conflict", "current_rev": store.Rev(onDisk), "current_content": ""}, body)
+}
+
+func TestAPIHistoryRestoreOfBytesThatAreNoTextUnderATextName(t *testing.T) {
+	tests := []struct {
+		name    string
+		path    string
+		version []byte
+	}{
+		{name: "takes the upload cap over the size of a text", path: "data.txt",
+			version: append(bytes.Repeat([]byte{0xff}, maxEditableFile), 0)},
+		{name: "writes the bytes as they are, not formatted", path: "index.md",
+			version: []byte("* one\n\xff\x00* two\n")},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// arrange
+			version := history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: tc.path, Kind: history.KindModified}
+			ts := newTestServer(t, testOpts{formatOnSave: true, history: &fakeHistory{
+				entries: []history.Entry{version},
+				blobs:   map[string][]byte{version.Blob: tc.version},
+			}})
+			ts.MaxUpload = 2 * maxEditableFile
+			require.NoError(t, os.WriteFile(filepath.Join(ts.root, tc.path), []byte("now\n"), 0o600))
+
+			// act
+			resp, body := ts.json(t, request{
+				method: http.MethodPost,
+				path:   "/api/history/restore/" + tc.path,
+				body:   jsonBody(t, versionWriteRequest{Rev: store.Rev([]byte("now\n")), Version: version.Rev, From: version.Path}),
+			})
+
+			// assert
+			require.Equal(t, http.StatusOK, resp.status, body)
+			assert.Equal(t, store.Rev(tc.version), body["rev"])
+			onDisk, err := os.ReadFile(filepath.Join(ts.root, tc.path))
+			require.NoError(t, err)
+			assert.Equal(t, tc.version, onDisk)
+		})
+	}
 }
 
 func TestAPIHistoryOfAFileWhosePathIsAFolderNow(t *testing.T) {

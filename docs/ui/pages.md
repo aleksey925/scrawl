@@ -263,7 +263,9 @@ opens over them.
   and the name of who made it, a user, a token's name or "outside the app", the
   tag, and "as" and the old path when the file moved. The picked card, the
   first one at the start, opens to show the switches of Rendered and Source and
-  of Split and Unified, the change, then Undo and Restore. On a desktop the two
+  of Split and Unified, the change, then Undo and Restore. A card picked under
+  the open one stays where it was tapped while the open one closes, as the
+  scroll alone left it a long change above the screen. On a desktop the two
   stand below the versions, for the picked one. Both are small buttons with the
   accent for text, as they sit in a row of a list and not at the foot of a
   screen: on a phone 36px and tinted with the accent, on a desktop 32px, framed

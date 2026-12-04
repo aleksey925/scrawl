@@ -43,6 +43,10 @@ words; the fact itself is written here.
   back (`useSwipeBack` in `web/src/shell/useSwipeBack.ts`), so a long script
   stops its scrolling, while a tab of Safari, with no such listener, keeps
   scrolling and only lags. [Phone](ui/phone.md)
+- When a box above the screen shrank, Safari on an iPhone kept the scroll
+  offset, so the history's picked card went far above the screen. Chromium's
+  scroll anchoring (`overflow-anchor`) held the card in place, so the browser
+  suite turns it off to see the iPhone's case. [Pages](ui/pages.md)
 
 ## WebKit
 

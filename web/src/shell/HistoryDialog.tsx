@@ -11,7 +11,7 @@ import {
   type MantineTransition,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { useEffect, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { api } from '../api/client';
 import type { HistoryEntry, HistoryVersionResponse } from '../api/types';
@@ -353,7 +353,15 @@ function VersionRow({ entry, path, selected, onPick }: VersionRowProps): JSX.Ele
   );
 }
 
-function VersionCard({ entry, path, selected, onPick, children }: VersionRowProps & { children: ReactNode }): JSX.Element {
+interface VersionCardProps {
+  entry: HistoryEntry;
+  path: string;
+  selected: boolean;
+  onPick: (head: HTMLElement) => void;
+  children: ReactNode;
+}
+
+function VersionCard({ entry, path, selected, onPick, children }: VersionCardProps): JSX.Element {
   return (
     <div data-selected={selected ? 'true' : 'false'} className={classes.card}>
       <button
@@ -361,13 +369,23 @@ function VersionCard({ entry, path, selected, onPick, children }: VersionRowProp
         {...versionAttributes(entry, selected)}
         aria-expanded={selected}
         className={classes.cardHead}
-        onClick={onPick}
+        onClick={(event) => onPick(event.currentTarget)}
       >
         <VersionFacts entry={entry} path={path} currentMark=" · current" />
       </button>
       {selected && <div className={classes.cardBody}>{children}</div>}
     </div>
   );
+}
+
+function scrollBoxOf(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node !== null; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow === 'auto' || overflow === 'scroll') {
+      return node;
+    }
+  }
+  return null;
 }
 
 function versionCount(count: number): string {
@@ -411,6 +429,28 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
   useEffect(() => {
     setSelectedRev((prev) => prev ?? history.data?.entries[0]?.rev);
   }, [history.data]);
+
+  const pickedHead = useRef<{ head: HTMLElement; top: number } | undefined>(undefined);
+
+  function pickCard(head: HTMLElement, version: string): void {
+    if (version === selected?.rev) {
+      return;
+    }
+    pickedHead.current = { head, top: head.getBoundingClientRect().top };
+    setSelectedRev(version);
+  }
+
+  useLayoutEffect(() => {
+    const picked = pickedHead.current;
+    pickedHead.current = undefined;
+    if (picked === undefined) {
+      return;
+    }
+    const delta = picked.head.getBoundingClientRect().top - picked.top;
+    if (delta !== 0) {
+      scrollBoxOf(picked.head)?.scrollBy({ top: delta, behavior: 'instant' });
+    }
+  }, [selected?.rev]);
 
   const rev = history.loading ? undefined : history.data?.rev;
   const text = history.data?.text ?? true;
@@ -521,7 +561,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                       entry={version}
                       path={path}
                       selected={version.rev === selected?.rev}
-                      onPick={() => setSelectedRev(version.rev)}
+                      onPick={(head) => pickCard(head, version.rev)}
                     >
                       {changes && (
                         <div className={classes.cardTools}>

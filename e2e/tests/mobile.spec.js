@@ -5687,6 +5687,36 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('doc-lightbox-image')).toBeVisible();
     });
 
+    test('a sheet slides in the first time it opens', async ({page}) => {
+        // arrange
+        await page.goto(routes.doc(DOC));
+        await expect(page.getByTestId('doc')).toBeVisible();
+        const slid = await watchTop(page, '[data-testid=note-menu-dropdown]');
+
+        // act
+        await page.getByTestId('note-menu').tap();
+        await openedMenu(page, 'note-menu-dropdown');
+
+        // assert
+        expect(await slid()).toBeGreaterThan(2);
+    });
+
+    test('the history sheet slides in when it opens', async ({page}) => {
+        // arrange
+        await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.getByTestId('note-menu').tap();
+        await openedMenu(page, 'note-menu-dropdown');
+        const slid = await watchTop(page, '[data-testid=history-dialog]');
+
+        // act
+        await page.getByTestId('note-menu-history').tap();
+        await openedMenu(page, 'history-dialog');
+
+        // assert
+        expect(await slid()).toBeGreaterThan(2);
+    });
+
     test.describe('a sheet dragged down by its head', () => {
         async function openNoteSheet(page) {
             await page.goto(routes.doc(DOC));

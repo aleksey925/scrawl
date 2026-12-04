@@ -269,7 +269,10 @@ async function watchTop(page, selector) {
         };
         tick();
     }, selector);
-    return () => page.evaluate(() => window.tops.filter((top) => top > window.tops[0] && top < window.tops.at(-1)).length);
+    return () => page.evaluate(() => {
+        const [low, high] = [window.tops[0], window.tops.at(-1)].sort((left, right) => left - right);
+        return window.tops.filter((top) => top > low && top < high).length;
+    });
 }
 
 function okToast(page) {

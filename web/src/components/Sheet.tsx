@@ -1,5 +1,5 @@
 import { Drawer } from '@mantine/core';
-import { useLayoutEffect, useState, type ComponentPropsWithoutRef, type JSX, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentPropsWithoutRef, type JSX, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { IconX, type Icon } from '../icons';
@@ -28,11 +28,13 @@ export function Sheet({
 }: SheetProps): JSX.Element | null {
   const drag = useSheetDrag(opened, onClose);
   const [used, setUsed] = useState(false);
-  useLayoutEffect(() => {
-    if (opened) {
-      setUsed(true);
+  useEffect(() => {
+    if (!opened || used) {
+      return undefined;
     }
-  }, [opened]);
+    const frame = window.requestAnimationFrame(() => setUsed(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [opened, used]);
   if (!used && !opened) {
     return null;
   }

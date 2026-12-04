@@ -6,7 +6,7 @@ const docs = require('../support/docs');
 const {breakOrigin, restoreOrigin} = require('../support/git');
 const {
     DIALOG_TITLE, HISTORY, MAIN, MOVE_WAIT_MS, MULTI, PAST_DRAFT_DELAY_MS, READONLY, atHome, caretTop, dialogButtons, expectNoHorizontalScroll, fixtureFile,
-    headingAnchorGeometry, inStep, holdRoute, jsonRequest, mockMe, nameOf, okToast, previewHeadingTop, readFixture, recordMoves, refuseDrafts, removeFixture, rgb, routes,
+    headingAnchorGeometry, inStep, holdRoute, jsonRequest, mockMe, nameOf, noteDrawn, okToast, previewHeadingTop, readFixture, recordMoves, refuseDrafts, removeFixture, rgb, routes,
     save, scrollPreviewTo, scrollSourceTo, setSource, shot, signIn, sourceLineTop, sourceText, stays, staysNear, titleRoom, watchStyle, watchTop, writeFixture,
 } = require('../support/helpers');
 const text = require('../support/text');
@@ -987,11 +987,16 @@ test.describe('mobile', () => {
 
         async function swipeAndTap(page, testId) {
             const box = await page.getByTestId(testId).boundingBox();
-            await swipe(page, 300);
+            const left = page.url();
             const cdp = await page.context().newCDPSession(page);
+            await cdp.send('Animation.enable');
+            await cdp.send('Animation.setPlaybackRate', {playbackRate: 0.1});
+            await swipe(page, 300);
+            await expect(page).not.toHaveURL(left);
             const point = {x: box.x + box.width / 2, y: box.y + box.height / 2};
             await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [point]});
             await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+            await cdp.send('Animation.setPlaybackRate', {playbackRate: 1});
         }
 
         async function addTouchSender(page) {
@@ -1436,11 +1441,13 @@ test.describe('mobile', () => {
             // act
             await page.goto(routes.doc(DOC));
             await expect(page.getByTestId('doc')).toBeVisible();
-            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 4, y}]});
-            for (const x of [40, 120, 200, 300]) {
-                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}]});
+            const startedAt = Date.now() / 1000;
+            const at = (step) => startedAt + step * 0.008;
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 4, y}], timestamp: at(0)});
+            for (const [step, x] of [40, 120, 200, 300].entries()) {
+                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}], timestamp: at(step + 1)});
             }
-            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: [], timestamp: at(5)});
             await expect.poll(leaves).toHaveLength(1);
             const [fast] = await leaves();
 
@@ -5676,6 +5683,7 @@ test.describe('mobile', () => {
 
     test('a sheet that closed leaves the page live behind it', async ({page}) => {
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().tap();
         await expect(page.getByTestId('doc-lightbox-image')).toBeVisible();
 
@@ -5864,6 +5872,7 @@ test.describe('mobile', () => {
     test('the image viewer stays on a tap on the picture and closes on a tap beside it', async ({page}) => {
         // arrange
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         const image = page.getByTestId('doc-image').first();
         await expect(image).toBeVisible();
         await image.tap();
@@ -5933,6 +5942,7 @@ test.describe('mobile', () => {
     test('a picture pulled down far enough closes the viewer', async ({page}) => {
         // arrange
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().tap();
         const picture = page.getByTestId('doc-lightbox-image');
         await expect(picture).toBeVisible();
@@ -5950,6 +5960,7 @@ test.describe('mobile', () => {
     test('a picture pulled a little and let go slowly comes back and the viewer stays', async ({page}) => {
         // arrange
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().tap();
         const picture = page.getByTestId('doc-lightbox-image');
         await expect(picture).toBeVisible();
@@ -5968,6 +5979,7 @@ test.describe('mobile', () => {
     test.describe('a picture pulled in the viewer', () => {
         async function openPicture(page) {
             await page.goto(routes.doc(docs.illustrated.doc));
+            await noteDrawn(page);
             await page.getByTestId('doc-image').first().tap();
             const picture = page.getByTestId('doc-lightbox-image');
             await expect(picture).toBeVisible();
@@ -6053,6 +6065,7 @@ test.describe('mobile', () => {
     test('a double tap zooms the picture in the viewer and another fits it back', async ({page}) => {
         // arrange
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().tap();
         const picture = page.getByTestId('doc-lightbox-image');
         await expect(picture).toBeVisible();

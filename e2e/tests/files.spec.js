@@ -2776,7 +2776,7 @@ test.describe('file pages', () => {
         await expect(picture).toHaveAttribute('data-zoomed', 'true');
         const zoomed = await picture.boundingBox();
         await page.mouse.wheel(0, 200);
-        await expect.poll(async () => (await picture.boundingBox()).y).toBeLessThan(zoomed.y);
+        await expect.poll(async () => (await picture.boundingBox())?.y).toBeLessThan(zoomed.y);
         await expect(picture).toHaveAttribute('data-zoomed', 'true');
         await page.keyboard.press('0');
         await expect(picture).toHaveAttribute('data-zoomed', 'false');

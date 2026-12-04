@@ -537,7 +537,7 @@ test.describe.serial('history', () => {
 
         // assert
         await expect(dialog).toHaveAttribute('data-expanded', 'true');
-        await expect.poll(async () => (await content.boundingBox()).width).toBe(page.viewportSize().width - 32);
+        await expect.poll(async () => (await content.boundingBox())?.width).toBe(page.viewportSize().width - 32);
         expect((await content.boundingBox()).width).toBeGreaterThan(before.width);
         await page.reload();
         await expect(page.getByTestId('history-dialog')).toHaveAttribute('data-expanded', 'true');

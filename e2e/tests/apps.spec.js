@@ -635,7 +635,7 @@ test.describe('html apps', () => {
         let frame = await keptFolder(page, SAME_SITE);
         const before = Number(await appFrame(page).locator('#count').textContent());
         const held = {answered: false};
-        await context.route(/\/style\.css$/, async (route) => {
+        await context.route(/app-.*\/style\.css$/, async (route) => {
             await new Promise((resolve) => setTimeout(resolve, 6000));
             held.answered = true;
             await route.fulfill(scrawl401());
@@ -649,7 +649,7 @@ test.describe('html apps', () => {
         expect(held.answered).toBe(false);
         frame = await liveFrame(page);
         await expect.poll(() => hasAppCache(frame), {timeout: 10_000}).toBe(false);
-        await context.unroute(/\/style\.css$/);
+        await context.unroute(/app-.*\/style\.css$/);
     });
 
     test('a purge wins over a refresh in flight', async ({page, context}) => {
@@ -659,13 +659,18 @@ test.describe('html apps', () => {
         writeFixture(`${COUNTER}/page2.html`, '<!doctype html><h1 id="title">Page two changed</h1>\n', SHARED);
         writeFixture(`${COUNTER}/style.css`, 'body { color: inherit; }\n', SHARED);
         const held = {started: 0, answered: 0};
-        await context.route(/\/page2\.html$/, async (route) => {
+        await context.route(/app-.*\/page2\.html$/, async (route) => {
             held.started += 1;
             await new Promise((resolve) => setTimeout(resolve, 2000));
             await route.continue().catch(() => undefined);
             held.answered += 1;
         });
-        await context.route(/\/style\.css$/, (route) => route.fulfill(scrawl401()));
+        await context.route(/app-.*\/style\.css$/, async (route) => {
+            for (let waited = 0; held.started === 0 && waited < 10_000; waited += 20) {
+                await new Promise((resolve) => setTimeout(resolve, 20));
+            }
+            await route.fulfill(scrawl401());
+        });
         await openFile(page, SAME_SITE, COUNTER_FILE);
 
         // act
@@ -674,10 +679,10 @@ test.describe('html apps', () => {
         // assert
         const frame = await liveFrame(page);
         await expect.poll(() => held.started).toBeGreaterThan(0);
-        await expect.poll(() => held.answered).toBe(held.started);
+        await expect.poll(() => held.started - held.answered).toBe(0);
         await stays(() => hasAppCache(frame), false, 1000);
-        await context.unroute(/\/page2\.html$/);
-        await context.unroute(/\/style\.css$/);
+        await context.unroute(/app-.*\/page2\.html$/);
+        await context.unroute(/app-.*\/style\.css$/);
     });
 
     test('off reaches a tab the old worker still answers', async ({page, context}) => {

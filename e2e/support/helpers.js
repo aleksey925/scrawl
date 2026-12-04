@@ -354,6 +354,11 @@ async function rightClickPrevented(page, target, options = {}) {
     return page.evaluate(() => window.e2eMenuPrevented);
 }
 
+async function noteDrawn(page) {
+    await expect.poll(() => page.getByTestId('doc').evaluate((doc) => doc
+        .querySelectorAll('.md-diagram:not([data-state="done"]), .math:not(.is-typeset)').length), {timeout: 20_000}).toBe(0);
+}
+
 async function stays(read, expected, ms) {
     const until = Date.now() + ms;
     do {
@@ -509,6 +514,7 @@ module.exports = {
     mockMe,
     modifier,
     nameOf,
+    noteDrawn,
     okToast,
     openSpaceMenu,
     pressShortcut,

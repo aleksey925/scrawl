@@ -1099,7 +1099,7 @@ test.describe('offline access', () => {
 
         // act
         await page.reload();
-        await expect.poll(async () => (await storedState(page)).error, {timeout: 30_000}).toBe('');
+        await expect.poll(async () => (await storedState(page))?.error, {timeout: 30_000}).toBe('');
 
         // assert
         expect(await storedUrls(page)).toContain(ENTRY_PAGE);
@@ -1149,7 +1149,7 @@ test.describe('offline access', () => {
 
         // act
         await page.reload();
-        await expect.poll(async () => (await storedState(page)).error, {timeout: 30_000}).toBe('failed');
+        await expect.poll(async () => (await storedState(page))?.error, {timeout: 30_000}).toBe('failed');
 
         // assert
         const record = JSON.parse(await storedBody(page, SPACE_RECORD));
@@ -1168,7 +1168,7 @@ test.describe('offline access', () => {
 
         // act
         await page.reload();
-        await expect.poll(async () => (await storedState(page)).error, {timeout: 30_000}).toBe('failed');
+        await expect.poll(async () => (await storedState(page))?.error, {timeout: 30_000}).toBe('failed');
 
         // assert
         expect(await storedBody(page, `/s/notes/api/page/${NOTE}`)).toBe(before);
@@ -1185,7 +1185,7 @@ test.describe('offline access', () => {
 
             // act
             await page.reload();
-            await expect.poll(async () => (await storedState(page)).error, {timeout: 30_000}).toBe('failed');
+            await expect.poll(async () => (await storedState(page))?.error, {timeout: 30_000}).toBe('failed');
 
             // assert
             expect(await storedBody(page, `/s/notes/api/page/${NOTE}`)).toBe(before);
@@ -1406,7 +1406,7 @@ test.describe('offline access', () => {
         await expect(page.getByTestId('doc')).toBeVisible();
 
         // assert
-        await stays(async () => (await storedState(page)).owner, user, 1500);
+        await stays(async () => (await storedState(page))?.owner, user, 1500);
         expect(await storedUrls(page)).toContain(`/s/notes/api/page/${NOTE}`);
         expect(await page.evaluate(() => document.cookie.includes('scrawl_signin'))).toBe(true);
     });
@@ -1446,7 +1446,7 @@ test.describe('offline access', () => {
         await page.evaluate(() => new BroadcastChannel('scrawl-offline').postMessage({type: 'choice'}));
 
         // assert
-        await expect.poll(async () => (await storedState(page)).owner, {timeout: 30_000}).toBe(otherUser);
+        await expect.poll(async () => (await storedState(page))?.owner, {timeout: 30_000}).toBe(otherUser);
     });
 
     test('two tabs make one round, and the second shows the first one\'s progress', async ({page, context}) => {

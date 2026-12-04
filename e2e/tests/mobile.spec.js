@@ -3114,6 +3114,10 @@ test.describe('mobile', () => {
             const atRest = await page.getByTestId('move-dialog').boundingBox();
             await page.evaluate(() => {
                 window.sheetTopsAtMove = [];
+                window.takenShown = false;
+                new MutationObserver(() => {
+                    window.takenShown ||= document.querySelector('[data-testid=move-taken]') !== null;
+                }).observe(document.body, {subtree: true, childList: true});
                 const send = window.fetch;
                 window.fetch = function (input, init) {
                     if (String(input).endsWith('/api/move')) {
@@ -3131,6 +3135,7 @@ test.describe('mobile', () => {
             const folderAt = new URL(MAIN.url.dir(FOLDER)).pathname;
             expect(await leftBy()).toEqual([{path: folderAt, value: 'translateY(0px)'}, {path: folderAt, value: 'translateY(100%)'}]);
             expect(await page.evaluate(() => window.sheetTopsAtMove)).toEqual([atRest.y]);
+            expect(await page.evaluate(() => window.takenShown)).toBe(false);
             await expect.poll(() => fs.existsSync(fixtureFile(`${target}/${nameOf(file)}`))).toBe(true);
             removeFixture(target);
             removeFixture(file);

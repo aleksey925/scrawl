@@ -327,7 +327,7 @@ function MoveSheet(props: MoveDialogProps): JSX.Element {
   };
   const places = useMovePlaces({ ...props, onMove: move }, false);
   const { name, here, query, shown, picked, setActive, choose, bodyRef } = places;
-  const taken = picked !== undefined && picked.holds.has(name);
+  const taken = opened && picked !== undefined && picked.holds.has(name);
 
   return (
     <Sheet

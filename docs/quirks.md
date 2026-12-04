@@ -404,6 +404,11 @@ words; the fact itself is written here.
   hung network the helper sits in its HTTP call. Checked with git 2.47.3: no
   return in 90 seconds without `WaitDelay`, 2 seconds after the cancel with it.
   [Remote sync](design/remote-sync.md#pushing)
+- Git removes its lock files when it gets `SIGTERM`, and `SIGKILL` leaves them.
+  Checked with git 2.47.3: `git add -A` of a 400 MB file takes 7 to 11 seconds;
+  a `SIGTERM` during it left no `.git/index.lock`, a `SIGKILL` left it, and the
+  next `git add` exited with 128, "Unable to create index.lock: File exists".
+  [History](design/history.md#recording)
 - A fetch or a push and a local commit can run at once: they write different
   refs, each behind its own lock file, and git only adds objects. Checked with
   git 2.47.3: 20 commits during a held push and a held fetch, no error, and

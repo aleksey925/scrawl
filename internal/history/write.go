@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -162,7 +163,7 @@ func (s *Service) stageable(ctx context.Context, paths []string, timeout time.Du
 		switch {
 		case err != nil:
 			missing = append(missing, p)
-		case !fi.IsDir():
+		case !fi.IsDir() || s.cfg.TrackIgnored:
 			res = append(res, p)
 		}
 	}
@@ -174,12 +175,28 @@ func (s *Service) stageable(ctx context.Context, paths []string, timeout time.Du
 		return nil, err
 	}
 	for _, p := range missing {
-		if _, ok := tracked[p]; ok {
+		if s.wasTracked(tracked, p) {
 			res = append(res, p)
 		}
 	}
 	slices.Sort(res)
 	return slices.Compact(res), nil
+}
+
+func (s *Service) wasTracked(tracked map[string]struct{}, p string) bool {
+	if _, ok := tracked[p]; ok {
+		return true
+	}
+	if !s.cfg.TrackIgnored {
+		return false
+	}
+	prefix := p + "/"
+	for q := range tracked {
+		if strings.HasPrefix(q, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Service) tracked(ctx context.Context, timeout time.Duration) (map[string]struct{}, error) {

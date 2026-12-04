@@ -1365,3 +1365,29 @@ func TestACanceledGitDoesNotWaitForItsHelper(t *testing.T) {
 	// assert
 	assert.Error(t, waitFor(t, fetched, canceledLimit))
 }
+
+func TestACanceledGitGetsToRemoveItsLock(t *testing.T) {
+	// arrange
+	dir := t.TempDir()
+	lock := filepath.Join(dir, "index.lock")
+	fakeGit := filepath.Join(dir, "git")
+	script := "#!/bin/sh\ntrap 'rm -f index.lock; exit 143' TERM\n: > index.lock\nwhile :; do sleep 0.05; done\n"
+	require.NoError(t, os.WriteFile(fakeGit, []byte(script), 0o755))
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		_, err := runGit(ctx, gitRun{git: fakeGit, dir: dir, args: []string{"add"}})
+		done <- err
+	}()
+	require.Eventually(t, func() bool {
+		_, err := os.Stat(lock)
+		return err == nil
+	}, answerLimit, 10*time.Millisecond)
+
+	// act
+	cancel()
+
+	// assert
+	assert.Error(t, waitFor(t, done, canceledLimit))
+	assert.NoFileExists(t, lock)
+}

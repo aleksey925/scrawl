@@ -309,6 +309,26 @@ func TestServiceRecord(t *testing.T) {
 		assert.Equal(t, []string{"moved/plan.md"}, trackedPaths(t, s))
 	})
 
+	t.Run("moves the hidden files of a folder along when it tracks ignored files", func(t *testing.T) {
+		// arrange
+		s := newService(t, func(cfg *Config) { cfg.TrackIgnored = true })
+		op := Op{Actor: "alex", Paths: []string{"proj/.gitkeep", "proj/plan.md"}}
+		require.NoError(t, record(t, s, op, map[string]string{"proj/.gitkeep": "", "proj/plan.md": "plan\n"}))
+		require.NoError(t, os.MkdirAll(filepath.Join(s.Root(), "archive"), 0o755))
+
+		// act
+		op = Op{Actor: "alex", Message: "move a folder", Paths: []string{"proj", "archive/proj"}}
+		err := s.Record(t.Context(), op, func() ([]string, error) {
+			moved := []string{"proj/plan.md", "archive/proj/plan.md"}
+			return moved, os.Rename(filepath.Join(s.Root(), "proj"), filepath.Join(s.Root(), "archive", "proj"))
+		})
+
+		// assert
+		require.NoError(t, err)
+		assert.Equal(t, []string{"archive/proj/.gitkeep", "archive/proj/plan.md"}, trackedPaths(t, s))
+		assert.Equal(t, 2, commitCount(t, s))
+	})
+
 	t.Run("skips the commit when the mutation changed nothing", func(t *testing.T) {
 		// arrange
 		s := newService(t)

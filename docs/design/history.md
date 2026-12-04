@@ -26,22 +26,33 @@ versions are compared.
   stages all it holds, a hidden file too, and never the worktree, because
   ignore rules cannot express what `store` treats as visible: git will not
   descend into an excluded directory, and a `.gitignore` among the notes
-  outranks anything scrawl writes. The store mutation and the commit are one
-  critical section, otherwise a second request's commit picks up the first
-  one's write and signs it with the wrong actor. That section never holds a
-  network step ([locks](remote-sync.md#locks)). A version is read by its blob,
-  because a path stops resolving against an older revision once a rename sits
-  in between. A failed commit is fatal only for an API token, so an agent never
-  gets a 200 for a change history missed; a browser save survives it and the
-  page says history fell behind. Paths reach git NUL-separated on stdin and
-  never in argv, and the tracked set is read as the whole index rather than
-  path by path, because a reconcile of a large corpus does not fit in argv.
+  outranks anything scrawl writes. A remote space is the exception: it tracks
+  all its clone holds, so it stages a folder whole, and the old path of a moved
+  or deleted folder too when the index holds files under it, or a hidden file
+  of a moved folder stays behind at the old path and is lost at the new one.
+  The store mutation and the commit are one critical section, otherwise a
+  second request's commit picks up the first one's write and signs it with the
+  wrong actor. That section never holds a network step
+  ([locks](remote-sync.md#locks)). A version is read by its blob, because a
+  path stops resolving against an older revision once a rename sits in between.
+  A failed commit is fatal only for an API token, so an agent never gets a 200
+  for a change history missed; a browser save survives it and the page says
+  history fell behind. Paths reach git NUL-separated on stdin and never in
+  argv, and the tracked set is read as the whole index rather than path by
+  path, because a reconcile of a large corpus does not fit in argv.
 - A delete is a commit of the paths it names, and the trash it leaves at the
   root, `.scrawl-trash/`, is never staged, so git never tracks it. For the few
   minutes it is kept, `git status` in the notes folder lists it as untracked;
   scrawl adds no ignore rule for it, as nothing of its own goes into a
   repository beyond `.git/info/attributes`. An Undo is a second commit that
   adds the paths back. [storage](storage.md#the-trash)
+- Every git call has a deadline: 10 seconds for a write from the app, 5 minutes
+  for the first start and for changes made outside the app. As a file of any
+  size is recorded, a `git add` can run past it. Git past its deadline gets
+  `SIGTERM`, not `SIGKILL`, as git removes its lock files on that signal, and a
+  killed git leaves `.git/index.lock`, which fails every later git call until
+  someone removes it ([quirks](../quirks.md#git-and-git-hosts)). A git that is
+  still running 2 seconds later is killed.
 - An adopted repository is not inert. Its config and its `.gitattributes` each
   name a command git would run during an ordinary commit, so hooks go to a
   `core.hooksPath` that can hold none, `core.fsmonitor` is overridden empty,

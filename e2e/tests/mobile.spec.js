@@ -56,6 +56,19 @@ async function openedMenu(page, testId) {
         .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
 }
 
+async function watchLeave(page, testId) {
+    await page.evaluate((id) => {
+        window.leftBy = [];
+        new MutationObserver(() => {
+            const transform = document.querySelector(`[data-testid="${id}"]`)?.style.transform;
+            if (transform && !window.leftBy.includes(transform)) {
+                window.leftBy.push(transform);
+            }
+        }).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['style']});
+    }, testId);
+    return () => page.evaluate(() => window.leftBy);
+}
+
 async function namingBand(row) {
     return row.evaluate((el) => {
         const rect = el.getBoundingClientRect();
@@ -855,6 +868,60 @@ test.describe('mobile', () => {
         await expect.poll(moves).toEqual(['translateX(28%)']);
         await page.goBack();
         await expect.poll(moves).toEqual(['translateX(28%)', 'translateX(-28%)']);
+    });
+
+    test.describe('the same page', () => {
+        async function watchMoves(page) {
+            await page.addInitScript(() => {
+                window.moves = [];
+                const animate = Element.prototype.animate;
+                Element.prototype.animate = function (keyframes, options) {
+                    if (Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX')) {
+                        window.moves.push(keyframes[0].transform);
+                    }
+                    return animate.call(this, keyframes, options);
+                };
+            });
+            return () => page.evaluate(() => window.moves);
+        }
+
+        test('stays still while its history opens over it and is dragged down', async ({page}) => {
+            // arrange
+            const moves = await watchMoves(page);
+            await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
+            await expect(page.getByTestId('doc')).toBeVisible();
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+
+            // act
+            await page.getByTestId('note-menu-history').tap();
+            await expect(page.getByTestId('version').first()).toBeVisible();
+            await openedMenu(page, 'history-dialog');
+            const box = await page.getByTestId('history-dialog').boundingBox();
+            const head = {x: box.x + box.width / 2, y: box.y + 24};
+            await touchDrag(page, head, {x: head.x, y: head.y + box.height * 0.4}, {steps: 20, pauseMs: 20});
+
+            // assert
+            await expect(page).toHaveURL(READONLY.url.doc(DOC));
+            await expect(page.getByTestId('history-dialog')).toHaveCount(0);
+            await stays(moves, [], 300);
+        });
+
+        test('stays still on a link to its own heading', async ({page}) => {
+            // arrange
+            const note = 'e2e-mobile/anchor.md';
+            writeFixture(note, `[To the end](#the-end)\n\n${'Line.\n\n'.repeat(80)}## The end\n`);
+            const moves = await watchMoves(page);
+            await page.goto(routes.doc(note));
+
+            // act
+            await page.getByTestId('doc').getByRole('link', {name: 'To the end'}).tap();
+
+            // assert
+            await expect(page).toHaveURL(/#the-end$/);
+            await stays(moves, [], 300);
+            removeFixture(note);
+        });
     });
 
     test.describe('a swipe from the left edge', () => {
@@ -2946,6 +3013,26 @@ test.describe('mobile', () => {
             await expect(page.getByTestId('move-dialog')).toHaveCount(0);
             await expect(page).toHaveURL(MAIN.url.dir(FOLDER));
             expect(fs.existsSync(fixtureFile(file))).toBe(true);
+        });
+
+        test('the ✕ of Move to slides the sheet down before it goes', async ({page}) => {
+            // arrange
+            const file = `${FOLDER}/slide-down.md`;
+            writeFixture(file, '# Slide down\n');
+            await page.goto(MAIN.url.dir(FOLDER));
+            await rowOf(page, file).getByTestId('tree-row-menu').tap();
+            await openedMenu(page, 'tree-row-menu-dropdown');
+            await page.getByTestId('tree-row-menu-move').tap();
+            await openedMenu(page, 'move-dialog');
+            const leftBy = await watchLeave(page, 'move-dialog');
+
+            // act
+            await page.getByTestId('move-dialog').getByTestId('sheet-close').tap();
+
+            // assert
+            await expect(page.getByTestId('move-dialog')).toHaveCount(0);
+            expect(await leftBy()).toEqual(['translateY(0px)', 'translateY(100%)']);
+            removeFixture(file);
         });
 
         test('a tap on the folder in the toast of a move opens it and leaves the toast with its Undo', async ({page}) => {
@@ -5065,6 +5152,22 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(1);
         await expect(page.getByTestId('history-diff')).toContainText('just text');
         await shot(page, 'mobile-history-file');
+    });
+
+    test('the ✕ of the history slides the sheet down, then goes to the note', async ({page}) => {
+        // arrange
+        await signIn(page, {baseURL: READONLY.baseURL, from: routes.history(DOC)});
+        await expect(page.getByTestId('version').first()).toBeVisible();
+        await openedMenu(page, 'history-dialog');
+        const leftBy = await watchLeave(page, 'history-dialog');
+
+        // act
+        await page.getByTestId('history-dialog').getByTestId('sheet-close').tap();
+
+        // assert
+        await expect(page).toHaveURL(READONLY.url.doc(DOC));
+        await expect(page.getByTestId('history-dialog')).toHaveCount(0);
+        expect(await leftBy()).toEqual(['translateY(0px)', 'translateY(100%)']);
     });
 
     test('the history sheet of a read-only space lists the versions and offers no Restore', async ({page}) => {

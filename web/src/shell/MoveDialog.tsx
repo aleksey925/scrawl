@@ -317,11 +317,13 @@ function MoveSheet(props: MoveDialogProps): JSX.Element {
   const places = useMovePlaces(props, false);
   const { name, here, query, shown, picked, setActive, choose, bodyRef } = places;
   const taken = picked !== undefined && picked.holds.has(name);
+  const [opened, setOpened] = useState(true);
 
   return (
     <Sheet
-      opened
-      onClose={onClose}
+      opened={opened}
+      onClose={() => setOpened(false)}
+      onClosed={onClose}
       testId="move-dialog"
       tall
       title={`Move ${name}`}

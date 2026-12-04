@@ -107,21 +107,24 @@ How the app works on a phone.
   and otherwise it settles back. A drag that starts in a list scrolled away
   from its top scrolls the list, a move up or more across than down drags
   nothing, and a second finger puts the sheet back. Move to, the history and
-  the outline are dragged the same way. A row closes the sheet first and then
-  acts. A menu used to open beside the control that opened it, which hung it
-  far from the thumb when the control was in the bar on top; from the capsule's
-  buttons a sheet stands right by them. The `⋯` of a row in a list is still far
-  from its sheet, and the sheet was kept for one menu style everywhere. The `⋯`
-  of a note opens a sheet with the note's title: three tiles, Markdown, HTML
-  and PDF, then History, Copy link, Rename and Move to..., then Delete, and at
-  the foot the count of words and the time of the last edit. History is there
-  only where the space records versions, a reader without the right to write
-  sees no Rename, Move to or Delete, and the page width is not on a phone.
-  Outline and Find in note are not in it, as they are in the capsule. The `⋯`
-  of a file holds Download, History, Copy link, Rename, Move to... and Delete,
-  History again only where the space records versions. A row of a list has a
-  sheet of its own ([sidebar](sidebar.md)), and the outline is a sheet with the
-  same grabber and round ✕.
+  the outline are dragged the same way. Move to and the history leave the page
+  when they close, and they slide down first: taken off at once, at the ✕ or at
+  the end of a drag, the sheet vanished in one frame, and its scrim with it. A
+  row closes the sheet first and then acts. A menu used to open beside the
+  control that opened it, which hung it far from the thumb when the control was
+  in the bar on top; from the capsule's buttons a sheet stands right by them.
+  The `⋯` of a row in a list is still far from its sheet, and the sheet was
+  kept for one menu style everywhere. The `⋯` of a note opens a sheet with the
+  note's title: three tiles, Markdown, HTML and PDF, then History, Copy link,
+  Rename and Move to..., then Delete, and at the foot the count of words and
+  the time of the last edit. History is there only where the space records
+  versions, a reader without the right to write sees no Rename, Move to or
+  Delete, and the page width is not on a phone. Outline and Find in note are
+  not in it, as they are in the capsule. The `⋯` of a file holds Download,
+  History, Copy link, Rename, Move to... and Delete, History again only where
+  the space records versions. A row of a list has a sheet of its own
+  ([sidebar](sidebar.md)), and the outline is a sheet with the same grabber and
+  round ✕.
 - The search and Find in note are light cards over the keyboard, as the capsule
   holds no field: a field in a bar of buttons squeezed both, and the keyboard
   covered the bar. The search fills the screen and covers the tab bar, with the
@@ -276,17 +279,20 @@ How the app works on a phone.
   again. A note an editor is left for slides in from the left too. A screen
   moves once for its entry of the history, and the editor, which is not such a
   screen, marks that one was left: going back to the note's own entry, the note
-  came up with no move. The move starts when the page first shows the answer of
-  its route, not on the tap: a screen keeps the last answer while the next one
-  loads, and a move on the tap slid in the old screen and then swapped it. Only
-  the page moves, never the bars, and `main` clips what reaches past its edge.
-  A back the browser takes moves nothing outside an app from the home screen:
-  Safari draws the page gone back to under its own swipe, and a move of ours
-  after it shook the page. The move's start is also held inline, because WebKit
-  paints a page just put in once at rest before the move takes it, and the page
-  jumped back to where the move starts. `main` clips with `overflow-x: clip`
-  and never `hidden`, which makes it a scroll container, and every sticky bar
-  inside it stopped sticking.
+  came up with no move. An entry that shows the page before, a link to a
+  heading of the note or the history opened over the note and closed, moves
+  nothing: the note slid in again under the sheet, as a swipe back given up.
+  The move starts when the page first shows the answer of its route, not on the
+  tap: a screen keeps the last answer while the next one loads, and a move on
+  the tap slid in the old screen and then swapped it. Only the page moves,
+  never the bars, and `main` clips what reaches past its edge. A back the
+  browser takes moves nothing outside an app from the home screen: Safari draws
+  the page gone back to under its own swipe, and a move of ours after it shook
+  the page. The move's start is also held inline, because WebKit paints a page
+  just put in once at rest before the move takes it, and the page jumped back
+  to where the move starts. `main` clips with `overflow-x: clip` and never
+  `hidden`, which makes it a scroll container, and every sticky bar inside it
+  stopped sticking.
 - A field that finds something, the search, the find bar of a note, the filter
   of the tree and Move to, starts in lower case with no autocorrect and no
   spell check, as a name or a word is looked up as typed; its return key reads

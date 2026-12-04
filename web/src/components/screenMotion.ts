@@ -202,6 +202,7 @@ function handToDrag(taken: Drag, element: HTMLElement): void {
 }
 
 let enteredFor: string | undefined;
+let enteredPath: string | undefined;
 let offScreen = false;
 
 export function useOffScreen(): void {
@@ -236,9 +237,16 @@ function alongLeaving(): Enter | undefined {
   };
 }
 
-function motionOf(pathname: string, navigation: string): Motion {
+function pageUnder(pathname: string): string {
+  return decodeFragment(pathname.replace(/^\/history\//, '/doc/'));
+}
+
+function motionOf(before: string | undefined, pathname: string, navigation: string): Motion {
   const asked = planned !== undefined && decodeFragment(planned.pathname) === decodeFragment(pathname) ? planned.motion : undefined;
   planned = undefined;
+  if (before !== undefined && pageUnder(before) === pageUnder(pathname)) {
+    return 'none';
+  }
   if (asked !== undefined) {
     return asked;
   }
@@ -267,10 +275,12 @@ export function useScreenEnter(ref: RefObject<HTMLElement | null>): void {
     }
     const first = enteredFor === undefined;
     enteredFor = location.key;
+    const before = offScreen ? undefined : enteredPath;
+    enteredPath = location.pathname;
     offScreen = false;
     const afterSwipe = swiped;
     swiped = false;
-    const motion = motionOf(location.pathname, navigation);
+    const motion = motionOf(before, location.pathname, navigation);
     const element = ref.current;
     if (drag !== undefined && element !== null) {
       handToDrag(drag, element);

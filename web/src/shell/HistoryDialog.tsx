@@ -394,6 +394,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
   const [selectedRev, setSelectedRev] = useState<string | undefined>(undefined);
   const [writing, setWriting] = useState(false);
   const [conflict, setConflict] = useState<string | undefined>(undefined);
+  const [shown, setShown] = useState(true);
 
   const history = useApi((signal) => api.history(path, { signal }), [path, token]);
 
@@ -488,8 +489,9 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
     <>
       {phone ? (
         <Sheet
-          opened
-          onClose={onClose}
+          opened={shown}
+          onClose={() => setShown(false)}
+          onClosed={onClose}
           testId="history-dialog"
           tall
           title={
@@ -550,8 +552,9 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
         </Sheet>
       ) : (
         <Modal
-          opened
-          onClose={onClose}
+          opened={shown}
+          onClose={() => setShown(false)}
+          onExitTransitionEnd={onClose}
           size={expanded ? '100%' : 1100}
           xOffset={expanded ? expandedGap : undefined}
           yOffset={expanded ? expandedGap : undefined}

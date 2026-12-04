@@ -247,9 +247,10 @@ opens over them.
   Undo and Restore below them. The tag says how a version was made when it was
   not in the app (API, On disk) and otherwise what it did (Create, Edit,
   Rename, Delete), always in gray: a colored tag looked like a button. Closing
-  it goes to the note. A button beside the close one expands it to the window
-  less 16px a side, and the choice is kept. The change of size is part of
-  mantine's own transition, because mantine writes that one inline and it
+  it goes to the note once the dialog has left, as going at once took the
+  dialog away in one frame. A button beside the close one expands it to the
+  window less 16px a side, and the choice is kept. The change of size is part
+  of mantine's own transition, because mantine writes that one inline and it
   outranks the stylesheet. The server says which versions can be restored, in
   `restorable`: never a deletion and never the text the file has now, hashed
   the way git names a blob. It says which can be undone in `undoable`: never

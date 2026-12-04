@@ -4938,14 +4938,13 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(2);
         await expect(page.getByTestId('version-undo')).toHaveText('Undo This Change');
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint')).toHaveText('Takes out only this change. Later changes stay.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Takes out only this change. Later changes stay.']);
 
         // act
         await page.getByTestId('version').nth(1).tap();
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await expect(page.getByTestId('version-restore')).toHaveText('Restore This Version');
-        await expect(page.getByTestId('history-actions-hint'))
-            .toHaveText('Brings the whole note back to this version. This version created the note.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Brings the whole note back to this version.', 'This version created the note.']);
         await page.getByTestId('version-restore').tap();
         await expect(page.locator('.mantine-Modal-title')).toHaveText(text.modal.restore);
         await page.getByTestId('modal-confirm').tap();
@@ -4976,9 +4975,7 @@ test.describe('mobile', () => {
         const restore = page.getByTestId('version-restore');
         await expect(undo).toHaveText('Undo Change');
         await expect(restore).toHaveText('Restore Version');
-        await expect(page.getByTestId('history-actions-hint')).toHaveText(
-            'Undo removes only this change. Restore returns the whole note to this version.',
-        );
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Undo removes only this change.', 'Restore returns the whole note to this version.']);
         const left = await undo.boundingBox();
         const right = await restore.boundingBox();
         expect(right.y, 'the two share a row').toBeCloseTo(left.y, 0);

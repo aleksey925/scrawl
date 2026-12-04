@@ -69,7 +69,7 @@ test.describe.serial('history', () => {
             .toHaveCSS('background-color', rgb(lightTheme.blocks.gray.bg));
         await expect(versions.first()).toHaveAttribute('data-selected', 'true');
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint')).toHaveText('Takes out only this change. Later changes stay.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Takes out only this change. Later changes stay.']);
         await shot(page, 'history-versions');
 
         await versions.nth(1).click();
@@ -105,7 +105,7 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('version')).toHaveCount(2);
         await expect(page.getByTestId('version-undo')).toHaveText('Undo This Change');
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint')).toHaveText('Takes out only this change. Later changes stay.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Takes out only this change. Later changes stay.']);
 
         // act
         await page.getByTestId('version-undo').click();
@@ -182,8 +182,7 @@ test.describe.serial('history', () => {
         // assert
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await expect(page.getByTestId('version-restore')).toHaveText('Restore This Version');
-        await expect(page.getByTestId('history-actions-hint'))
-            .toHaveText('Brings the whole note back to this version. This version created the note.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Brings the whole note back to this version.', 'This version created the note.']);
     });
 
     test.describe('in a 12-hour locale', () => {
@@ -222,7 +221,7 @@ test.describe.serial('history', () => {
         }).toBe(2);
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint')).toHaveText('The note is deleted now. This version was a deletion.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['The note is deleted now.', 'This version was a deletion.']);
         writeFixture(docPath, `back ${stamp}\n`, HISTORY);
         await expect.poll(async () => {
             await page.reload();
@@ -237,7 +236,7 @@ test.describe.serial('history', () => {
         await expect(versions.nth(1).getByTestId('version-kind')).toHaveText('On disk');
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint')).toHaveText('This version was a deletion.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['This version was a deletion.']);
     });
 
     test('a rename alone has nothing to undo', async ({page}) => {
@@ -258,7 +257,7 @@ test.describe.serial('history', () => {
         await expect(versions.first().getByTestId('version-kind')).toHaveText('Rename');
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint')).toHaveText('This version changed no text.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['This version changed no text.']);
     });
 
     test('a page left open while the document changed is refused its undo', async ({page}) => {
@@ -484,7 +483,11 @@ test.describe.serial('history', () => {
         await expect(page.locator('[data-testid=toast][data-kind="ok"]')).toContainText(text.toast.restored);
         await expect(page.getByTestId('version-restore')).toBeDisabled();
         await expect(page.getByTestId('version-undo')).toBeDisabled();
-        await expect(page.getByTestId('history-actions-hint')).toHaveText('Undo removes only this change. Restore returns the whole note to this version.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Undo removes only this change.', 'Restore returns the whole note to this version.']);
+        const [undoLine, restoreLine] = await page.getByTestId('history-actions-hint').locator(':scope > span')
+            .evaluateAll((items) => items.map((el) => el.getBoundingClientRect()));
+        expect(restoreLine.top, 'each hint starts a line of its own').toBeGreaterThanOrEqual(undoLine.bottom - 1);
+        await shot(page, 'history-both-actions');
         await expect(versions).toHaveCount(4);
     });
 
@@ -553,7 +556,7 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('version')).toHaveCount(2);
         await expect(page.getByTestId('history-diff')).toContainText('eggs');
         await expect(page.getByTestId('history-diff-view')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint')).toHaveText('Takes out only this change. Later changes stay.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Takes out only this change. Later changes stay.']);
         await shot(page, 'history-text-file');
 
         // act
@@ -606,7 +609,7 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('version-file-before')).toHaveCount(0);
         await expect.poll(() => loaded('after')).toBe(1);
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint')).toHaveText('Brings the whole file back to this version.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Brings the whole file back to this version.']);
 
         // act
         await page.getByTestId('version-restore').click();

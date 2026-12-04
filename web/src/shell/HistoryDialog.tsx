@@ -104,6 +104,11 @@ interface VersionActionsProps {
   onRestore: () => void;
 }
 
+interface HintLine {
+  key: string;
+  text: ReactNode;
+}
+
 function VersionActions({
   noun,
   text,
@@ -120,13 +125,16 @@ function VersionActions({
     .filter((reason) => reason !== undefined)
     .map((reason) => `${reason}.`);
   const both = undo && restore;
-  const hint = both ? (
-    <>
-      <b>Undo</b> removes only this change. <b>Restore</b> returns the whole {noun} to this version.
-    </>
-  ) : (
-    [...(undo ? [undoHint] : []), ...(restore ? [restoreHint] : []), ...reasons].join(' ')
-  );
+  const lines: HintLine[] = both
+    ? [
+        { key: 'undo', text: <><b>Undo</b> removes only this change.</> },
+        { key: 'restore', text: <><b>Restore</b> returns the whole {noun} to this version.</> },
+      ]
+    : [
+        ...(undo ? [{ key: 'undo', text: undoHint }] : []),
+        ...(restore ? [{ key: 'restore', text: restoreHint }] : []),
+        ...reasons.map((why) => ({ key: why, text: why })),
+      ];
   return (
     <div className={classes.actions}>
       {(undo || restore) && (
@@ -150,7 +158,11 @@ function VersionActions({
         </div>
       )}
       <p data-testid="history-actions-hint" className={classes.hint}>
-        {hint}
+        {lines.map((entry) => (
+          <span key={entry.key} className={classes.hintLine}>
+            {entry.text}
+          </span>
+        ))}
       </p>
     </div>
   );

@@ -435,10 +435,7 @@ export function FileActionsProvider({ children }: { children: ReactNode }): JSX.
           anchor={moving.anchor}
           tree={tree}
           spaceName={space}
-          onMove={(folder) => {
-            setMoving(undefined);
-            moveInto([moving.path], folder);
-          }}
+          onMove={(folder) => moveInto([moving.path], folder)}
           onClose={() => setMoving(undefined)}
         />
       )}

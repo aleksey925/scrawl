@@ -201,8 +201,7 @@ function handToDrag(taken: Drag, element: HTMLElement): void {
   }
 }
 
-let enteredFor: string | undefined;
-let enteredPath: string | undefined;
+let entered: { key: string; path: string } | undefined;
 let offScreen = false;
 
 export function useOffScreen(): void {
@@ -270,13 +269,12 @@ export function useScreenEnter(ref: RefObject<HTMLElement | null>): void {
       return;
     }
     reveal();
-    if (enteredFor === location.key && !offScreen) {
+    if (entered?.key === location.key && !offScreen) {
       return;
     }
-    const first = enteredFor === undefined;
-    enteredFor = location.key;
-    const before = offScreen ? undefined : enteredPath;
-    enteredPath = location.pathname;
+    const first = entered === undefined;
+    const before = offScreen ? undefined : entered?.path;
+    entered = { key: location.key, path: location.pathname };
     offScreen = false;
     const afterSwipe = swiped;
     swiped = false;

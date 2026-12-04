@@ -600,7 +600,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                   {expanded ? <IconMinimize size={layout.iconSizeSmall} /> : <IconMaximize size={layout.iconSizeSmall} />}
                 </ActionIcon>
               </Hint>
-              <CloseButton data-testid="history-close" aria-label="Close the history" onClick={onClose} />
+              <CloseButton data-testid="history-close" aria-label="Close the history" onClick={() => setShown(false)} />
             </div>
             <div className={classes.list} tabIndex={-1} data-autofocus>
               <AsyncContent state={history} testId="history">

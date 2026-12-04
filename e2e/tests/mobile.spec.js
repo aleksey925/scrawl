@@ -69,6 +69,20 @@ async function watchLeave(page, testId) {
     return () => page.evaluate(() => window.leftBy);
 }
 
+async function watchMoves(page) {
+    await page.addInitScript(() => {
+        window.moves = [];
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (keyframes, options) {
+            if (Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX')) {
+                window.moves.push(keyframes[0].transform);
+            }
+            return animate.call(this, keyframes, options);
+        };
+    });
+    return () => page.evaluate(() => window.moves);
+}
+
 async function namingBand(row) {
     return row.evaluate((el) => {
         const rect = el.getBoundingClientRect();
@@ -546,6 +560,24 @@ test.describe('mobile', () => {
             await shot(page, 'mobile-html-app');
         });
 
+        test('in an app from the home screen the page of an html app gone back to from its run screen slides in from the left', async ({page}) => {
+            // arrange
+            const app = 'e2e-mobile/app/index.html';
+            writeFixture(app, '<!doctype html><h1 id="title">Phone app</h1>\n');
+            await asStandalone(page);
+            const moves = await watchMoves(page);
+            await page.goto(routes.doc(app));
+            await page.getByTestId('file-bar-run').tap();
+            await expect(page.frameLocator('[data-testid=run-frame]').locator('#title')).toHaveText('Phone app');
+
+            // act
+            await page.goBack();
+
+            // assert
+            await expect(page).toHaveURL(MAIN.url.doc(app));
+            await expect.poll(moves).toEqual(['translateX(-28%)']);
+        });
+
         test('the bar of the run screen is as tall as the other bars, and its way back is drawn as the reader\'s', async ({page}) => {
             // arrange
             writeFixture('e2e-mobile/app/index.html', '<!doctype html><h1 id="title">Phone app</h1>\n');
@@ -784,17 +816,7 @@ test.describe('mobile', () => {
 
     test('the note an editor is left for slides in from the left', async ({page}) => {
         // arrange
-        await page.addInitScript(() => {
-            window.moves = [];
-            const animate = Element.prototype.animate;
-            Element.prototype.animate = function (keyframes, options) {
-                if (Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX')) {
-                    window.moves.push(keyframes[0].transform);
-                }
-                return animate.call(this, keyframes, options);
-            };
-        });
-        const moves = () => page.evaluate(() => window.moves);
+        const moves = await watchMoves(page);
         await page.goto(MAIN.url.dir(docs.doc.folder));
         await page.locator(`[data-testid=dir-row][data-path="${DOC}"]`).tap();
         await expect.poll(moves).toEqual(['translateX(28%)']);
@@ -813,17 +835,7 @@ test.describe('mobile', () => {
         // arrange
         const above = 'e2e-mobile/up(1)';
         writeFixture(`${above}/note.md`, '# Up\n');
-        await page.addInitScript(() => {
-            window.moves = [];
-            const animate = Element.prototype.animate;
-            Element.prototype.animate = function (keyframes, options) {
-                if (Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX')) {
-                    window.moves.push(keyframes[0].transform);
-                }
-                return animate.call(this, keyframes, options);
-            };
-        });
-        const moves = () => page.evaluate(() => window.moves);
+        const moves = await watchMoves(page);
         await page.goto(MAIN.url.dir(above).replace('(1)', '%281%29'));
         await page.locator(`[data-screen] [data-testid=dir-row][data-path="${above}/note.md"]`).tap();
         await expect(page.locator('[data-screen] [data-testid=doc]')).toBeVisible();
@@ -840,17 +852,7 @@ test.describe('mobile', () => {
 
     test('a back the browser takes moves nothing in a tab, and slides in from the left in an app', async ({page}) => {
         // arrange
-        await page.addInitScript(() => {
-            window.moves = [];
-            const animate = Element.prototype.animate;
-            Element.prototype.animate = function (keyframes, options) {
-                if (Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX')) {
-                    window.moves.push(keyframes[0].transform);
-                }
-                return animate.call(this, keyframes, options);
-            };
-        });
-        const moves = () => page.evaluate(() => window.moves);
+        const moves = await watchMoves(page);
         const folder = page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`);
         await page.goto(routes.home());
         await folder.tap();
@@ -871,20 +873,6 @@ test.describe('mobile', () => {
     });
 
     test.describe('the same page', () => {
-        async function watchMoves(page) {
-            await page.addInitScript(() => {
-                window.moves = [];
-                const animate = Element.prototype.animate;
-                Element.prototype.animate = function (keyframes, options) {
-                    if (Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX')) {
-                        window.moves.push(keyframes[0].transform);
-                    }
-                    return animate.call(this, keyframes, options);
-                };
-            });
-            return () => page.evaluate(() => window.moves);
-        }
-
         test('stays still while its history opens over it and is dragged down', async ({page}) => {
             // arrange
             const moves = await watchMoves(page);
@@ -893,13 +881,54 @@ test.describe('mobile', () => {
             await page.getByTestId('note-menu').tap();
             await openedMenu(page, 'note-menu-dropdown');
 
-            // act
+            // act & assert
             await page.getByTestId('note-menu-history').tap();
             await expect(page.getByTestId('version').first()).toBeVisible();
             await openedMenu(page, 'history-dialog');
+            await stays(moves, [], 300);
+
             const box = await page.getByTestId('history-dialog').boundingBox();
             const head = {x: box.x + box.width / 2, y: box.y + 24};
             await touchDrag(page, head, {x: head.x, y: head.y + box.height * 0.4}, {steps: 20, pauseMs: 20});
+            await expect(page).toHaveURL(READONLY.url.doc(DOC));
+            await expect(page.getByTestId('history-dialog')).toHaveCount(0);
+            await stays(moves, [], 300);
+        });
+
+        test('stays still while the history opens over a note at an address written another way', async ({page}) => {
+            // arrange
+            const note = `${HISTORY_FOLDER}/under (1)-${Date.now()}.md`;
+            const moves = await watchMoves(page);
+            await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
+            const saved = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${note}`), {content: '# Under\n', rev: ''});
+            expect(saved.status).toBe(200);
+            await page.goto(HISTORY.url.doc(note).replace('(1)', '%281%29'));
+            await expect(page.getByTestId('doc')).toBeVisible();
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+
+            // act
+            await page.getByTestId('note-menu-history').tap();
+
+            // assert
+            await expect(page).toHaveURL(HISTORY.url.history(note));
+            await expect(page.getByTestId('version').first()).toBeVisible();
+            await stays(moves, [], 300);
+        });
+
+        test('stays still in an app from the home screen when the history is gone back from', async ({page}) => {
+            // arrange
+            await asStandalone(page);
+            const moves = await watchMoves(page);
+            await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
+            await expect(page.getByTestId('doc')).toBeVisible();
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+            await page.getByTestId('note-menu-history').tap();
+            await expect(page.getByTestId('version').first()).toBeVisible();
+
+            // act
+            await page.goBack();
 
             // assert
             await expect(page).toHaveURL(READONLY.url.doc(DOC));
@@ -919,6 +948,25 @@ test.describe('mobile', () => {
 
             // assert
             await expect(page).toHaveURL(/#the-end$/);
+            await stays(moves, [], 300);
+            removeFixture(note);
+        });
+
+        test('stays still in an app from the home screen when a link to its own heading is gone back from', async ({page}) => {
+            // arrange
+            const note = 'e2e-mobile/anchor-back.md';
+            writeFixture(note, `[To the end](#the-end)\n\n${'Line.\n\n'.repeat(80)}## The end\n`);
+            await asStandalone(page);
+            const moves = await watchMoves(page);
+            await page.goto(routes.doc(note));
+            await page.getByTestId('doc').getByRole('link', {name: 'To the end'}).tap();
+            await expect(page).toHaveURL(/#the-end$/);
+
+            // act
+            await page.goBack();
+
+            // assert
+            await expect(page).toHaveURL(MAIN.url.doc(note));
             await stays(moves, [], 300);
             removeFixture(note);
         });
@@ -3032,6 +3080,55 @@ test.describe('mobile', () => {
             // assert
             await expect(page.getByTestId('move-dialog')).toHaveCount(0);
             expect(await leftBy()).toEqual(['translateY(0px)', 'translateY(100%)']);
+            removeFixture(file);
+        });
+
+        test('Move to dragged down by its head slides down before it goes', async ({page}) => {
+            // arrange
+            const file = `${FOLDER}/dragged-down.md`;
+            writeFixture(file, '# Dragged down\n');
+            await page.goto(MAIN.url.dir(FOLDER));
+            await rowOf(page, file).getByTestId('tree-row-menu').tap();
+            await openedMenu(page, 'tree-row-menu-dropdown');
+            await page.getByTestId('tree-row-menu-move').tap();
+            await openedMenu(page, 'move-dialog');
+            const leftBy = await watchLeave(page, 'move-dialog');
+            const box = await page.getByTestId('move-dialog').boundingBox();
+            const head = {x: box.x + box.width / 2, y: box.y + 24};
+
+            // act
+            await touchDrag(page, head, {x: head.x, y: head.y + box.height * 0.4}, {steps: 20, pauseMs: 20});
+
+            // assert
+            await expect(page.getByTestId('move-dialog')).toHaveCount(0);
+            expect(await leftBy()).toEqual(['translateY(0px)', 'translateY(100%)']);
+            expect(fs.existsSync(fixtureFile(file))).toBe(true);
+            removeFixture(file);
+        });
+
+        test('Move in Move to slides the sheet down while the note moves', async ({page}) => {
+            // arrange
+            const file = `${FOLDER}/slides-and-moves.md`;
+            const target = `${FOLDER}/slides-into`;
+            writeFixture(file, '# Slides and moves\n');
+            fs.mkdirSync(fixtureFile(target), {recursive: true});
+            await page.goto(MAIN.url.dir(FOLDER));
+            await rowOf(page, file).getByTestId('tree-row-menu').tap();
+            await openedMenu(page, 'tree-row-menu-dropdown');
+            await page.getByTestId('tree-row-menu-move').tap();
+            await openedMenu(page, 'move-dialog');
+            await page.getByTestId('move-input').fill(nameOf(target));
+            await page.locator(`[data-testid=move-place][data-path="${target}"]`).tap();
+            const leftBy = await watchLeave(page, 'move-dialog');
+
+            // act
+            await page.getByTestId('move-submit').tap();
+
+            // assert
+            await expect(page.getByTestId('move-dialog')).toHaveCount(0);
+            expect(await leftBy()).toEqual(['translateY(0px)', 'translateY(100%)']);
+            await expect.poll(() => fs.existsSync(fixtureFile(`${target}/${nameOf(file)}`))).toBe(true);
+            removeFixture(target);
             removeFixture(file);
         });
 
@@ -5154,8 +5251,9 @@ test.describe('mobile', () => {
         await shot(page, 'mobile-history-file');
     });
 
-    test('the ✕ of the history slides the sheet down, then goes to the note', async ({page}) => {
+    test('the ✕ of the history slides the sheet down, then goes to the note, which stays still', async ({page}) => {
         // arrange
+        const moves = await watchMoves(page);
         await signIn(page, {baseURL: READONLY.baseURL, from: routes.history(DOC)});
         await expect(page.getByTestId('version').first()).toBeVisible();
         await openedMenu(page, 'history-dialog');
@@ -5168,6 +5266,7 @@ test.describe('mobile', () => {
         await expect(page).toHaveURL(READONLY.url.doc(DOC));
         await expect(page.getByTestId('history-dialog')).toHaveCount(0);
         expect(await leftBy()).toEqual(['translateY(0px)', 'translateY(100%)']);
+        await stays(moves, [], 300);
     });
 
     test('the history sheet of a read-only space lists the versions and offers no Restore', async ({page}) => {

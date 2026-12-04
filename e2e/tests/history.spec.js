@@ -506,6 +506,31 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('doc')).toBeVisible();
     });
 
+    test('the ✕ of the history lets the dialog fade out, then goes to the note', async ({page}) => {
+        // arrange
+        await page.goto(HISTORY.url.doc(docs.doc.path));
+        await page.getByTestId('doc-history').click();
+        const content = page.getByTestId('history-dialog').locator('.mantine-Modal-content');
+        await expect.poll(() => content.evaluate((el) => el.style.opacity)).toBe('1');
+        await page.evaluate(() => {
+            window.fadedAt = [];
+            new MutationObserver(() => {
+                const faded = document.querySelector('[data-testid=history-dialog] .mantine-Modal-content')?.style.opacity === '0';
+                if (faded && !window.fadedAt.includes(location.pathname)) {
+                    window.fadedAt.push(location.pathname);
+                }
+            }).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['style']});
+        });
+
+        // act
+        await page.getByTestId('history-close').click();
+
+        // assert
+        await expect(page).toHaveURL(HISTORY.url.doc(docs.doc.path));
+        await expect(page.getByTestId('history-list')).toHaveCount(0);
+        expect(await page.evaluate(() => window.fadedAt)).toEqual([new URL(HISTORY.url.history(docs.doc.path)).pathname]);
+    });
+
     test('the history expands to nearly the whole window, and stays so', async ({page}) => {
         // arrange
         await page.goto(HISTORY.url.history(docs.doc.path));

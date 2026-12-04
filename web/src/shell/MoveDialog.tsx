@@ -66,8 +66,12 @@ export function MoveDialog(props: MoveDialogProps): JSX.Element {
 }
 
 function MovePopover(props: MoveDialogProps): JSX.Element {
-  const { anchor, onClose } = props;
+  const { anchor, onMove, onClose } = props;
   const touch = useTouchScreen();
+  const move = (folder: string): void => {
+    onMove(folder);
+    onClose();
+  };
   return (
     <Portal>
       <Popover
@@ -90,7 +94,7 @@ function MovePopover(props: MoveDialogProps): JSX.Element {
         </Popover.Target>
         <Popover.Dropdown p={0}>
           <div data-testid="move-dialog" className={moveClasses.popover}>
-            <MovePicker {...props} />
+            <MovePicker {...props} onMove={move} />
           </div>
         </Popover.Dropdown>
       </Popover>
@@ -313,11 +317,17 @@ function MovePicker(props: MoveDialogProps): JSX.Element {
 }
 
 function MoveSheet(props: MoveDialogProps): JSX.Element {
-  const { spaceName, onClose } = props;
-  const places = useMovePlaces(props, false);
+  const { spaceName, onMove, onClose } = props;
+  const [opened, setOpened] = useState(true);
+  const move = (folder: string): void => {
+    if (opened) {
+      setOpened(false);
+      onMove(folder);
+    }
+  };
+  const places = useMovePlaces({ ...props, onMove: move }, false);
   const { name, here, query, shown, picked, setActive, choose, bodyRef } = places;
   const taken = picked !== undefined && picked.holds.has(name);
-  const [opened, setOpened] = useState(true);
 
   return (
     <Sheet

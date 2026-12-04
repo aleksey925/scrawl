@@ -4168,6 +4168,13 @@ test.describe('mobile', () => {
         // assert
         await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'false');
         await staysNear(() => caretTop(page), before);
+
+        // act
+        await page.getByTestId('editor-wrap').tap();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'true');
+        await staysNear(() => caretTop(page), before);
     });
 
     test('the wrap button keeps the line at the top when the cursor is out of sight sideways', async ({page}) => {

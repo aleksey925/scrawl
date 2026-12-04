@@ -281,12 +281,13 @@ scrawl makes sure a change is not lost and does not overwrite another one.
   you both versions.
 - **Every save goes into the history** (a git commit), so an earlier version of
   a file can be restored, if it is not larger than the editor or upload size
-  limit. In a text file, such as a note, one change can also be undone while
-  the later ones stay. History is on by default. With a remote repository the
-  change is also pushed to your git host, and scrawl retries until the push
-  goes through. Without Docker, scrawl uses the git installed on your machine:
-  the history needs git 2.34 or newer, and undoing one change needs git 2.43 or
-  newer, as with an older git Undo fails with `history is unavailable`.
+  limit, and not larger than 64 MiB. In a text file, such as a note, one change
+  can also be undone while the later ones stay. History is on by default. With
+  a remote repository the change is also pushed to your git host, and scrawl
+  retries until the push goes through. Without Docker, scrawl uses the git
+  installed on your machine: the history needs git 2.34 or newer, and undoing
+  one change needs git 2.43 or newer, as with an older git Undo fails with
+  `history is unavailable`.
 - **A deleted file or folder** comes back with Undo for 5 minutes.
 
 ## Static site

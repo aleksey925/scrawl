@@ -1,5 +1,5 @@
 import { syntaxTree } from '@codemirror/language';
-import type { Line } from '@codemirror/state';
+import { EditorSelection, type Line } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
 import {
@@ -142,5 +142,7 @@ export function scrollAnchorToTop(view: EditorView, anchor: ReadingAnchor): void
   const { line, within } = anchorLine(anchor);
   const target = doc.line(clamp(line, 1, doc.lines));
   const pos = view.lineWrapping ? target.from + Math.round(within * target.length) : target.from;
-  view.dispatch({ effects: EditorView.scrollIntoView(pos, { y: 'start', yMargin: anchor.offset }) });
+  const { main } = view.state.selection;
+  const at = main.head === pos ? EditorSelection.cursor(pos, main.assoc) : pos;
+  view.dispatch({ effects: EditorView.scrollIntoView(at, { y: 'start', yMargin: anchor.offset }) });
 }

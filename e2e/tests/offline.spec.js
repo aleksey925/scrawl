@@ -72,6 +72,37 @@ async function copyOn(page, home = routes.home()) {
     await expect.poll(() => workerState(page), {timeout: 60_000}).toBe('activated');
 }
 
+function copiedSizes(page, file) {
+    return page.evaluate(async (wanted) => {
+        const listed = {};
+        const stored = {};
+        let size;
+        for (const entry of await (await fetch('/api/spaces')).json()) {
+            const list = await (await fetch(`/s/${encodeURIComponent(entry.name)}/api/versions`)).json();
+            listed[entry.name] = list.entries.reduce((sum, row) => sum + (row.size ?? 0), 0);
+            size ??= list.entries.find((row) => row.path === wanted)?.size;
+            const record = await caches.match(`/__scrawl-offline/space/${encodeURIComponent(entry.name)}`, {cacheName: 'scrawl-data'});
+            stored[entry.name] = record === undefined ? undefined : (await record.json()).size;
+        }
+        return {listed, stored, file: size};
+    }, file);
+}
+
+function total(sizes) {
+    return Object.values(sizes).reduce((sum, size) => sum + size, 0);
+}
+
+function sizeText(bytes) {
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let value = bytes;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit += 1;
+    }
+    return `${value.toFixed(unit === 0 || value >= 10 ? 0 : 1)} ${units[unit]}`;
+}
+
 function cacheNames(page) {
     return page.evaluate(() => caches.keys());
 }
@@ -271,37 +302,25 @@ test.describe('offline access', () => {
         await shot(page, 'offline-menu');
     });
 
-    test('the size under the switch is that of the files of the spaces, and stays the same with nothing changed', async ({page}) => {
+    test('the size under the switch is the sum of the files of the spaces, a file added counted with its own size', async ({page}) => {
         // arrange
+        const added = `${FOLDER}/sized-${Date.now()}.txt`;
+        const content = 'x'.repeat(5000);
         await copyOn(page);
-        const listed = await page.evaluate(async () => {
-            const spaces = await (await fetch('/api/spaces')).json();
-            const sizes = {};
-            for (const space of spaces) {
-                const list = await (await fetch(`/s/${encodeURIComponent(space.name)}/api/versions`)).json();
-                sizes[space.name] = list.entries.reduce((sum, listed) => sum + (listed.size ?? 0), 0);
-            }
-            return sizes;
-        });
 
         // act
-        const stored = await page.evaluate(async (names) => {
-            const sizes = {};
-            for (const name of names) {
-                const record = await caches.match(`/__scrawl-offline/space/${encodeURIComponent(name)}`, {cacheName: 'scrawl-data'});
-                sizes[name] = (await record.json()).size;
-            }
-            return sizes;
-        }, Object.keys(listed));
-        await openSpaceMenu(page);
-        const shown = await status(page).textContent();
+        writeFixture(added, content);
         await page.reload();
-        await openSpaceMenu(page);
 
         // assert
-        expect(stored).toEqual(listed);
-        expect(shown).toMatch(/^\d+(\.\d)? (B|KB|MB|GB), updated at/);
-        await expect(status(page)).toHaveText(shown);
+        await expect.poll(async () => {
+            const sizes = await copiedSizes(page, added);
+            return {counted: JSON.stringify(sizes.stored) === JSON.stringify(sizes.listed), added: sizes.file};
+        }).toEqual({counted: true, added: content.length});
+        const {stored} = await copiedSizes(page, added);
+        await openSpaceMenu(page);
+        await expect(status(page)).toContainText(`${sizeText(total(stored))}, updated at`);
+        removeFixture(added);
     });
 
     test('offline a page that needs the server says so', async ({page, context}) => {

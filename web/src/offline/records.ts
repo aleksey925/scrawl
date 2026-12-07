@@ -66,8 +66,8 @@ export async function storedSize(): Promise<number | undefined> {
     return undefined;
   }
   let total = 0;
-  for (const space of spaces) {
-    const record = await readRecord<SpaceRecord>(spaceKey(space.name));
+  for (const listed of spaces) {
+    const record = await readRecord<SpaceRecord>(spaceKey(listed.name));
     if (record === undefined) {
       continue;
     }

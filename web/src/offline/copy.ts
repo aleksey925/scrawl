@@ -188,7 +188,8 @@ async function planSpace(cache: Cache, entry: SpaceEntry, signal: AbortSignal): 
   const base = spaceBase(entry.name);
   const record = await readSpace(entry.name);
   const plan: SpacePlan = { name: entry.name, base, record, fetch: [], etag: record.etag, complete: true, refused: false, dirty: false };
-  const response = await get(answerUrl.versions(base), signal, record.etag === '' ? {} : { 'If-None-Match': record.etag });
+  const asked: Record<string, string> = record.etag === '' || record.size === undefined ? {} : { 'If-None-Match': record.etag };
+  const response = await get(answerUrl.versions(base), signal, asked);
   if (response.status === 304) {
     return plan;
   }

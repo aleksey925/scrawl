@@ -131,10 +131,12 @@ the old header from either cache.
 no file. A note's or a file's version is its mtime and size, the rule of the
 `/raw/` ETag, and the entry carries the size again on its own, so the copy adds
 up its space (`size` of the record) for the line under the switch with no
-reading of the version's format. A folder's is a hash over its whole subtree,
-because a folder's list shows the count of each subfolder. `release` is the
-scrawl version: a rendered answer depends on it, the bytes of `/raw/` do not.
-The answer has an ETag, the hash of its body, and a failing tree is a 500,
+reading of the version's format. A record with no `size`, written by a release
+before it, asks for the list without its ETag: an unchanged list answered 304
+and left the line with no size for good. A folder's is a hash over its whole
+subtree, because a folder's list shows the count of each subfolder. `release`
+is the scrawl version: a rendered answer depends on it, the bytes of `/raw/` do
+not. The answer has an ETag, the hash of its body, and a failing tree is a 500,
 never an empty list, which would tell the copy to delete the space.
 
 ## A round

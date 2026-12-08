@@ -6,8 +6,8 @@ const docs = require('../support/docs');
 
 const {
     MAIN, PAST_DRAFT_DELAY_MS, SHARED, dialogButtons, editorStatus, fixtureFile, holdRoute, nameOf, okToast, pressShortcut, readFixture, recordPrompts,
-    refuseDrafts, removeFixture, rgb, routes, save, setRefusingDrafts, setSource, shot, signIn, sourceText, stays, storedDrafts,
-    writeFixture,
+    refuseDrafts, removeFixture, rgb, routes, save, scrollPreviewTo, scrollSourceTo, setRefusingDrafts, setSource, shot, signIn, sourceLineTop, sourceText,
+    stays, staysNear, storedDrafts, writeFixture,
 } = require('../support/helpers');
 const text = require('../support/text');
 const lightTheme = require('../../internal/theme/themes/light.json');
@@ -2279,6 +2279,87 @@ test.describe('editing', () => {
         removeFixture(docPath);
     });
 
+    test('Source and the wrap button keep the place the preview of Split was scrolled to', async ({page}) => {
+        // arrange
+        const docPath = scratch('layout-place');
+        const filler = (mark) => Array.from({length: 12}, (_, index) =>
+            `Абзац ${mark}-${index}: ${'длинная строка, которая переносится в узкой панели редактора, '.repeat(6)}`).join('\n\n');
+        writeFixture(docPath, `# Начало\n\n${filler('a')}\n\n## Середина\n\n${filler('b')}\n\n## Конец\n\n${filler('c')}\n`);
+        await page.goto(routes.edit(docPath));
+        await expect(page.getByTestId('editor-panes')).toHaveAttribute('data-mode', 'split');
+        await expect(page.getByTestId('editor-preview').locator('h2', {hasText: 'Середина'})).toBeVisible();
+        const inPreview = await scrollPreviewTo(page, 'Середина', 40);
+
+        // act
+        await page.getByTestId('editor-layout-mode').getByText('Source').click();
+
+        // assert
+        await staysNear(() => sourceLineTop(page, '## Середина'), inPreview);
+
+        // act
+        await scrollSourceTo(page, '## Конец');
+        await page.getByTestId('editor-wrap').click();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'false');
+        await staysNear(() => sourceLineTop(page, '## Конец'), 0);
+
+        removeFixture(docPath);
+    });
+
+    test('the wrap button in Split keeps the line at the top of the source after a scroll of the preview', async ({page}) => {
+        // arrange
+        const docPath = scratch('split-wrap-place');
+        const filler = (mark) => Array.from({length: 12}, (_, index) => `Абзац ${mark}-${index}.`).join('\n\n');
+        const refs = Array.from({length: 40}, (_, index) => `[ref-${index}]: https://example.com/${index}`).join('\n');
+        writeFixture(docPath, `# Начало\n\n${filler('a')}\n\n## Середина\n\n${refs}\n\n${filler('b')}\n`);
+        await page.goto(routes.edit(docPath));
+        await expect(page.getByTestId('editor-panes')).toHaveAttribute('data-mode', 'split');
+        await expect(page.getByTestId('editor-preview').locator('h2', {hasText: 'Середина'})).toBeVisible();
+        await scrollPreviewTo(page, 'Середина', 40);
+        const topLine = () => page.evaluate(() => {
+            const pane = document.querySelector('[data-testid=editor-source]');
+            const top = Math.max(pane.getBoundingClientRect().top, pane.querySelector('.cm-scroller').getBoundingClientRect().top);
+            return Array.from(pane.querySelectorAll('.cm-line')).find((el) => el.getBoundingClientRect().bottom > top + 1)?.textContent;
+        });
+        await expect.poll(topLine).toMatch(/^\[ref-\d+\]/);
+        const before = await topLine();
+
+        // act
+        await page.getByTestId('editor-wrap').click();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'false');
+        await stays(topLine, before, 1000);
+
+        removeFixture(docPath);
+    });
+
+    test('a scroll of the preview right after a switch to Split takes the source along', async ({page}) => {
+        // arrange
+        const docPath = scratch('split-switch-scroll');
+        const filler = (mark) => Array.from({length: 30}, (_, index) => `Абзац ${mark}-${index}.`).join('\n\n');
+        writeFixture(docPath, `# Начало\n\n${filler('a')}\n\n## Середина\n\n${filler('b')}\n\n## Конец\n\n${filler('c')}\n`);
+        await page.goto(routes.edit(docPath));
+        await expect(page.getByTestId('editor-preview').locator('h2', {hasText: 'Середина'})).toBeVisible();
+        await page.getByTestId('editor-layout-mode').getByText('Preview').click();
+        await expect(page.getByTestId('editor-panes')).toHaveAttribute('data-mode', 'preview');
+        await scrollPreviewTo(page, 'Середина', 40);
+        await page.getByTestId('editor-layout-mode').getByText('Split').click();
+        await expect(page.getByTestId('editor-panes')).toHaveAttribute('data-mode', 'split');
+
+        // act
+        await scrollPreviewTo(page, 'Конец', 40);
+
+        // assert
+        const height = await page.getByTestId('editor-source').evaluate((el) => el.clientHeight);
+        const nearTop = async () => Math.abs(await sourceLineTop(page, '## Конец')) < height / 2;
+        await expect.poll(nearTop).toBe(true);
+        await stays(nearTop, true, 1000);
+
+        removeFixture(docPath);
+    });
+
     test('a scroll in one pane does not come back as a shake in both', async ({page}) => {
         const docPath = await openTallDocument(page, 'scroll-sync');
         const tops = () => page.evaluate(() => ({
@@ -2954,6 +3035,35 @@ test.describe('editing', () => {
         });
         expect(seen).toEqual({numbersOpaque: true, textLeftOfNumbers: false});
         expect((await sourceRoom(page)).editorShort).toBe(0);
+        removeFixture(docPath);
+    });
+
+    test('with wrapping off the cursor sent back to the start of a long line brings its first letter out from under the line numbers', async ({page}) => {
+        // arrange
+        const docPath = scratch('no-wrap-line-start');
+        const line = `Начало ${'длинная строка без переноса '.repeat(40)}`;
+        writeFixture(docPath, `короткая\n\n${line}\n`);
+        await page.goto(routes.edit(docPath));
+        await page.getByTestId('editor-layout-mode').getByText('Source').click();
+        await page.getByTestId('editor-wrap').click();
+        await expect.poll(() => sourceLayout(page)).toEqual({longLineWrapped: false, scrollsSideways: true});
+        await page.locator('.cm-line', {hasText: 'Начало'}).click();
+        await page.keyboard.press('End');
+        await expect.poll(() => page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => el.scrollLeft))
+            .toBeGreaterThan(400);
+
+        // act
+        await page.keyboard.press('Home');
+
+        // assert
+        await expect.poll(() => page.getByTestId('editor-source').evaluate((root) => {
+            const numbers = root.querySelector('.cm-gutters').getBoundingClientRect();
+            const text = Array.from(root.querySelectorAll('.cm-line')).find((el) => el.textContent.startsWith('Начало'));
+            const first = document.createRange();
+            first.setStart(text.firstChild.firstChild ?? text.firstChild, 0);
+            first.setEnd(text.firstChild.firstChild ?? text.firstChild, 1);
+            return first.getBoundingClientRect().left >= numbers.right;
+        })).toBe(true);
         removeFixture(docPath);
     });
 

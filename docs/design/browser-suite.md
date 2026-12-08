@@ -230,6 +230,23 @@ reading when a space starts in a state nobody expected.
   read over. A swiped page leaves as a copy with no test ids, but with its
   text: a locator by text right after a swipe can find the copy, so a spec
   waits for `[data-leaving]` to be gone or finds the page by a test id.
+- A flick whose speed a spec checks carries its own timestamps: a busy runner
+  sent the moves further apart, and the flick read as a slow drag. A tab tapped
+  while the copy leaves is tapped once the way back has started, with the
+  page's animations slowed down by the protocol: on a busy runner the 200ms
+  leave was over before the tap, or the tap came before the way back.
+- A tap on a picture of a note waits for the diagrams and the formulas of the
+  note to be drawn: they are drawn after the note is shown and push the picture
+  down, so a tap aimed before that lands beside it.
+- A route of `apps.spec.js` that holds or fails a file of an app names the
+  app's host: the file page of scrawl asks for the same file names under
+  `/api/page/`, and a bare name caught those requests too. The 401 that purges
+  the copy while a refresh is in flight waits for that refresh to ask for its
+  file: the app's own page asks for the stylesheet too, and its 401 came first
+  at times and ended the refresh before it asked for anything.
+- A poll reads a field with `?.` when the thing that holds it can be missing
+  for a moment, as the state of the offline copy is while a round changes its
+  owner: an error thrown inside `expect.poll` ends the poll at once.
 - A wait waits for the thing itself and never for an event that has already
   fired. After a navigation the helpers wait for the network to go quiet,
   because `waitForLoadState('load')` answers for the page being left; a

@@ -1,5 +1,5 @@
 import { Drawer } from '@mantine/core';
-import { useLayoutEffect, useState, type ComponentPropsWithoutRef, type JSX, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentPropsWithoutRef, type JSX, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { IconX, type Icon } from '../icons';
@@ -11,6 +11,7 @@ import { useSheetDrag } from './useSheetDrag';
 export interface SheetProps {
   opened: boolean;
   onClose: () => void;
+  onExitTransitionEnd?: () => void;
   title: ReactNode;
   subtitle?: ReactNode;
   icon?: ReactNode;
@@ -23,15 +24,17 @@ export interface SheetProps {
 }
 
 export function Sheet({
-  opened, onClose, title, subtitle, icon, testId, overlayTestId, tall = false, footer, returnFocus = true, children,
+  opened, onClose, onExitTransitionEnd, title, subtitle, icon, testId, overlayTestId, tall = false, footer, returnFocus = true, children,
 }: SheetProps): JSX.Element | null {
   const drag = useSheetDrag(opened, onClose);
   const [used, setUsed] = useState(false);
-  useLayoutEffect(() => {
-    if (opened) {
-      setUsed(true);
+  useEffect(() => {
+    if (!opened || used) {
+      return undefined;
     }
-  }, [opened]);
+    const frame = window.requestAnimationFrame(() => setUsed(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [opened, used]);
   if (!used && !opened) {
     return null;
   }
@@ -39,6 +42,7 @@ export function Sheet({
     <Drawer.Root
       opened={opened && used}
       onClose={onClose}
+      onExitTransitionEnd={onExitTransitionEnd}
       returnFocus={returnFocus}
       position="bottom"
       size="auto"

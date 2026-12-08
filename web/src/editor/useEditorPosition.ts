@@ -12,7 +12,7 @@ import {
   recallAnchor,
   type ReadingAnchor,
 } from './anchor';
-import { captureFromSource, holdAnchorAtTop } from './cmAnchor';
+import { captureCaret, captureFromSource, scrollAnchorToTop } from './cmAnchor';
 import { createPaneSync } from './paneSync';
 import type { LayoutMode } from './useLayoutMode';
 
@@ -31,6 +31,7 @@ export interface EditorPosition {
   previewRef: RefObject<HTMLDivElement | null>;
   rememberReadingPosition: () => ReadingAnchor | undefined;
   chooseMode: (next: LayoutMode) => void;
+  keepSourcePlace: () => void;
 }
 
 export function useEditorPosition({
@@ -47,15 +48,22 @@ export function useEditorPosition({
   const arrivedWith = useRef(location.state);
   const previewRef = useRef<HTMLDivElement>(null);
   const leaderRef = useRef<'source' | 'preview' | undefined>(undefined);
-  const leftForChangesRef = useRef<ReadingAnchor | undefined>(undefined);
-
-  const [openedAt, setOpenedAt] = useState<ReadingAnchor | undefined>(undefined);
-
-  const previewPlaced = useRef(false);
+  const hereRef = useRef<ReadingAnchor | undefined>(undefined);
   const readerMoved = useRef(false);
 
+  const [sourceAt, setSourceAt] = useState<ReadingAnchor | undefined>(undefined);
+  const [previewAt, setPreviewAt] = useState<ReadingAnchor | undefined>(undefined);
+
+  const placeAt = useCallback((anchor: ReadingAnchor, preview: boolean): void => {
+    hereRef.current = anchor;
+    readerMoved.current = false;
+    setSourceAt(anchor);
+    if (preview) {
+      setPreviewAt(anchor);
+    }
+  }, []);
+
   useEffect(() => {
-    previewPlaced.current = false;
     readerMoved.current = false;
     if (drafting) {
       return;
@@ -64,16 +72,21 @@ export function useEditorPosition({
     const anchor =
       isReadingAnchor(carried) && carried.path === path ? carried : recallAnchor('edit', path);
     if (anchor !== undefined) {
-      setOpenedAt(anchor);
+      placeAt(anchor, true);
     }
-  }, [drafting, path]);
+  }, [drafting, path, placeAt]);
 
   useEffect(() => {
-    if (view === undefined || openedAt === undefined) {
+    const source = liveView();
+    if (source === undefined || sourceAt === undefined) {
       return;
     }
-    return holdAnchorAtTop(view, openedAt);
-  }, [view, openedAt]);
+    return holdPosition(() => {
+      if (!readerMoved.current) {
+        scrollAnchorToTop(source, sourceAt);
+      }
+    }, source.dom);
+  }, [view, sourceAt, liveView]);
 
   useEffect(() => {
     const targets = [view?.dom, previewRef.current].filter((el): el is HTMLElement => el != null);
@@ -98,26 +111,31 @@ export function useEditorPosition({
 
   useEffect(() => {
     const pane = previewRef.current;
-    if (pane === null || openedAt === undefined || previewPlaced.current || previewHtml === '') {
+    if (pane === null || previewAt === undefined || readerMoved.current || previewHtml === '') {
       return;
     }
-    previewPlaced.current = true;
     return holdPosition(() => {
       const source = liveView();
       const top = mode === 'split' && source !== undefined
         ? panes.paneTop(source, pane)
-        : paneTopForAnchor(pane, openedAt);
+        : paneTopForAnchor(pane, previewAt);
       if (top !== undefined) {
         pane.scrollTop = top;
       }
     }, pane);
-  }, [openedAt, previewHtml, mode, liveView, panes]);
+  }, [previewAt, previewHtml, mode, liveView, panes]);
+
+  const heldAnchor = useCallback((): ReadingAnchor | undefined => {
+    const here = hereRef.current;
+    return here?.path === path && !readerMoved.current ? { ...here, rev: revRef.current } : undefined;
+  }, [path, revRef]);
 
   const captureReadingPosition = useCallback((): ReadingAnchor | undefined => {
     const source = liveView();
     const pane = previewRef.current;
-    if (openedAt?.path === path && !readerMoved.current) {
-      return { ...openedAt, rev: revRef.current };
+    const held = heldAnchor();
+    if (held !== undefined) {
+      return held;
     }
     if (pane !== null && (source === undefined || leaderRef.current === 'preview')) {
       return captureFromPane(pane, path, revRef.current);
@@ -125,9 +143,8 @@ export function useEditorPosition({
     if (source !== undefined) {
       return captureFromSource(source, path, revRef.current);
     }
-    const left = leftForChangesRef.current;
-    return left?.path === path ? { ...left, rev: revRef.current } : undefined;
-  }, [path, liveView, openedAt, revRef]);
+    return undefined;
+  }, [heldAnchor, path, liveView, revRef]);
 
   const rememberReadingPosition = useCallback((): ReadingAnchor | undefined => {
     const anchor = captureReadingPosition();
@@ -139,13 +156,25 @@ export function useEditorPosition({
 
   const chooseMode = useCallback(
     (next: LayoutMode): void => {
-      if (next === 'changes' && mode !== 'changes') {
-        leftForChangesRef.current = captureReadingPosition();
+      const anchor = next === mode ? undefined : captureReadingPosition();
+      if (anchor !== undefined) {
+        placeAt(anchor, true);
       }
       choose(next);
     },
-    [captureReadingPosition, choose, mode],
+    [captureReadingPosition, choose, mode, placeAt],
   );
+
+  const keepSourcePlace = useCallback((): void => {
+    const source = liveView();
+    const anchor =
+      source === undefined
+        ? captureReadingPosition()
+        : (captureCaret(source, path, revRef.current) ?? heldAnchor() ?? captureFromSource(source, path, revRef.current));
+    if (anchor !== undefined) {
+      placeAt(anchor, false);
+    }
+  }, [captureReadingPosition, heldAnchor, liveView, path, placeAt, revRef]);
 
   useEffect(() => {
     const pane = previewRef.current;
@@ -186,5 +215,5 @@ export function useEditorPosition({
     };
   }, [view, mode, panes, previewHtml]);
 
-  return { previewRef, rememberReadingPosition, chooseMode };
+  return { previewRef, rememberReadingPosition, chooseMode, keepSourcePlace };
 }

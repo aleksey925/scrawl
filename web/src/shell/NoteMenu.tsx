@@ -1,5 +1,5 @@
 import { ActionIcon, Menu, Text } from '@mantine/core';
-import { useState, type JSX } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { DocumentResponse } from '../api/types';
@@ -15,6 +15,7 @@ import { layout } from '../theme';
 
 import { ExportItems, ExportTiles, useNoteExport } from './ExportMenu';
 import { useFileActions } from './fileActionsContext';
+import { askHistoryAhead } from './historyAhead';
 import { useAccount } from './NavContext';
 import classes from './NoteMenu.module.css';
 import { PageSheet } from './PageSheet';
@@ -37,6 +38,16 @@ function shownWords(html: string, opened: boolean): number {
   return opened || counted?.html === html ? wordsOf(html) : 0;
 }
 
+function useHistoryAhead(path: string, opened: boolean): void {
+  const { me } = useAccount();
+  const history = me?.history_on === true;
+  useEffect(() => {
+    if (opened && history) {
+      askHistoryAhead(path);
+    }
+  }, [opened, history, path]);
+}
+
 export function NoteMenu({ doc }: { doc: DocumentResponse }): JSX.Element {
   const navigate = useNavigate();
   const { canWrite, me } = useAccount();
@@ -48,6 +59,7 @@ export function NoteMenu({ doc }: { doc: DocumentResponse }): JSX.Element {
   const keyboard = useKeyboardPlace();
   const [opened, setOpened] = useState(false);
   const words = shownWords(doc.html, opened);
+  useHistoryAhead(path, opened);
 
   return (
     <PopupMenu position="bottom-end" width={260} withinPortal opened={opened} onChange={setOpened}>
@@ -147,6 +159,7 @@ export interface NoteSheetProps {
 export function NoteSheet({ doc, opened, onClose }: NoteSheetProps): JSX.Element {
   const { me } = useAccount();
   const exporter = useNoteExport(doc.path);
+  useHistoryAhead(doc.path, opened);
   const words = shownWords(doc.html, opened);
   const pick = (action: () => void): void => {
     onClose();

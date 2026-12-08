@@ -17,6 +17,7 @@ interface VersionEntry {
   path: string;
   kind: 'dir' | 'note' | 'file';
   version: string;
+  size?: number;
 }
 
 interface VersionList {
@@ -187,7 +188,8 @@ async function planSpace(cache: Cache, entry: SpaceEntry, signal: AbortSignal): 
   const base = spaceBase(entry.name);
   const record = await readSpace(entry.name);
   const plan: SpacePlan = { name: entry.name, base, record, fetch: [], etag: record.etag, complete: true, refused: false, dirty: false };
-  const response = await get(answerUrl.versions(base), signal, record.etag === '' ? {} : { 'If-None-Match': record.etag });
+  const asked: Record<string, string> = record.etag === '' || record.size === undefined ? {} : { 'If-None-Match': record.etag };
+  const response = await get(answerUrl.versions(base), signal, asked);
   if (response.status === 304) {
     return plan;
   }
@@ -196,6 +198,7 @@ async function planSpace(cache: Cache, entry: SpaceEntry, signal: AbortSignal): 
     return plan;
   }
   plan.list = (await response.json()) as VersionList;
+  record.size = plan.list.entries.reduce((sum, listed) => sum + (listed.size ?? 0), 0);
   const etag = response.headers.get('ETag');
   plan.etag = etag === null || etag === '' ? record.etag : etag;
   if (record.etag !== '') {

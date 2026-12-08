@@ -72,6 +72,37 @@ async function copyOn(page, home = routes.home()) {
     await expect.poll(() => workerState(page), {timeout: 60_000}).toBe('activated');
 }
 
+function copiedSizes(page, file) {
+    return page.evaluate(async (wanted) => {
+        const listed = {};
+        const stored = {};
+        let size;
+        for (const entry of await (await fetch('/api/spaces')).json()) {
+            const list = await (await fetch(`/s/${encodeURIComponent(entry.name)}/api/versions`)).json();
+            listed[entry.name] = list.entries.reduce((sum, row) => sum + (row.size ?? 0), 0);
+            size ??= list.entries.find((row) => row.path === wanted)?.size;
+            const record = await caches.match(`/__scrawl-offline/space/${encodeURIComponent(entry.name)}`, {cacheName: 'scrawl-data'});
+            stored[entry.name] = record === undefined ? undefined : (await record.json()).size;
+        }
+        return {listed, stored, file: size};
+    }, file);
+}
+
+function total(sizes) {
+    return Object.values(sizes).reduce((sum, size) => sum + size, 0);
+}
+
+function sizeText(bytes) {
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let value = bytes;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit += 1;
+    }
+    return `${value.toFixed(unit === 0 || value >= 10 ? 0 : 1)} ${units[unit]}`;
+}
+
 function cacheNames(page) {
     return page.evaluate(() => caches.keys());
 }
@@ -198,7 +229,7 @@ test.describe('offline access', () => {
 
         // assert
         await expect(status(page)).toContainText(text.offline.downloading);
-        await expect(status(page)).toContainText(/MB, updated at \d\d:\d\d/, {timeout: 60_000});
+        await expect(status(page)).toContainText(/^\d+(\.\d)? (B|KB|MB|GB), updated at \d\d:\d\d/, {timeout: 60_000});
         await expect.poll(() => workerState(page), {timeout: 60_000}).toBe('activated');
         const names = await cacheNames(page);
         expect(names).toContain('scrawl-data');
@@ -271,6 +302,27 @@ test.describe('offline access', () => {
         await shot(page, 'offline-menu');
     });
 
+    test('the size under the switch is the sum of the files of the spaces, a file added counted with its own size', async ({page}) => {
+        // arrange
+        const added = `${FOLDER}/sized-${Date.now()}.txt`;
+        const content = 'x'.repeat(5000);
+        await copyOn(page);
+
+        // act
+        writeFixture(added, content);
+        await page.reload();
+
+        // assert
+        await expect.poll(async () => {
+            const sizes = await copiedSizes(page, added);
+            return {counted: JSON.stringify(sizes.stored) === JSON.stringify(sizes.listed), added: sizes.file};
+        }).toEqual({counted: true, added: content.length});
+        const {stored} = await copiedSizes(page, added);
+        await openSpaceMenu(page);
+        await expect(status(page)).toContainText(`${sizeText(total(stored))}, updated at`);
+        removeFixture(added);
+    });
+
     test('offline a page that needs the server says so', async ({page, context}) => {
         // arrange
         await copyOn(page);
@@ -286,6 +338,26 @@ test.describe('offline access', () => {
         await expect(needs).toBeVisible();
         await needs.getByRole('link').click();
         await expect(page.getByTestId('doc').locator('h1').first()).toContainText('Offline note');
+    });
+
+    test('the way back of a page that needs the server leaves no entry of its own', async ({page, context}) => {
+        // arrange
+        await copyOn(page);
+        await context.setOffline(true);
+        await page.goto(routes.doc(NOTE));
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.goto(routes.edit(NOTE));
+        const needs = page.getByTestId('app-needs-network');
+        await expect(needs).toBeVisible();
+
+        // act
+        await needs.getByRole('link').click();
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.goBack();
+
+        // assert
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await expect(needs).toHaveCount(0);
     });
 
     test('an editor open when the network goes stays open', async ({page, context}) => {
@@ -1099,7 +1171,7 @@ test.describe('offline access', () => {
 
         // act
         await page.reload();
-        await expect.poll(async () => (await storedState(page)).error, {timeout: 30_000}).toBe('');
+        await expect.poll(async () => (await storedState(page))?.error, {timeout: 30_000}).toBe('');
 
         // assert
         expect(await storedUrls(page)).toContain(ENTRY_PAGE);
@@ -1149,7 +1221,7 @@ test.describe('offline access', () => {
 
         // act
         await page.reload();
-        await expect.poll(async () => (await storedState(page)).error, {timeout: 30_000}).toBe('failed');
+        await expect.poll(async () => (await storedState(page))?.error, {timeout: 30_000}).toBe('failed');
 
         // assert
         const record = JSON.parse(await storedBody(page, SPACE_RECORD));
@@ -1168,7 +1240,7 @@ test.describe('offline access', () => {
 
         // act
         await page.reload();
-        await expect.poll(async () => (await storedState(page)).error, {timeout: 30_000}).toBe('failed');
+        await expect.poll(async () => (await storedState(page))?.error, {timeout: 30_000}).toBe('failed');
 
         // assert
         expect(await storedBody(page, `/s/notes/api/page/${NOTE}`)).toBe(before);
@@ -1185,7 +1257,7 @@ test.describe('offline access', () => {
 
             // act
             await page.reload();
-            await expect.poll(async () => (await storedState(page)).error, {timeout: 30_000}).toBe('failed');
+            await expect.poll(async () => (await storedState(page))?.error, {timeout: 30_000}).toBe('failed');
 
             // assert
             expect(await storedBody(page, `/s/notes/api/page/${NOTE}`)).toBe(before);
@@ -1406,7 +1478,7 @@ test.describe('offline access', () => {
         await expect(page.getByTestId('doc')).toBeVisible();
 
         // assert
-        await stays(async () => (await storedState(page)).owner, user, 1500);
+        await stays(async () => (await storedState(page))?.owner, user, 1500);
         expect(await storedUrls(page)).toContain(`/s/notes/api/page/${NOTE}`);
         expect(await page.evaluate(() => document.cookie.includes('scrawl_signin'))).toBe(true);
     });
@@ -1446,7 +1518,7 @@ test.describe('offline access', () => {
         await page.evaluate(() => new BroadcastChannel('scrawl-offline').postMessage({type: 'choice'}));
 
         // assert
-        await expect.poll(async () => (await storedState(page)).owner, {timeout: 30_000}).toBe(otherUser);
+        await expect.poll(async () => (await storedState(page))?.owner, {timeout: 30_000}).toBe(otherUser);
     });
 
     test('two tabs make one round, and the second shows the first one\'s progress', async ({page, context}) => {

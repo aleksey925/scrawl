@@ -327,7 +327,7 @@ export function EditorScreen(props: EditorScreenProps): JSX.Element {
     }
   }, [formatOnSave]);
 
-  const { previewRef, rememberReadingPosition, chooseMode } = useEditorPosition({
+  const { previewRef, rememberReadingPosition, chooseMode, keepSourcePlace } = useEditorPosition({
     path,
     drafting,
     view,
@@ -499,13 +499,17 @@ export function EditorScreen(props: EditorScreenProps): JSX.Element {
       mark: dirty ? <span data-testid="editor-changes-mark" className={classes.changesMark} aria-hidden /> : undefined,
     },
   ];
+  const toggleWrap = useCallback((): void => {
+    keepSourcePlace();
+    lineWrap.toggle();
+  }, [keepSourcePlace, lineWrap.toggle]);
   const wrapButton = useCallback(
     (size: number): JSX.Element => (
-      <ToolButton testId="editor-wrap" label="Wrap long lines" aria-pressed={lineWrap.wrap} onClick={lineWrap.toggle}>
+      <ToolButton testId="editor-wrap" label="Wrap long lines" aria-pressed={lineWrap.wrap} onClick={toggleWrap}>
         {lineWrap.wrap ? <IconTextWrap size={size} /> : <IconTextWrapDisabled size={size} />}
       </ToolButton>
     ),
-    [lineWrap.wrap, lineWrap.toggle],
+    [lineWrap.wrap, toggleWrap],
   );
   const toolbarEnd = useMemo(() => (phoneModes ? wrapButton(layout.iconSizeLarge) : undefined), [phoneModes, wrapButton]);
   const toolbar = !readOnly && kind === 'markdown' && (

@@ -4,6 +4,7 @@ import { Link, useLocation, useParams } from 'react-router';
 
 import { api, installUnauthorizedHandler } from '../api/client';
 import { Hint } from '../components/Hint';
+import { useOffScreen } from '../components/screenMotion';
 import controls from '../controls.module.css';
 import { enterMessage } from '../htmlapp/protocol';
 import { IconChevronLeft, IconOpenOutside } from '../icons';
@@ -60,6 +61,7 @@ export function Component(): JSX.Element {
 function RunScreen({ path, back }: { path: string; back: string }): JSX.Element {
   useEffect(() => installUnauthorizedHandler('shell', goToLogin), []);
   useMe();
+  useOffScreen();
   const connection = useConnection();
   const [state, setState] = useState<RunState>({ kind: 'waiting' });
   const [enteredKept, setEnteredKept] = useState(false);

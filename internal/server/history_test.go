@@ -3,12 +3,15 @@ package server
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -22,6 +25,12 @@ import (
 
 func oid(pair string) string { return strings.Repeat(pair, 20) }
 
+func gitBlobID(data []byte, idLen int) string {
+	h := blobHash(int64(len(data)), idLen)
+	h.Write(data)
+	return hex.EncodeToString(h.Sum(nil))
+}
+
 type undoCall struct {
 	rev     string
 	path    string
@@ -33,8 +42,10 @@ type fakeHistory struct {
 	failWith error
 	entries  []history.Entry
 	blobs    map[string][]byte
+	sizes    map[string]int64
 	before   map[string]history.Change
 	diff     string
+	diffErr  error
 	readErr  error
 	undone   []byte
 	undoErr  error
@@ -146,7 +157,18 @@ func (f *fakeHistory) Show(_ context.Context, blob string) ([]byte, error) {
 	return data, nil
 }
 
+func (f *fakeHistory) Size(ctx context.Context, blob string) (int64, error) {
+	if size, ok := f.sizes[blob]; ok {
+		return size, nil
+	}
+	data, err := f.Show(ctx, blob)
+	return int64(len(data)), err
+}
+
 func (f *fakeHistory) Diff(context.Context, string, string) (string, error) {
+	if f.diffErr != nil {
+		return "", f.diffErr
+	}
 	return f.diff, f.readErr
 }
 
@@ -182,6 +204,8 @@ func TestAPIHistoryList(t *testing.T) {
 		Kind: history.KindModified, At: time.Date(2024, time.March, 1, 10, 30, 0, 0, time.UTC),
 	}
 	ts := newTestServer(t, testOpts{history: &fakeHistory{degraded: true, entries: []history.Entry{entry}}})
+	onDisk, err := os.ReadFile(filepath.Join(ts.root, "index.md"))
+	require.NoError(t, err)
 
 	// act
 	resp, body := ts.json(t, request{path: "/api/history/index.md"})
@@ -190,6 +214,8 @@ func TestAPIHistoryList(t *testing.T) {
 	assert.Equal(t, http.StatusOK, resp.status)
 	assert.Equal(t, map[string]any{
 		"path":     "index.md",
+		"rev":      store.Rev(onDisk),
+		"text":     true,
 		"degraded": true,
 		"entries": []any{map[string]any{
 			"rev":        entry.Rev,
@@ -217,14 +243,14 @@ func TestAPIHistoryRestorable(t *testing.T) {
 		{name: "a deletion holds nothing to write back",
 			entry: history.Entry{Rev: oid("a1"), Path: "note.md", Kind: history.KindDeleted}, write: now},
 		{name: "the version the file is now changes nothing",
-			entry: history.Entry{Rev: oid("a1"), Blob: blobID(now, 40), Path: "note.md", Kind: history.KindModified}, write: now},
+			entry: history.Entry{Rev: oid("a1"), Blob: gitBlobID(now, 40), Path: "note.md", Kind: history.KindModified}, write: now},
 		{name: "a sha-256 repository is compared in its own hash",
-			entry: history.Entry{Rev: oid("a1"), Blob: blobID(now, 64), Path: "note.md", Kind: history.KindModified}, write: now},
+			entry: history.Entry{Rev: oid("a1"), Blob: gitBlobID(now, 64), Path: "note.md", Kind: history.KindModified}, write: now},
 		{name: "an older version with other content",
 			entry: history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: "note.md", Kind: history.KindModified},
 			write: now, want: true},
 		{name: "the last commit, after an edit on disk not committed yet",
-			entry: history.Entry{Rev: oid("a1"), Blob: blobID(now, 40), Path: "note.md", Kind: history.KindModified},
+			entry: history.Entry{Rev: oid("a1"), Blob: gitBlobID(now, 40), Path: "note.md", Kind: history.KindModified},
 			write: []byte("# Now\n\nedited since\n"), want: true},
 		{name: "any version with content of a file no longer on disk",
 			entry: history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: "note.md", Kind: history.KindModified}, want: true},
@@ -270,8 +296,11 @@ func TestAPIHistoryUndoable(t *testing.T) {
 			entry: history.Entry{Rev: oid("a1"), Before: oid("b2"), Blob: oid("b2"), Path: "note.md", Kind: history.KindRenamed}},
 		{name: "an edited rename from a hidden file shows no text before it",
 			entry: history.Entry{Rev: oid("a1"), Before: oid("b1"), Blob: oid("b2"), From: ".hidden.md", Path: "note.md", Kind: history.KindRenamed}},
-		{name: "an edited rename from a file that is no note shows no text before it",
-			entry: history.Entry{Rev: oid("a1"), Before: oid("b1"), Blob: oid("b2"), From: "note.txt", Path: "note.md", Kind: history.KindRenamed}},
+		{name: "an edited rename from a text file",
+			entry: history.Entry{Rev: oid("a1"), Before: oid("b1"), Blob: oid("b2"), From: "note.txt", Path: "note.md", Kind: history.KindRenamed},
+			want:  true},
+		{name: "an edited rename from a picture has no text to merge",
+			entry: history.Entry{Rev: oid("a1"), Before: oid("b1"), Blob: oid("b2"), From: "note.png", Path: "note.md", Kind: history.KindRenamed}},
 		{name: "an edited rename from another note",
 			entry: history.Entry{Rev: oid("a1"), Before: oid("b1"), Blob: oid("b2"), From: "old.md", Path: "note.md", Kind: history.KindRenamed},
 			want:  true},
@@ -298,10 +327,20 @@ func TestAPIHistoryUndoable(t *testing.T) {
 	}
 }
 
-func TestBlobIDIsGits(t *testing.T) {
-	// act & assert
-	assert.Equal(t, "ce013625030ba8dba906f756967f9e9ca394464a", blobID([]byte("hello\n"), 40))
-	assert.Equal(t, "2cf8d83d9ee29543b34a87727421fdecb7e3f3a183d337639025de576db9ebb4", blobID([]byte("hello\n"), 64))
+func TestBlobHashIsGits(t *testing.T) {
+	// arrange
+	data := []byte("hello\n")
+	sha1Hash, sha256Hash := blobHash(int64(len(data)), 40), blobHash(int64(len(data)), 64)
+
+	// act
+	sha1Hash.Write(data)
+	sha256Hash.Write(data)
+
+	// assert
+	assert.Equal(t, []string{
+		"ce013625030ba8dba906f756967f9e9ca394464a",
+		"2cf8d83d9ee29543b34a87727421fdecb7e3f3a183d337639025de576db9ebb4",
+	}, []string{hex.EncodeToString(sha1Hash.Sum(nil)), hex.EncodeToString(sha256Hash.Sum(nil))})
 }
 
 func TestAPIHistoryVersion(t *testing.T) {
@@ -327,6 +366,7 @@ func TestAPIHistoryVersion(t *testing.T) {
 		assert.Equal(t, map[string]any{
 			"path":    version.Path,
 			"rev":     version.Rev,
+			"type":    "markdown",
 			"content": string(saved),
 			"diff":    fake.diff,
 			"changes": []any{map[string]any{
@@ -379,6 +419,7 @@ func TestAPIHistoryVersion(t *testing.T) {
 
 		// assert
 		assert.Equal(t, http.StatusOK, resp.status)
+		assert.NotContains(t, body, "before_size")
 		assert.Equal(t, []any{map[string]any{
 			"kind": "added",
 			"new":  map[string]any{"html": "<h1>the old one</h1>", "start": float64(1), "end": float64(1)},
@@ -623,7 +664,11 @@ func TestAPIHistoryUndo(t *testing.T) {
 	undone := []byte("# the text without the change\n")
 	version := history.Entry{Rev: oid("a1"), Before: oid("b1"), Blob: oid("b2"), Path: "index.md", Kind: history.KindModified}
 	newFake := func() *fakeHistory {
-		return &fakeHistory{entries: []history.Entry{version}, undone: undone}
+		return &fakeHistory{
+			entries: []history.Entry{version},
+			undone:  undone,
+			blobs:   map[string][]byte{version.Blob: []byte("# the text with the change\n")},
+		}
 	}
 	undo := func(t *testing.T, ts *testServer, req versionWriteRequest) (response, map[string]any) {
 		t.Helper()
@@ -855,7 +900,7 @@ func TestAPIHistoryUndo(t *testing.T) {
 	})
 }
 
-func TestHistoryAnswersOnlyForDocumentsTheStoreShows(t *testing.T) {
+func TestHistoryAnswersOnlyForFilesTheStoreShows(t *testing.T) {
 	// arrange
 	leaked := []byte("TOKEN=abc123\n")
 	secret := history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: ".env", Kind: history.KindModified}
@@ -884,9 +929,8 @@ func TestHistoryAnswersOnlyForDocumentsTheStoreShows(t *testing.T) {
 		{name: "a restore out of a hidden file", req: write("restore", "index.md")},
 		{name: "an undo onto a hidden file", req: write("undo", ".env")},
 		{name: "an undo out of a hidden file", req: write("undo", "index.md")},
-		{name: "the versions of an attachment", req: request{path: "/api/history/images/logo.png"}},
-		{name: "the versions of a .markdown file, an attachment like any other",
-			req: request{path: "/api/history/long.markdown"}},
+		{name: "the file of a version of a hidden file", req: request{path: "/api/history/.env?raw=after&rev=" + secret.Rev}},
+		{name: "the versions of a folder", req: request{path: "/api/history/images"}},
 	}
 
 	for _, tc := range tests {
@@ -1072,20 +1116,25 @@ func TestEveryMutationIsRecorded(t *testing.T) {
 
 func gitTracked(t *testing.T, dir string) []string {
 	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "git", "-c", "safe.directory="+dir, "ls-files")
+	return strings.Fields(gitRun(t, dir, "ls-files"))
+}
+
+func gitRun(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	base := []string{"-c", "safe.directory=" + dir, "-c", "user.name=test", "-c", "user.email=test@example.com"}
+	cmd := exec.CommandContext(t.Context(), "git", append(base, args...)...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null", "LC_ALL=C")
 	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, "git ls-files: %s", out)
-	return strings.Fields(string(out))
+	require.NoError(t, err, "git %v: %s", args, out)
+	return string(out)
 }
 
-func TestADeleteAndItsUndoAreTwoCommitsAndTheTrashIsNeverTracked(t *testing.T) {
-	// arrange
+func withHistory(t *testing.T, ts *testServer) *history.Service {
+	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
 	}
-	ts := newTestServer(t, testOpts{})
 	notes := ts.Spaces[0].Store
 	hist, err := history.New(history.Config{
 		Name: testSpace, Root: notes.Dir(), Visible: notes.Visible,
@@ -1102,6 +1151,13 @@ func TestADeleteAndItsUndoAreTwoCommitsAndTheTrashIsNeverTracked(t *testing.T) {
 	t.Cleanup(func() { assert.NoError(t, hist.Close()) })
 	require.NoError(t, hist.Reconcile(t.Context(), "startup"))
 	ts.Spaces[0].History = hist
+	return hist
+}
+
+func TestADeleteAndItsUndoAreTwoCommitsAndTheTrashIsNeverTracked(t *testing.T) {
+	// arrange
+	ts := newTestServer(t, testOpts{})
+	hist := withHistory(t, ts)
 
 	// act
 	deleted, deletedBody := ts.json(t, request{method: http.MethodDelete, path: "/api/file/guide.md"})
@@ -1141,7 +1197,7 @@ func TestMoveRecordsTheDocumentsUnderADirectory(t *testing.T) {
 	// assert
 	require.Equal(t, http.StatusOK, resp.status, body)
 	assert.Equal(t, [][]string{{"docs", "manuals"}}, fake.given(),
-		"a directory carries no extension worth versioning, so naming it records nothing")
+		"a folder is not a file, so naming it records nothing")
 	assert.Equal(t, [][]string{{
 		"docs/README.md", "manuals/README.md",
 		"docs/page.md", "manuals/page.md",
@@ -1412,4 +1468,610 @@ func TestAPIMeSaysAPushIsRunning(t *testing.T) {
 	space, ok := body["space"].(map[string]any)
 	require.True(t, ok, body)
 	assert.Equal(t, true, space["pushing"])
+}
+
+func TestAPIHistoryVersionOfAFileThatIsNoNote(t *testing.T) {
+	older, newer := []byte("print('older')\n"), []byte("print('newer')\n")
+	picture := tinyPNG(t)
+	tests := []struct {
+		name    string
+		path    string
+		before  []byte
+		after   []byte
+		diffErr error
+		want    map[string]any
+	}{
+		{name: "a text file carries its patch and its text, and no rendered blocks", path: "snippet.py", before: older, after: newer,
+			want: map[string]any{"type": "text", "diff": "patch\n", "content": string(newer)}},
+		{name: "a picture carries the sizes alone", path: "images/logo.png", before: older, after: picture,
+			want: map[string]any{"type": "image", "before_size": float64(len(older)), "after_size": float64(len(picture)), "max_size": float64(history.MaxBlobBytes)}},
+		{name: "a file with a name of no text carries the sizes alone", path: "data.bin", before: older, after: []byte{0, 1, 2},
+			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(3), "max_size": float64(history.MaxBlobBytes)}},
+		{name: "bytes that are no text under a text name are another file", path: "data.txt", before: older, after: []byte{0, 1, 2},
+			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(3), "max_size": float64(history.MaxBlobBytes)}},
+		{name: "a text that was bytes of no text before is another file", path: "data.txt", before: []byte{0, 1, 2}, after: newer,
+			want: map[string]any{"type": "other", "before_size": float64(3), "after_size": float64(len(newer)), "max_size": float64(history.MaxBlobBytes)}},
+		{name: "a text file whose patch is over the cap carries the sizes alone", path: "data.csv", before: older, after: newer, diffErr: fmt.Errorf("history: diff: %w", history.ErrOutputCap),
+			want: map[string]any{"type": "other", "before_size": float64(len(older)), "after_size": float64(len(newer)), "max_size": float64(history.MaxBlobBytes)}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// arrange
+			version := history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: tc.path, Kind: history.KindModified}
+			ts := newTestServer(t, testOpts{history: &fakeHistory{
+				entries: []history.Entry{version},
+				blobs:   map[string][]byte{version.Blob: tc.after, oid("b1"): tc.before},
+				before:  map[string]history.Change{version.Rev: {Before: oid("b1"), From: tc.path}},
+				diff:    "patch\n",
+				diffErr: tc.diffErr,
+			}})
+
+			// act
+			resp, body := ts.json(t, request{path: "/api/history/" + tc.path + "?rev=" + version.Rev})
+
+			// assert
+			require.Equal(t, http.StatusOK, resp.status, body)
+			want := map[string]any{"path": tc.path, "rev": version.Rev}
+			maps.Copy(want, tc.want)
+			assert.Equal(t, want, body)
+		})
+	}
+}
+
+func TestAPIHistoryOfAFileLargerThanABlobIsRead(t *testing.T) {
+	huge := history.Entry{Rev: oid("a1"), Before: oid("b1"), Blob: oid("b2"), Path: "images/logo.png", Kind: history.KindModified}
+	newServer := func(t *testing.T, maxUpload int64) *testServer {
+		t.Helper()
+		ts := newTestServer(t, testOpts{history: &fakeHistory{
+			entries: []history.Entry{huge},
+			before:  map[string]history.Change{huge.Rev: {Before: huge.Before, From: huge.Path}},
+			sizes:   map[string]int64{huge.Before: 10, huge.Blob: history.MaxBlobBytes + 1},
+		}})
+		ts.MaxUpload = maxUpload
+		return ts
+	}
+
+	t.Run("reports the sizes without reading the files", func(t *testing.T) {
+		// arrange
+		ts := newServer(t, 0)
+
+		// act
+		resp, body := ts.json(t, request{path: "/api/history/images/logo.png?rev=" + huge.Rev})
+
+		// assert
+		require.Equal(t, http.StatusOK, resp.status, body)
+		assert.Equal(t, map[string]any{
+			"path": huge.Path, "rev": huge.Rev, "type": "image",
+			"before_size": float64(10), "after_size": float64(history.MaxBlobBytes + 1), "max_size": float64(history.MaxBlobBytes),
+		}, body)
+	})
+
+	t.Run("refuses to read a text file of that size", func(t *testing.T) {
+		// arrange
+		text := history.Entry{Rev: oid("c3"), Before: oid("d1"), Blob: oid("d2"), Path: "notes.txt", Kind: history.KindModified}
+		ts := newTestServer(t, testOpts{history: &fakeHistory{
+			entries: []history.Entry{text},
+			blobs:   map[string][]byte{text.Before: []byte("short\n")},
+			before:  map[string]history.Change{text.Rev: {Before: text.Before, From: text.Path}},
+			sizes:   map[string]int64{text.Blob: history.MaxBlobBytes + 1},
+		}})
+
+		// act
+		resp, body := ts.json(t, request{path: "/api/history/" + text.Path + "?rev=" + text.Rev})
+
+		// assert
+		assert.Equal(t, http.StatusRequestEntityTooLarge, resp.status)
+		assert.Equal(t, "file is too large", body["error"])
+	})
+
+	t.Run("refuses to serve the file", func(t *testing.T) {
+		// arrange
+		ts := newServer(t, 0)
+
+		// act
+		resp, body := ts.json(t, request{path: "/api/history/images/logo.png?rev=" + huge.Rev + "&raw=after"})
+
+		// assert
+		assert.Equal(t, http.StatusRequestEntityTooLarge, resp.status)
+		assert.Equal(t, "file is too large", body["error"])
+	})
+
+	for _, maxUpload := range []int64{0, history.MaxBlobBytes + 2} {
+		t.Run(fmt.Sprintf("refuses to restore it with an upload cap of %d", maxUpload), func(t *testing.T) {
+			// arrange
+			ts := newServer(t, maxUpload)
+			before, err := os.ReadFile(filepath.Join(ts.root, "images", "logo.png"))
+			require.NoError(t, err)
+
+			// act
+			resp, body := ts.json(t, request{
+				method: http.MethodPost,
+				path:   "/api/history/restore/images/logo.png",
+				body:   jsonBody(t, versionWriteRequest{Rev: store.Rev(before), Version: huge.Rev, From: huge.Path}),
+			})
+
+			// assert
+			assert.Equal(t, http.StatusRequestEntityTooLarge, resp.status)
+			assert.Equal(t, "file is too large", body["error"])
+			onDisk, err := os.ReadFile(filepath.Join(ts.root, "images", "logo.png"))
+			require.NoError(t, err)
+			assert.Equal(t, before, onDisk)
+		})
+	}
+}
+
+func TestAPIHistoryListOfAFile(t *testing.T) {
+	picture := tinyPNG(t)
+	tests := []struct {
+		name     string
+		path     string
+		onDisk   []byte
+		text     bool
+		blob     string
+		wantRev  bool
+		wantBack bool
+	}{
+		{name: "a picture is no text and carries the revision of its bytes", path: "images/logo.png", onDisk: picture,
+			blob: oid("b2"), wantRev: true, wantBack: true},
+		{name: "a picture as it is now cannot be restored onto itself", path: "images/logo.png", onDisk: picture,
+			blob: gitBlobID(picture, 40), wantRev: true},
+		{name: "an empty file carries the revision of no bytes", path: "empty.txt", onDisk: []byte{}, text: true,
+			blob: gitBlobID([]byte{}, 40), wantRev: true},
+		{name: "a deleted file carries no revision", path: "gone.png", blob: oid("b2"), wantBack: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// arrange
+			entry := history.Entry{Rev: oid("a1"), Before: oid("b1"), Blob: tc.blob, From: tc.path, Path: tc.path, Kind: history.KindModified}
+			ts := newTestServer(t, testOpts{history: &fakeHistory{entries: []history.Entry{entry}}})
+			if tc.onDisk != nil {
+				require.NoError(t, os.WriteFile(filepath.Join(ts.root, filepath.FromSlash(tc.path)), tc.onDisk, 0o600))
+			}
+			rev := ""
+			if tc.wantRev {
+				rev = store.Rev(tc.onDisk)
+			}
+
+			// act
+			resp, body := ts.json(t, request{path: "/api/history/" + tc.path})
+
+			// assert
+			require.Equal(t, http.StatusOK, resp.status, body)
+			assert.Equal(t, map[string]any{
+				"path":     tc.path,
+				"rev":      rev,
+				"text":     tc.text,
+				"degraded": false,
+				"entries": []any{map[string]any{
+					"rev":        entry.Rev,
+					"short":      entry.Short,
+					"blob":       entry.Blob,
+					"actor":      entry.Actor,
+					"message":    entry.Message,
+					"path":       entry.Path,
+					"kind":       string(entry.Kind),
+					"at":         entry.At.Format(time.RFC3339),
+					"restorable": tc.wantBack,
+					"undoable":   tc.text,
+				}},
+			}, body)
+		})
+	}
+}
+
+func TestAPIHistoryListOfAFileWithNoVersions(t *testing.T) {
+	// arrange
+	ts := newTestServer(t, testOpts{history: &fakeHistory{}})
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, "ignored.bin"), []byte{0, 1, 2}, 0o600))
+
+	// act
+	resp, body := ts.json(t, request{path: "/api/history/ignored.bin"})
+
+	// assert
+	require.Equal(t, http.StatusOK, resp.status, body)
+	assert.Equal(t, map[string]any{
+		"path":     "ignored.bin",
+		"rev":      "",
+		"text":     false,
+		"degraded": false,
+		"entries":  []any{},
+	}, body)
+}
+
+func TestAPIHistoryListOfAFileRenamedOutOfAHiddenOne(t *testing.T) {
+	// arrange
+	ts := newTestServer(t, testOpts{})
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, ".draft.txt"), []byte("plan\n"), 0o600))
+	gitRun(t, ts.root, "init", "--quiet", ".")
+	gitRun(t, ts.root, "add", "-A")
+	gitRun(t, ts.root, "commit", "--quiet", "-m", "secret draft")
+	gitRun(t, ts.root, "mv", ".draft.txt", "plan.txt")
+	gitRun(t, ts.root, "commit", "--quiet", "-m", "publish the plan")
+	moved := strings.TrimSpace(gitRun(t, ts.root, "rev-parse", "HEAD"))
+	withHistory(t, ts)
+
+	// act
+	resp, body := ts.json(t, request{path: "/api/history/plan.txt"})
+
+	// assert
+	require.Equal(t, http.StatusOK, resp.status, body)
+	listed, ok := body["entries"].([]any)
+	require.True(t, ok)
+	rows := make([]map[string]any, 0, len(listed))
+	for _, raw := range listed {
+		row, isMap := raw.(map[string]any)
+		require.True(t, isMap)
+		rows = append(rows, map[string]any{"rev": row["rev"], "path": row["path"], "message": row["message"]})
+	}
+	assert.Equal(t, []map[string]any{{"rev": moved, "path": "plan.txt", "message": "publish the plan"}}, rows)
+}
+
+func TestAPIHistoryRaw(t *testing.T) {
+	picture, older := tinyPNG(t), []byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>")
+	moved := history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: "images/logo.png", Kind: history.KindRenamed}
+	first := history.Entry{Rev: oid("c3"), Blob: oid("b2"), Path: "images/logo.png", Kind: history.KindAdded}
+	unhidden := history.Entry{Rev: oid("d4"), Blob: oid("b2"), Path: "images/logo.png", Kind: history.KindRenamed}
+	deletion := history.Entry{Rev: oid("e5"), Path: "images/logo.png", Kind: history.KindDeleted}
+	ts := newTestServer(t, testOpts{history: &fakeHistory{
+		entries: []history.Entry{moved, first, unhidden, deletion},
+		blobs:   map[string][]byte{moved.Blob: picture, oid("b1"): older, oid("f6"): []byte("TOKEN=abc123\n")},
+		before: map[string]history.Change{
+			moved.Rev:    {Before: oid("b1"), From: "images/old.svg"},
+			unhidden.Rev: {Before: oid("f6"), From: "images/.secret.png"},
+			deletion.Rev: {Before: moved.Blob, From: moved.Path},
+		},
+	}})
+	raw := func(rev, side string) request {
+		return request{path: "/api/history/images/logo.png?rev=" + rev + "&raw=" + side}
+	}
+
+	t.Run("serves the file of the version with its type and the policy of raw", func(t *testing.T) {
+		// act
+		resp, body := ts.do(t, raw(moved.Rev, "after"))
+
+		// assert
+		require.Equal(t, http.StatusOK, resp.status)
+		assert.Equal(t, string(picture), body)
+		assert.Equal(t, "image/png", resp.header.Get("Content-Type"))
+		assert.Equal(t, rawContentSecurityPolicy, resp.header.Get("Content-Security-Policy"))
+		assert.Equal(t, "private, max-age="+strconv.Itoa(int(rawCacheTTL.Seconds())), resp.header.Get("Cache-Control"))
+		assert.Empty(t, resp.header.Get("Content-Disposition"))
+	})
+
+	t.Run("serves the file before the change under the name it had then", func(t *testing.T) {
+		// act
+		resp, body := ts.do(t, raw(moved.Rev, "before"))
+
+		// assert
+		require.Equal(t, http.StatusOK, resp.status)
+		assert.Equal(t, string(older), body)
+		assert.Equal(t, "image/svg+xml", resp.header.Get("Content-Type"))
+		assert.Equal(t, `attachment; filename=old.svg`, resp.header.Get("Content-Disposition"))
+	})
+
+	tests := []struct {
+		name string
+		req  request
+	}{
+		{name: "finds nothing before the first version", req: raw(first.Rev, "before")},
+		{name: "finds nothing before a version moved out of a hidden file", req: raw(unhidden.Rev, "before")},
+		{name: "finds nothing after a deletion", req: raw(deletion.Rev, "after")},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// act
+			resp, body := ts.do(t, tc.req)
+
+			// assert
+			assert.Equal(t, http.StatusNotFound, resp.status)
+			assert.NotContains(t, body, "abc123")
+		})
+	}
+
+	t.Run("refuses a side that is neither before nor after", func(t *testing.T) {
+		// act
+		resp, _ := ts.do(t, raw(moved.Rev, "middle"))
+
+		// assert
+		assert.Equal(t, http.StatusBadRequest, resp.status)
+	})
+}
+
+func TestAPIHistoryRestoreOfAPicture(t *testing.T) {
+	const uploadCap = 2 * maxEditableFile
+	fits := bytes.Repeat([]byte{0xff}, maxEditableFile+1)
+	tests := []struct {
+		name      string
+		version   []byte
+		maxUpload int64
+		status    int
+		written   bool
+	}{
+		{name: "writes the bytes of the version back, over the size of a text",
+			version: fits, maxUpload: uploadCap, status: http.StatusOK, written: true},
+		{name: "refuses a version over the upload cap",
+			version: bytes.Repeat([]byte{0xfe}, uploadCap+1), maxUpload: uploadCap, status: http.StatusRequestEntityTooLarge},
+		{name: "writes the version back with no upload cap",
+			version: fits, status: http.StatusOK, written: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// arrange
+			version := history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: "images/logo.png", Kind: history.KindModified}
+			ts := newTestServer(t, testOpts{history: &fakeHistory{
+				entries: []history.Entry{version},
+				blobs:   map[string][]byte{version.Blob: tc.version},
+			}})
+			ts.MaxUpload = tc.maxUpload
+			before, err := os.ReadFile(filepath.Join(ts.root, "images", "logo.png"))
+			require.NoError(t, err)
+			want := before
+			if tc.written {
+				want = tc.version
+			}
+			_, listed := ts.json(t, request{path: "/api/history/images/logo.png"})
+
+			// act
+			resp, body := ts.json(t, request{
+				method: http.MethodPost,
+				path:   "/api/history/restore/images/logo.png",
+				body:   jsonBody(t, versionWriteRequest{Rev: listed["rev"].(string), Version: version.Rev, From: version.Path}),
+			})
+
+			// assert
+			require.Equal(t, tc.status, resp.status, body)
+			onDisk, err := os.ReadFile(filepath.Join(ts.root, "images", "logo.png"))
+			require.NoError(t, err)
+			assert.Equal(t, want, onDisk)
+		})
+	}
+}
+
+func TestAPIHistoryRestoreOfAPictureChangedSince(t *testing.T) {
+	// arrange
+	version := history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: "images/logo.png", Kind: history.KindModified}
+	ts := newTestServer(t, testOpts{history: &fakeHistory{
+		entries: []history.Entry{version},
+		blobs:   map[string][]byte{version.Blob: {0xff}},
+	}})
+	onDisk, err := os.ReadFile(filepath.Join(ts.root, "images", "logo.png"))
+	require.NoError(t, err)
+
+	// act
+	resp, body := ts.json(t, request{
+		method: http.MethodPost,
+		path:   "/api/history/restore/images/logo.png",
+		body:   jsonBody(t, versionWriteRequest{Rev: "written-by-somebody-else", Version: version.Rev, From: version.Path}),
+	})
+
+	// assert
+	assert.Equal(t, http.StatusPreconditionFailed, resp.status)
+	assert.Equal(t, map[string]any{"error": "conflict", "current_rev": store.Rev(onDisk), "current_content": ""}, body)
+}
+
+func TestAPIHistoryRestoreOfBytesThatAreNoTextUnderATextName(t *testing.T) {
+	tests := []struct {
+		name    string
+		path    string
+		version []byte
+	}{
+		{name: "takes the upload cap over the size of a text", path: "data.txt",
+			version: append(bytes.Repeat([]byte{0xff}, maxEditableFile), 0)},
+		{name: "writes the bytes as they are, not formatted", path: "index.md",
+			version: []byte("* one\n\xff\x00* two\n")},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// arrange
+			version := history.Entry{Rev: oid("a1"), Blob: oid("b2"), Path: tc.path, Kind: history.KindModified}
+			ts := newTestServer(t, testOpts{formatOnSave: true, history: &fakeHistory{
+				entries: []history.Entry{version},
+				blobs:   map[string][]byte{version.Blob: tc.version},
+			}})
+			ts.MaxUpload = 2 * maxEditableFile
+			require.NoError(t, os.WriteFile(filepath.Join(ts.root, tc.path), []byte("now\n"), 0o600))
+
+			// act
+			resp, body := ts.json(t, request{
+				method: http.MethodPost,
+				path:   "/api/history/restore/" + tc.path,
+				body:   jsonBody(t, versionWriteRequest{Rev: store.Rev([]byte("now\n")), Version: version.Rev, From: version.Path}),
+			})
+
+			// assert
+			require.Equal(t, http.StatusOK, resp.status, body)
+			assert.Equal(t, store.Rev(tc.version), body["rev"])
+			onDisk, err := os.ReadFile(filepath.Join(ts.root, tc.path))
+			require.NoError(t, err)
+			assert.Equal(t, tc.version, onDisk)
+		})
+	}
+}
+
+func TestAPIHistoryOfAFileWhosePathIsAFolderNow(t *testing.T) {
+	ts := newTestServer(t, testOpts{})
+	first := "first\n"
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, "todo.txt"), []byte(first), 0o600))
+	gitRun(t, ts.root, "init", "--quiet", ".")
+	gitRun(t, ts.root, "add", "-A")
+	gitRun(t, ts.root, "commit", "--quiet", "-m", "by hand")
+	added := strings.TrimSpace(gitRun(t, ts.root, "rev-parse", "HEAD"))
+	gitRun(t, ts.root, "mv", "todo.txt", "done.txt")
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, "done.txt"), []byte("second\n"), 0o600))
+	require.NoError(t, os.MkdirAll(filepath.Join(ts.root, "todo.txt"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, "todo.txt", "inner.md"), []byte("# Inner\n"), 0o600))
+	gitRun(t, ts.root, "add", "-A")
+	gitRun(t, ts.root, "commit", "--quiet", "-m", "rename and a folder")
+	withHistory(t, ts)
+
+	t.Run("opens the version from before the rename", func(t *testing.T) {
+		// act
+		resp, body := ts.json(t, request{path: "/api/history/todo.txt?rev=" + added})
+
+		// assert
+		require.Equal(t, http.StatusOK, resp.status, body)
+		assert.Equal(t, first, body["content"])
+	})
+
+	t.Run("serves the file of the version from before the rename", func(t *testing.T) {
+		// act
+		resp, body := ts.do(t, request{path: "/api/history/todo.txt?raw=after&rev=" + added})
+
+		// assert
+		require.Equal(t, http.StatusOK, resp.status, body)
+		assert.Equal(t, first, body)
+	})
+
+	t.Run("lists no version of the folder", func(t *testing.T) {
+		// act
+		resp, _ := ts.do(t, request{path: "/api/history/todo.txt"})
+
+		// assert
+		assert.Equal(t, http.StatusNotFound, resp.status)
+	})
+
+	t.Run("restores the version from before the rename", func(t *testing.T) {
+		// arrange
+		_, current := ts.json(t, request{path: "/api/file/done.txt"})
+
+		// act
+		resp, body := ts.json(t, request{
+			method: http.MethodPost,
+			path:   "/api/history/restore/done.txt",
+			body:   jsonBody(t, versionWriteRequest{Rev: current["rev"].(string), Version: added, From: "todo.txt"}),
+		})
+
+		// assert
+		require.Equal(t, http.StatusOK, resp.status, body)
+		onDisk, err := os.ReadFile(filepath.Join(ts.root, "done.txt"))
+		require.NoError(t, err)
+		assert.Equal(t, first, string(onDisk))
+	})
+}
+
+func TestAPIHistoryUndoOfAFileThatIsNoNote(t *testing.T) {
+	undone := []byte("print('undone')\n")
+	text := []byte("print('text')\n")
+	tests := []struct {
+		name    string
+		path    string
+		onDisk  []byte
+		change  history.Change
+		blob    []byte
+		status  int
+		message string
+	}{
+		{name: "merges the text of a text file", path: "snippet.py", blob: text, status: http.StatusOK},
+		{name: "refuses a picture, which has no text to merge", path: "images/logo.png", blob: text,
+			status: http.StatusConflict, message: "this version changed no text to undo"},
+		{name: "refuses a text file renamed from a picture", path: "snippet.py", blob: text,
+			change: history.Change{Before: oid("b1"), From: "images/logo.png"},
+			status: http.StatusConflict, message: "this version changed no text to undo"},
+		{name: "refuses a text file that holds no text on disk", path: "snippet.py", onDisk: []byte{0, 1, 2}, blob: text,
+			status: http.StatusConflict, message: "this version changed no text to undo"},
+		{name: "refuses a version of a text file that held no text", path: "snippet.py", blob: []byte{0, 1, 2},
+			status: http.StatusConflict, message: "this version changed no text to undo"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// arrange
+			version := history.Entry{Rev: oid("a1"), Before: oid("b1"), Blob: oid("b2"), Path: tc.path, Kind: history.KindModified}
+			fake := &fakeHistory{entries: []history.Entry{version}, undone: undone, blobs: map[string][]byte{version.Blob: tc.blob}}
+			if tc.change.From != "" {
+				fake.before = map[string]history.Change{version.Rev: tc.change}
+			}
+			ts := newTestServer(t, testOpts{history: fake})
+			full := filepath.Join(ts.root, filepath.FromSlash(tc.path))
+			if tc.onDisk != nil {
+				require.NoError(t, os.WriteFile(full, tc.onDisk, 0o600))
+			}
+			before, err := os.ReadFile(full)
+			require.NoError(t, err)
+			want, wantUndos := before, []undoCall(nil)
+			if tc.status == http.StatusOK {
+				want, wantUndos = undone, []undoCall{{rev: version.Rev, path: version.Path, current: before}}
+			}
+
+			// act
+			resp, body := ts.json(t, request{
+				method: http.MethodPost,
+				path:   "/api/history/undo/" + tc.path,
+				body:   jsonBody(t, versionWriteRequest{Rev: store.Rev(before), Version: version.Rev, From: version.Path}),
+			})
+
+			// assert
+			require.Equal(t, tc.status, resp.status, body)
+			if tc.message != "" {
+				assert.Equal(t, tc.message, body["error"])
+			}
+			assert.Equal(t, wantUndos, fake.undos)
+			onDisk, err := os.ReadFile(full)
+			require.NoError(t, err)
+			assert.Equal(t, want, onDisk)
+		})
+	}
+}
+
+func TestAPIHistoryOfADeletedFolderHoldingAHiddenFile(t *testing.T) {
+	// arrange
+	ts := newTestServer(t, testOpts{})
+	secret := []byte("TOKEN=abc123\n")
+	require.NoError(t, os.MkdirAll(filepath.Join(ts.root, "vault"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, "vault", ".env"), secret, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(ts.root, "vault", "plan.md"), []byte("# Plan\n"), 0o600))
+	gitRun(t, ts.root, "init", "--quiet", ".")
+	gitRun(t, ts.root, "add", "-A")
+	gitRun(t, ts.root, "commit", "--quiet", "-m", "by hand")
+	added := strings.TrimSpace(gitRun(t, ts.root, "rev-parse", "HEAD"))
+	gitRun(t, ts.root, "rm", "-r", "--quiet", "vault")
+	gitRun(t, ts.root, "commit", "--quiet", "-m", "remove the vault")
+	removed := strings.TrimSpace(gitRun(t, ts.root, "rev-parse", "HEAD"))
+	withHistory(t, ts)
+	_, current := ts.json(t, request{path: "/api/file/index.md"})
+	restore := func(target, from, rev string) request {
+		return request{
+			method: http.MethodPost,
+			path:   "/api/history/restore/" + target,
+			body:   jsonBody(t, versionWriteRequest{Rev: current["rev"].(string), Version: rev, From: from}),
+		}
+	}
+
+	t.Run("lists no version", func(t *testing.T) {
+		// act
+		resp, body := ts.json(t, request{path: "/api/history/vault"})
+
+		// assert
+		require.Equal(t, http.StatusOK, resp.status, body)
+		assert.Equal(t, []any{}, body["entries"])
+	})
+
+	tests := []struct {
+		name string
+		req  request
+	}{
+		{name: "one version", req: request{path: "/api/history/vault?rev=" + removed}},
+		{name: "the file of a version", req: request{path: "/api/history/vault?raw=after&rev=" + added}},
+		{name: "the file before a version", req: request{path: "/api/history/vault?raw=before&rev=" + removed}},
+		{name: "a restore of the folder", req: restore("vault", "vault", added)},
+		{name: "a restore out of the folder", req: restore("index.md", "vault", added)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// act
+			resp, body := ts.do(t, tc.req)
+
+			// assert
+			assert.Equal(t, http.StatusNotFound, resp.status)
+			assert.NotContains(t, body, "abc123")
+			assert.NoDirExists(t, filepath.Join(ts.root, "vault"))
+			onDisk, err := os.ReadFile(filepath.Join(ts.root, "index.md"))
+			require.NoError(t, err)
+			assert.Equal(t, current["content"], string(onDisk))
+		})
+	}
 }

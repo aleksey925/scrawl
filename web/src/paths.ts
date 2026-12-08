@@ -102,6 +102,10 @@ export function historyUrl(path: string): string {
   return `/history/${encodeContentPath(path)}`;
 }
 
+export function pageUnderHistory(pathname: string): string {
+  return pathname.replace(/^\/history\//, '/doc/');
+}
+
 export function isDirectoryPath(path: string): boolean {
   return path === '' || path.endsWith('/');
 }

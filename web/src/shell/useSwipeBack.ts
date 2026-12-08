@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 
-import { leavingScreen, releaseMotion, screenHidden, sendOff, takeScreen, type Drag } from '../components/screenMotion';
+import {
+  afterPaint, leavingScreen, releaseMotion, screenHidden, sendOff, takeScreen, type Drag,
+} from '../components/screenMotion';
 import { iosHomeScreenApp } from '../homeScreen';
 
 const edgePx = 24;
@@ -60,12 +62,6 @@ function catchUp(track: Track, element: HTMLElement, dx: number): number {
   track.x -= offset;
   track.samples = track.samples.map((point) => ({ dx: point.dx + offset, at: point.at }));
   return dx + offset;
-}
-
-function afterPaint(run: () => void): void {
-  window.requestAnimationFrame(() => {
-    window.setTimeout(run);
-  });
 }
 
 function detached(handler: (event: TouchEvent) => void): (event: Event) => void {

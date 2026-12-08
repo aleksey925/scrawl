@@ -94,19 +94,23 @@ func (m *mount) rawHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 
-	contentType, inline := rawContentType(fi.Name)
 	h := w.Header()
-	h.Set("Content-Type", contentType)
-	if !inline {
-		h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": fi.Name}))
-	}
-	h.Set("Content-Security-Policy", rawContentSecurityPolicy)
-	h.Set("Cache-Control", "private, max-age="+strconv.Itoa(int(rawCacheTTL.Seconds())))
+	setRawHeaders(h, fi.Name)
 	h.Set("ETag", rawETag(fi))
 	http.ServeContent(w, r, fi.Name, fi.ModTime, f)
 }
 
 const rawContentSecurityPolicy = "default-src 'none'; sandbox"
+
+func setRawHeaders(h http.Header, name string) {
+	contentType, inline := rawContentType(name)
+	h.Set("Content-Type", contentType)
+	if !inline {
+		h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
+	}
+	h.Set("Content-Security-Policy", rawContentSecurityPolicy)
+	h.Set("Cache-Control", "private, max-age="+strconv.Itoa(int(rawCacheTTL.Seconds())))
+}
 
 var rawInlineTypes = map[string]string{
 	".png":  "image/png",

@@ -43,6 +43,10 @@ words; the fact itself is written here.
   back (`useSwipeBack` in `web/src/shell/useSwipeBack.ts`), so a long script
   stops its scrolling, while a tab of Safari, with no such listener, keeps
   scrolling and only lags. [Phone](ui/phone.md)
+- When a box above the screen shrank, Safari on an iPhone kept the scroll
+  offset, so the history's picked card went far above the screen. Chromium's
+  scroll anchoring (`overflow-anchor`) held the card in place, so the browser
+  suite turns it off to see the iPhone's case. [Pages](ui/pages.md)
 
 ## WebKit
 
@@ -95,6 +99,10 @@ words; the fact itself is written here.
   [Phone](ui/phone.md)
 - A finger that only starts a scroll sends `pointerdown` too, so only the
   `click` after it tells a tap. [Touch](ui/touch.md)
+- After a tap on a button in a row, Chromium at times keeps the row `:active`
+  without the button while the sheet the button opened comes in, often enough
+  to draw the row's pressed tone. A real iPhone has not been checked here.
+  [Touch](ui/touch.md)
 - A tap on text that takes no focus may leave a field focused, with no blur.
   Chromium blurs the field there; a real iPhone has not been checked here yet.
   [Touch](ui/touch.md)
@@ -206,6 +214,12 @@ words; the fact itself is written here.
 
 ## React, mantine and the editor
 
+- Codemirror keeps a cursor clear of its line numbers by their own width,
+  counted from the edge of its scroller. The left padding of the scroller, left
+  of the numbers, is not counted, so a line scrolled back toward its start
+  stopped a few pixels short and kept its first letters under them. Hidden
+  numbers have a box of zero, and codemirror takes no margin below zero.
+  [Editor](ui/editor.md)
 - React hands a press inside a portal up to the component the portal belongs
   to. [Sidebar](ui/sidebar.md)
 - When a menu item puts a field on the page, mantine's menu gives the focus
@@ -223,8 +237,14 @@ words; the fact itself is written here.
   that is not set. [Look](ui/look.md)
 - Mantine writes a modal's transition inline, which outranks the stylesheet.
   [Pages](ui/pages.md)
+- React writes an inline style again only when its value changes, so mantine
+  sets a drawer's `transition-property` once. A `transition` set on it by hand
+  replaced that for good, and the drawer then left, and came in, in one frame.
+  [Frontend](design/frontend.md)
 - A mantine drawer mounted already open shows at once, with no slide: its
-  transition starts only when `opened` changes. [Frontend](design/frontend.md)
+  transition starts only when `opened` changes. Its portal draws the content
+  only after its own layout effect, so `opened` set in a layout effect of the
+  same render reaches content that mounts open. [Frontend](design/frontend.md)
 - Mantine's `setColorScheme` turns every transition off for a moment with
   `* { transition: none !important }`, so the theme picker's indicator jumped
   while every other choice slid. [Look](ui/look.md)
@@ -369,14 +389,23 @@ words; the fact itself is written here.
 - `git merge-file` reads no attribute and runs no merge driver, even one the
   config names for `*`. It exits with the number of conflicts, capped at 127,
   and above 127 on an error: 128 for a blob it cannot read, 129 for an option
-  it does not know, such as `--object-id` before git 2.43. Checked with git
-  2.47.3. [History](design/history.md)
+  it does not know, such as `--object-id` before git 2.43, 255 for bytes that
+  are no text. Checked with git 2.47.3. [History](design/history.md)
 - A repository's config and its `.gitattributes` each name commands git runs
   during an ordinary commit: hooks, `core.fsmonitor`, filters. A diff driver
   and a textconv filter are commands it names too, run on diff and log.
   [History](design/history.md)
 - Git will not descend into an excluded directory, and a `.gitignore` among the
   notes outranks anything scrawl writes. [History](design/history.md)
+- `git add` given an ignored path exits with 1 and stages the rest. So does a
+  path outside a sparse checkout, without `--sparse`, and a file it cannot read
+  when the repository sets `add.ignoreErrors`. Otherwise every failure exits
+  with 128, a path that matches nothing and a file it cannot read too. A path
+  it already tracks is staged even when an ignore rule names it. Checked with
+  git 2.47.3. [History](design/history.md)
+- `git log --follow` on a directory lists every file under it, with no word
+  that the path is no file. Checked with git 2.47.3.
+  [History](design/history.md)
 - A path stops resolving against an older revision once a rename sits in
   between. [History](design/history.md)
 - A shallow clone breaks the log and the push.
@@ -395,6 +424,11 @@ words; the fact itself is written here.
   hung network the helper sits in its HTTP call. Checked with git 2.47.3: no
   return in 90 seconds without `WaitDelay`, 2 seconds after the cancel with it.
   [Remote sync](design/remote-sync.md#pushing)
+- Git removes its lock files when it gets `SIGTERM`, and `SIGKILL` leaves them.
+  Checked with git 2.47.3: `git add -A` of a 400 MB file takes 7 to 11 seconds;
+  a `SIGTERM` during it left no `.git/index.lock`, a `SIGKILL` left it, and the
+  next `git add` exited with 128, "Unable to create index.lock: File exists".
+  [History](design/history.md#recording)
 - A fetch or a push and a local commit can run at once: they write different
   refs, each behind its own lock file, and git only adds objects. Checked with
   git 2.47.3: 20 commits during a held push and a held fetch, no error, and

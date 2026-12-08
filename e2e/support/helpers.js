@@ -241,6 +241,40 @@ function recordPrompts(page) {
     return prompts;
 }
 
+async function watchStyle(page, selector, property) {
+    await page.evaluate(([sel, prop]) => {
+        window.styled = [];
+        const note = () => {
+            const value = document.querySelector(sel)?.style[prop];
+            const path = location.pathname;
+            if (value && !window.styled.some((seen) => seen.value === value && seen.path === path)) {
+                window.styled.push({path, value});
+            }
+        };
+        note();
+        new MutationObserver(note).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['style']});
+    }, [selector, property]);
+    return () => page.evaluate(() => window.styled);
+}
+
+async function watchTop(page, selector) {
+    await page.evaluate((sel) => {
+        window.tops = [];
+        const tick = () => {
+            const el = document.querySelector(sel);
+            if (el) {
+                window.tops.push(el.getBoundingClientRect().top);
+            }
+            requestAnimationFrame(tick);
+        };
+        tick();
+    }, selector);
+    return () => page.evaluate(() => {
+        const [low, high] = [window.tops[0], window.tops.at(-1)].sort((left, right) => left - right);
+        return window.tops.filter((top) => top > low && top < high).length;
+    });
+}
+
 function okToast(page) {
     return page.locator('[data-testid=toast][data-kind="ok"]');
 }
@@ -320,6 +354,11 @@ async function rightClickPrevented(page, target, options = {}) {
     return page.evaluate(() => window.e2eMenuPrevented);
 }
 
+async function noteDrawn(page) {
+    await expect.poll(() => page.getByTestId('doc').evaluate((doc) => doc
+        .querySelectorAll('.md-diagram:not([data-state="done"]), .math:not(.is-typeset)').length), {timeout: 20_000}).toBe(0);
+}
+
 async function stays(read, expected, ms) {
     const until = Date.now() + ms;
     do {
@@ -327,6 +366,72 @@ async function stays(read, expected, ms) {
         await new Promise((resolve) => setTimeout(resolve, 50));
     } while (Date.now() < until);
     expect(await read()).toEqual(expected);
+}
+
+const NEAR_PX = 6;
+
+async function staysNear(read, expected, ms = 1000) {
+    await expect.poll(read).toBeGreaterThanOrEqual(expected - NEAR_PX);
+    await expect.poll(read).toBeLessThanOrEqual(expected + NEAR_PX);
+    const until = Date.now() + ms;
+    while (Date.now() < until) {
+        const now = await read();
+        expect(now).toBeGreaterThanOrEqual(expected - NEAR_PX);
+        expect(now).toBeLessThanOrEqual(expected + NEAR_PX);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+}
+
+function sourceLineTop(page, text) {
+    return page.evaluate((wanted) => {
+        const pane = document.querySelector('[data-testid=editor-source]');
+        const line = Array.from(pane?.querySelectorAll('.cm-line') ?? []).find((el) => el.textContent === wanted);
+        return line === undefined ? Number.NaN : Math.round(line.getBoundingClientRect().top - pane.getBoundingClientRect().top);
+    }, text);
+}
+
+function caretTop(page) {
+    return page.evaluate(() => {
+        const pane = document.querySelector('[data-testid=editor-source]');
+        const caret = pane?.querySelector('.cm-cursor-primary');
+        return caret == null ? Number.NaN : Math.round(caret.getBoundingClientRect().top - pane.getBoundingClientRect().top);
+    });
+}
+
+function previewHeadingTop(page, text) {
+    return page.getByTestId('editor-preview').locator('h2', {hasText: text}).evaluate((heading) =>
+        Math.round(heading.getBoundingClientRect().top - heading.closest('[data-testid=editor-preview]').getBoundingClientRect().top));
+}
+
+async function scrollSourceTo(page, text) {
+    await page.locator('[data-testid=editor-source] .cm-content').dispatchEvent('wheel', {deltaY: 0});
+    await page.evaluate(() => {
+        const pane = document.querySelector('[data-testid=editor-source]');
+        pane.scrollTop = 0;
+        pane.querySelector('.cm-scroller').scrollTop = 0;
+    });
+    await expect.poll(() => page.evaluate((wanted) => {
+        const pane = document.querySelector('[data-testid=editor-source]');
+        const line = Array.from(pane.querySelectorAll('.cm-line')).find((el) => el.textContent === wanted);
+        if (line !== undefined) {
+            line.scrollIntoView({block: 'start', behavior: 'instant'});
+            return true;
+        }
+        const scroller = pane.scrollHeight > pane.clientHeight ? pane : pane.querySelector('.cm-scroller');
+        scroller.scrollTop += scroller.clientHeight / 2;
+        return false;
+    }, text)).toBe(true);
+    await expect.poll(() => sourceLineTop(page, text)).toBeLessThanOrEqual(2);
+}
+
+async function scrollPreviewTo(page, text, below) {
+    const preview = page.getByTestId('editor-preview');
+    await preview.dispatchEvent('wheel', {deltaY: 0});
+    await preview.locator('h2', {hasText: text}).evaluate((heading, gap) => {
+        const pane = heading.closest('[data-testid=editor-preview]');
+        pane.scrollTop += heading.getBoundingClientRect().top - pane.getBoundingClientRect().top - gap;
+    }, below);
+    return previewHeadingTop(page, text);
 }
 
 async function titleRoom(locator) {
@@ -396,6 +501,7 @@ module.exports = {
     READONLY,
     SHARED,
     atHome,
+    caretTop,
     chooseTheme,
     dialogButtons,
     editorStatus,
@@ -408,9 +514,11 @@ module.exports = {
     mockMe,
     modifier,
     nameOf,
+    noteDrawn,
     okToast,
     openSpaceMenu,
     pressShortcut,
+    previewHeadingTop,
     readFixture,
     recordMoves,
     recordPrompts,
@@ -421,17 +529,23 @@ module.exports = {
     rightClickPrevented,
     routes,
     save,
+    scrollPreviewTo,
+    scrollSourceTo,
     setRefusingDrafts,
     setSource,
     shot,
     showOutline,
     signIn,
+    sourceLineTop,
     sourceText,
     stays,
+    staysNear,
     storedDrafts,
     submitCredentials,
     switchCopy,
     titleRoom,
     user,
+    watchStyle,
+    watchTop,
     writeFixture,
 };

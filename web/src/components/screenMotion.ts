@@ -3,6 +3,7 @@ import { useLocation, useNavigationType } from 'react-router';
 
 import { iosHomeScreenApp } from '../homeScreen';
 import { holdScreen, motionMs, noteEntering } from '../motion';
+import { pageUnderHistory } from '../paths';
 import { scopeDiagramIds } from '../reader/diagramSvg';
 import { findScreenOf } from '../reader/findScreen';
 import { decodeFragment } from '../reader/dom';
@@ -113,6 +114,30 @@ function keepScroll(copy: HTMLElement, parts: Scrolled[]): void {
 }
 
 export function sendOff(element: HTMLElement, from: number, speed: number): void {
+  leave(element, from, (width) => releaseMotion(width - from, speed));
+}
+
+export function leaveBack(): boolean {
+  const element = document.querySelector<HTMLElement>('[data-screen]');
+  const duration = motionMs(enterMs);
+  if (element === null || !moves() || duration === 0 || leaving !== undefined || screenHidden()) {
+    return false;
+  }
+  for (const animation of element.getAnimations()) {
+    animation.cancel();
+  }
+  Object.assign(element.style, { transform: '', opacity: '' });
+  leave(element, 0, () => ({ duration, easing: screenEasing }));
+  return true;
+}
+
+export function afterPaint(run: () => void): void {
+  window.requestAnimationFrame(() => {
+    window.setTimeout(run);
+  });
+}
+
+function leave(element: HTMLElement, from: number, timingOf: (width: number) => Release): void {
   reveal();
   const box = element.getBoundingClientRect();
   const scrolled = scrolledParts(element);
@@ -144,7 +169,7 @@ export function sendOff(element: HTMLElement, from: number, speed: number): void
   keepScroll(copy, scrolled);
   element.style.visibility = 'hidden';
   hidden = { element, timer: window.setTimeout(reveal, hideHoldMs) };
-  const timing = releaseMotion(box.width - from, speed);
+  const timing = timingOf(box.width);
   const animation = sheet.animate([{ transform: `translateX(${from}px)` }, { transform: 'translateX(100%)' }], {
     ...timing,
     fill: 'forwards',
@@ -201,7 +226,7 @@ function handToDrag(taken: Drag, element: HTMLElement): void {
   }
 }
 
-let enteredFor: string | undefined;
+let entered: { key: string; path: string } | undefined;
 let offScreen = false;
 
 export function useOffScreen(): void {
@@ -236,9 +261,16 @@ function alongLeaving(): Enter | undefined {
   };
 }
 
-function motionOf(pathname: string, navigation: string): Motion {
+function pageUnder(pathname: string): string {
+  return decodeFragment(pageUnderHistory(pathname));
+}
+
+function motionOf(before: string | undefined, pathname: string, navigation: string): Motion {
   const asked = planned !== undefined && decodeFragment(planned.pathname) === decodeFragment(pathname) ? planned.motion : undefined;
   planned = undefined;
+  if (before !== undefined && pageUnder(before) === pageUnder(pathname)) {
+    return 'none';
+  }
   if (asked !== undefined) {
     return asked;
   }
@@ -262,15 +294,16 @@ export function useScreenEnter(ref: RefObject<HTMLElement | null>): void {
       return;
     }
     reveal();
-    if (enteredFor === location.key && !offScreen) {
+    if (entered?.key === location.key && !offScreen) {
       return;
     }
-    const first = enteredFor === undefined;
-    enteredFor = location.key;
+    const first = entered === undefined;
+    const before = offScreen ? undefined : entered?.path;
+    entered = { key: location.key, path: location.pathname };
     offScreen = false;
     const afterSwipe = swiped;
     swiped = false;
-    const motion = motionOf(location.pathname, navigation);
+    const motion = motionOf(before, location.pathname, navigation);
     const element = ref.current;
     if (drag !== undefined && element !== null) {
       handToDrag(drag, element);

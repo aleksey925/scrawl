@@ -9,24 +9,31 @@ The editor screen.
   most of a wide screen empty. The source reads as text with its markup set
   back: the words in the text color, a heading and bold by weight, the marks
   around them faint, a link in the accent. Long lines wrap; the wrap button
-  turns that off and keeps the choice. Then a long line scrolls sideways inside
-  the source, across the whole room, and that is accepted: a narrow column only
-  for that case would bring the empty sides back. The line numbers have the
-  page's ground and so does the strip left of them, so a line scrolled sideways
-  slides under them; on a transparent ground the text ran over the numbers. On
-  a touch screen with no Split, the text with wrap off goes up and down in the
-  pane and sideways in the editor inside it, two boxes each scrolled one way:
-  in one box that scrolled both ways a swipe up drifted to the right on iOS,
-  which locks no axis there ([quirks](../quirks.md#ios-and-safari)). The place
-  the editor opens at and the place it gives back to the reader are read from
-  the pane then. On a wide screen the topbar holds the sync control, the state
-  of the save, the layout as Source, Split, Preview or Changes, Cancel and
-  Save. Between a phone and a wide screen it holds the same without the state
-  of the save and without Split, as two panes have no room there. Below the
-  `lg` width the layout shows only its icons, because the four names squeezed
-  the note's name in the topbar to a few letters. Each layout shows its name in
-  a hint on hover at every width, also where the name is on screen. This is
-  `compact` of `Segmented`, and only this switch has it: the other icon
+  turns that off and keeps the choice, and the line with the cursor stays where
+  it is on the screen, or, with the cursor elsewhere, the line at the top
+  ([editor position](../design/editor-position.md)). Then a long line scrolls
+  sideways inside the source, across the whole room, and that is accepted: a
+  narrow column only for that case would bring the empty sides back. The line
+  numbers have the page's ground and so does the strip left of them, so a line
+  scrolled sideways slides under them; on a transparent ground the text ran
+  over the numbers. A cursor sent back to the start of the line, as with
+  `Cmd` + `←`, brings its first letter out from under them in full: the editor
+  tells codemirror how wide the numbers cover the text, measured on screen
+  ([quirks](../quirks.md#react-mantine-and-the-editor)). On a touch screen with
+  no Split, the text with wrap off goes up and down in the pane and sideways in
+  the editor inside it, two boxes each scrolled one way: in one box that
+  scrolled both ways a swipe up drifted to the right on iOS, which locks no
+  axis there ([quirks](../quirks.md#ios-and-safari)). The place the editor
+  opens at and the place it gives back to the reader are read from the pane
+  then. On a wide screen the topbar holds the sync control, the state of the
+  save, the layout as Source, Split, Preview or Changes, Cancel and Save. A
+  switch of the layout keeps the place, so Source opens where Preview was
+  scrolled to. Between a phone and a wide screen it holds the same without the
+  state of the save and without Split, as two panes have no room there. Below
+  the `lg` width the layout shows only its icons, because the four names
+  squeezed the note's name in the topbar to a few letters. Each layout shows
+  its name in a hint on hover at every width, also where the name is on screen.
+  This is `compact` of `Segmented`, and only this switch has it: the other icon
   switches always show their names.
 - On a phone, below the phone width, the bar on top is the way back at the
   left, the file's name in the middle with the state of the save under it, and

@@ -32,8 +32,8 @@ It ships as one static binary or a Docker image.
   notes keep one style and stay easy to read and diff as plain files in git
 - **Diagrams**: Mermaid and PlantUML, drawn in the browser with no Java and no
   PlantUML server
-- **History**: every page keeps its past versions, with a semantic diff between
-  them that ignores reformatting and marks the words that changed
+- **History**: every note and file keeps its past versions. A note's diff
+  ignores reformatting and marks the words that changed
 - **Nothing gets lost**: unsaved text survives a closed tab, a save never
   overwrites someone else's change, and with history on every save is a git
   commit
@@ -138,7 +138,7 @@ This run leaves the folder exactly as it was:
 - `READ_ONLY=true` turns off editing. In normal use a save formats the note
   with prettier, which would rewrap the text of every note you save.
 - `HISTORY=off` keeps scrawl from creating a git repository in the folder. In
-  normal use it keeps one there to record the history of every page.
+  normal use it keeps one there to record the history of every file.
 - `AUTH_DISABLED=true` skips the sign-in page, since this is only a look on
   your own machine.
 - `--rm` removes the container once you stop it.
@@ -167,8 +167,11 @@ sign in as `admin` / `admin`.
 - `--user` runs scrawl as you, so it can write to your folder and the files it
   saves stay yours.
 - If the folder is not a git repository yet, scrawl makes it one and commits
-  every change, which is where page history comes from. `HISTORY=off` turns
-  this off.
+  every change, which is where the history comes from. `HISTORY=off` turns this
+  off. On the first start scrawl commits every file it shows, of any type and
+  size, so a folder of large videos makes the repository as large. A file the
+  folder's `.gitignore` names is left out, so its changes have no history. A
+  file git already tracks stays recorded, even when `.gitignore` names it.
 - A save formats the note with prettier, see [Formatting](#formatting).
   `SPACE_FORMAT_ON_SAVE=off` turns this off.
 - The `scrawl-data` volume keeps the sign-in key, so a restart does not sign
@@ -276,12 +279,15 @@ scrawl makes sure a change is not lost and does not overwrite another one.
 - **Nothing is overwritten**: if the note changed since you opened it, on
   another device or in another editor, scrawl does not save over it and shows
   you both versions.
-- **Every save goes into the history** (a git commit), so any earlier version
-  can be restored, or one change undone while the later ones stay. History is
-  on by default. With a remote repository the change is also pushed to your git
-  host, and scrawl retries until the push goes through. Without Docker, scrawl
-  uses the git installed on your machine, and undoing one change needs git 2.43
-  or newer: with an older git, Undo fails with `history is unavailable`.
+- **Every save goes into the history** (a git commit), so an earlier version of
+  a file can be restored, if it is not larger than the editor or upload size
+  limit, and not larger than 64 MiB. In a text file, such as a note, one change
+  can also be undone while the later ones stay. History is on by default. With
+  a remote repository the change is also pushed to your git host, and scrawl
+  retries until the push goes through. Without Docker, scrawl uses the git
+  installed on your machine: the history needs git 2.34 or newer, and undoing
+  one change needs git 2.43 or newer, as with an older git Undo fails with
+  `history is unavailable`.
 - **A deleted file or folder** comes back with Undo for 5 minutes.
 
 ## Static site

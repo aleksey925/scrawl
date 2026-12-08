@@ -343,8 +343,8 @@ func TestVersions(t *testing.T) {
 	assert.Equal(t, []VersionEntry{
 		{Path: "", Kind: VersionDir, Version: got.Entries[0].Version},
 		{Path: "db", Kind: VersionDir, Version: got.Entries[1].Version},
-		{Path: note.Path, Kind: VersionNote, Version: FileVersion(note)},
-		{Path: picture.Path, Kind: VersionFile, Version: FileVersion(picture)},
+		{Path: note.Path, Kind: VersionNote, Version: FileVersion(note), Size: note.Size},
+		{Path: picture.Path, Kind: VersionFile, Version: FileVersion(picture), Size: picture.Size},
 	}, got.Entries)
 	assert.Len(t, got.Entries[0].Version, 12)
 	assert.NotEqual(t, got.Entries[0].Version, got.Entries[1].Version)

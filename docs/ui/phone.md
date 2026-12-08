@@ -95,8 +95,8 @@ How the app works on a phone.
   rename has its field in the bar on top, the note's capsule stays, and the
   keyboard covers it. The page of any other file has Run for an HTML app, Edit
   for a text file with the right to write, and `⋯`; its bar on top has no
-  Download and no `⋯`, and Download is the first row of its `⋯`, above Copy
-  link.
+  Download and no `⋯`, and Download is the first row of its `⋯`, then History
+  when history is on, above Copy link.
 - Every menu on a phone is a sheet from the bottom in the grouped style of iOS
   ([ADR 28](../adr/0028-the-phone-controls-float-at-the-bottom.md)): a grabber,
   the title with a round ✕, groups of rows with 14px corners on the sheet's
@@ -107,20 +107,25 @@ How the app works on a phone.
   and otherwise it settles back. A drag that starts in a list scrolled away
   from its top scrolls the list, a move up or more across than down drags
   nothing, and a second finger puts the sheet back. Move to, the history and
-  the outline are dragged the same way. A row closes the sheet first and then
-  acts. A menu used to open beside the control that opened it, which hung it
-  far from the thumb when the control was in the bar on top; from the capsule's
-  buttons a sheet stands right by them. The `⋯` of a row in a list is still far
-  from its sheet, and the sheet was kept for one menu style everywhere. The `⋯`
-  of a note opens a sheet with the note's title: three tiles, Markdown, HTML
-  and PDF, then History, Copy link, Rename and Move to..., then Delete, and at
-  the foot the count of words and the time of the last edit. History is there
-  only where the space records versions, a reader without the right to write
-  sees no Rename, Move to or Delete, and the page width is not on a phone.
-  Outline and Find in note are not in it, as they are in the capsule. The `⋯`
-  of a file holds Download, Copy link, Rename, Move to... and Delete. A row of
-  a list has a sheet of its own ([sidebar](sidebar.md)), and the outline is a
-  sheet with the same grabber and round ✕.
+  the outline are dragged the same way. Move to and the history leave the page
+  when they close, and they slide down first: taken off at once, at the ✕, at
+  the end of a drag or at Move, the sheet vanished in one frame, and its scrim
+  with it. A row closes the sheet first and then acts, and Move does the same:
+  the entry moves while the sheet slides down. A menu used to open beside the
+  control that opened it, which hung it far from the thumb when the control was
+  in the bar on top; from the capsule's buttons a sheet stands right by them.
+  The `⋯` of a row in a list is still far from its sheet, and the sheet was
+  kept for one menu style everywhere. The `⋯` of a note opens a sheet with the
+  note's title: three tiles, Markdown, HTML and PDF, then History, Copy link,
+  Rename and Move to..., then Delete, and at the foot the count of words and
+  the time of the last edit. History is there only where the space records
+  versions, a reader without the right to write sees no Rename, Move to or
+  Delete, and the page width is not on a phone. Outline and Find in note are
+  not in it, as they are in the capsule. The `⋯` of a file holds Download,
+  History, Copy link, Rename, Move to... and Delete, History again only where
+  the space records versions. A row of a list has a sheet of its own
+  ([sidebar](sidebar.md)), and the outline is a sheet with the same grabber and
+  round ✕.
 - The search and Find in note are light cards over the keyboard, as the capsule
   holds no field: a field in a bar of buttons squeezed both, and the keyboard
   covered the bar. The search fills the screen and covers the tab bar, with the
@@ -179,20 +184,24 @@ How the app works on a phone.
   ([look](look.md)). Sign out is one red row of 48px. A desktop has no link to
   the page and keeps the space's menu. With nobody signed in the card reads
   "Not signed in" beside the user icon. Workspace lists the spaces with a check
-  on the current one and a "read-only" badge on a read-only one, and Theme is
-  Auto, Light and Dark as one pill. The list of keys stays on a desktop. The
-  page has no way up and no swipe back, as the first screen of a tab of iOS has
-  none. The Sync group says what the popover of the sync control says on a
-  desktop: one row while all is sent or is being sent, with no time, as
-  `/api/me` carries none; with a problem a row with the name of the state and
-  its facts as the footer under it, then the files not synced as a group of
-  rows that open them, under "Conflicting files" when the clone has diverged,
-  and "Replace local copy..." where it is allowed, a red row in a group of its
-  own. A space whose bar shows no sync control has no Sync group, and with the
-  reading copy the group is one row, Offline. The yellow banner of a problem is
-  hidden on this page, as the group says the same. The sync control at the top
-  right stays as it was, on Profile too, and a tap on it opens its popover, as
-  on a desktop ([pages](pages.md#layout)).
+  on the current one and a "read-only" badge on a read-only one. The list is
+  there as the page opens: the app asks for the spaces once the browser is idle
+  after it starts and keeps the last list it got, and the page asks again
+  behind it. Asked only by the page, Workspace came a round trip after the rest
+  and pushed the groups under it down on every visit. Theme is Auto, Light and
+  Dark as one pill. The list of keys stays on a desktop. The page has no way up
+  and no swipe back, as the first screen of a tab of iOS has none. The Sync
+  group says what the popover of the sync control says on a desktop: one row
+  while all is sent or is being sent, with no time, as `/api/me` carries none;
+  with a problem a row with the name of the state and its facts as the footer
+  under it, then the files not synced as a group of rows that open them, under
+  "Conflicting files" when the clone has diverged, and "Replace local copy..."
+  where it is allowed, a red row in a group of its own. A space whose bar shows
+  no sync control has no Sync group, and with the reading copy the group is one
+  row, Offline. The yellow banner of a problem is hidden on this page, as the
+  group says the same. The sync control at the top right stays as it was, on
+  Profile too, and a tap on it opens its popover, as on a desktop
+  ([pages](pages.md#layout)).
 - On a phone everything starts on a 16px line: the page text, the first and
   last icon of the bar on top, the way back and Save of the editor's bar, the
   way back and the last icon of the run screen's bar, and the text and buttons
@@ -272,20 +281,32 @@ How the app works on a phone.
   no move. The way up goes back in the history when the page before is the
   folder above, and pushes the folder only when it is not: a pushed folder left
   the note behind it, and the back of the browser or of Android opened the note
-  again. A note an editor is left for slides in from the left too. A screen
-  moves once for its entry of the history, and the editor, which is not such a
-  screen, marks that one was left: going back to the note's own entry, the note
-  came up with no move. The move starts when the page first shows the answer of
-  its route, not on the tap: a screen keeps the last answer while the next one
-  loads, and a move on the tap slid in the old screen and then swapped it. Only
-  the page moves, never the bars, and `main` clips what reaches past its edge.
-  A back the browser takes moves nothing outside an app from the home screen:
-  Safari draws the page gone back to under its own swipe, and a move of ours
-  after it shook the page. The move's start is also held inline, because WebKit
-  paints a page just put in once at rest before the move takes it, and the page
-  jumped back to where the move starts. `main` clips with `overflow-x: clip`
-  and never `hidden`, which makes it a scroll container, and every sticky bar
-  inside it stopped sticking.
+  again. The way up sends the page off as a copy, as a swipe let go does, on
+  the 300ms and the curve of a screen opened, and the page gone back to slides
+  in under it: alone, the page gone back to slid in from the left while the
+  page left vanished in one frame, and an app's own back moves both. A tap on
+  it while a page still leaves, or while the list of a folder left is hidden
+  under the folder that loads, only goes back. A page still sliding in is put
+  at rest first: copied while it slid in, the copy kept its fade and its start,
+  and the page vanished in one frame. A note an editor is left for slides in
+  from the left too. A screen moves once for its entry of the history, and the
+  editor and the run screen of an HTML app, which are not such screens, mark
+  that one was left: going back to the note's own entry, the note came up with
+  no move, and going back to the page of an app, its page counted as the page
+  before and did not move. An entry that shows the page before, a link to a
+  heading of the note or the history opened over the note and closed, moves
+  nothing: the note slid in again under the sheet, as a swipe back given up.
+  The move starts when the page first shows the answer of its route, not on the
+  tap: a screen keeps the last answer while the next one loads, and a move on
+  the tap slid in the old screen and then swapped it. Only the page moves,
+  never the bars, and `main` clips what reaches past its edge. A back the
+  browser takes moves nothing outside an app from the home screen: Safari draws
+  the page gone back to under its own swipe, and a move of ours after it shook
+  the page. The move's start is also held inline, because WebKit paints a page
+  just put in once at rest before the move takes it, and the page jumped back
+  to where the move starts. `main` clips with `overflow-x: clip` and never
+  `hidden`, which makes it a scroll container, and every sticky bar inside it
+  stopped sticking.
 - A field that finds something, the search, the find bar of a note, the filter
   of the tree and Move to, starts in lower case with no autocorrect and no
   spell check, as a name or a word is looked up as typed; its return key reads
@@ -376,24 +397,24 @@ How the app works on a phone.
   left; asked only after the leave, it slid in a round trip later. The next
   screen of that folder takes the question as its own and asks nothing again,
   unless the question went to the copy kept offline and the app is online
-  again, or a change or a newer drag came since, or the drag was given up, or
-  the swipe was let go more than three seconds before: a folder that never
-  came, as a tab was tapped while it loaded, left its question for a later
-  visit. The answer is not kept for later, so a folder never comes back with a
-  name already renamed or deleted, and a refused question sends nobody to sign
-  in. The swipe never starts under a dialog, a sheet or a menu, nor in the
-  editor, and for a reader who asked for less motion it moves nothing on its
-  own. A touch at the edge holds every move until its direction is known, since
-  a move let through starts the page's own scroll, which shook the page up and
-  down under the drag; one that goes up or down is the scroll. The dragged page
-  is a layer of its own, or WebKit paints a long note again on every move. Let
-  go, the page goes on at the finger's speed, and a finger drawn back toward
-  the edge as it lifts keeps the page. The speed counts from where the finger
-  came down, so a flick of one move is a flick: from the moves alone it had no
-  speed and was put back. The point where it lifts is not counted: it is the
-  last move's point a little later, and it slowed every flick down. The swipe
-  follows a touch on the element it started on as well as on the document, as a
-  touch whose element left the page, such as a screen replaced by a folder that
+  again, or a change came since, or the drag was given up, or the swipe was let
+  go more than three seconds before: a folder that never came, as a tab was
+  tapped while it loaded, left its question for a later visit. The answer is
+  not kept for later, so a folder never comes back with a name already renamed
+  or deleted, and a refused question sends nobody to sign in. The swipe never
+  starts under a dialog, a sheet or a menu, nor in the editor, and for a reader
+  who asked for less motion it moves nothing on its own. A touch at the edge
+  holds every move until its direction is known, since a move let through
+  starts the page's own scroll, which shook the page up and down under the
+  drag; one that goes up or down is the scroll. The dragged page is a layer of
+  its own, or WebKit paints a long note again on every move. Let go, the page
+  goes on at the finger's speed, and a finger drawn back toward the edge as it
+  lifts keeps the page. The speed counts from where the finger came down, so a
+  flick of one move is a flick: from the moves alone it had no speed and was
+  put back. The point where it lifts is not counted: it is the last move's
+  point a little later, and it slowed every flick down. The swipe follows a
+  touch on the element it started on as well as on the document, as a touch
+  whose element left the page, such as a screen replaced by a folder that
   loaded, no longer reaches the document
   ([quirks](../quirks.md#phones-and-touch-screens)): the page stayed at the
   finger and held the diagrams until the next touch. The swipe saves a rename

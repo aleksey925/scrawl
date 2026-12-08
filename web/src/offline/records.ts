@@ -1,6 +1,7 @@
+import type { SpaceEntry } from '../api/types';
 import { mountBase } from '../mount';
 
-import { dataCache, decoded, runKey, spaceKey, stateKey } from './keys';
+import { answerUrl, dataCache, decoded, runKey, spaceKey, stateKey } from './keys';
 
 export type CopyError = '' | 'quota' | 'failed';
 
@@ -21,6 +22,7 @@ export interface StoredEntry {
 export interface SpaceRecord {
   etag: string;
   entries: Record<string, StoredEntry>;
+  size?: number;
 }
 
 export const navEntry = '/nav';
@@ -51,11 +53,30 @@ export function writeState(cache: Cache, state: CopyState): Promise<void> {
 export async function readSpace(name: string): Promise<SpaceRecord> {
   const stored = await readRecord<SpaceRecord>(spaceKey(name));
   const entries = Object.assign(Object.create(null) as Record<string, StoredEntry>, stored?.entries);
-  return { etag: stored?.etag ?? '', entries };
+  return { etag: stored?.etag ?? '', entries, size: stored?.size };
 }
 
 export function writeSpace(cache: Cache, name: string, record: SpaceRecord): Promise<void> {
   return writeRecord(cache, spaceKey(name), record);
+}
+
+export async function storedSize(): Promise<number | undefined> {
+  const spaces = await readRecord<SpaceEntry[]>(answerUrl.spaces);
+  if (spaces === undefined) {
+    return undefined;
+  }
+  let total = 0;
+  for (const listed of spaces) {
+    const record = await readRecord<SpaceRecord>(spaceKey(listed.name));
+    if (record === undefined) {
+      continue;
+    }
+    if (record.size === undefined) {
+      return undefined;
+    }
+    total += record.size;
+  }
+  return total;
 }
 
 export interface RunRecord {

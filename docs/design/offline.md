@@ -46,9 +46,10 @@ copy", never "sync": sync is the git remote of a space
   (`/api/page/`, `/api/dir/`, `/api/nav?path=`, `/api/me`, `/raw/`),
   `/api/spaces`, and two kinds of record under keys no route answers:
   `/__scrawl-offline/state` (`{owner, updatedAt, error}`) and
-  `/__scrawl-offline/space/<name>` (`{etag, entries}`). The page writes it, the
-  worker only reads it. `entries` is read into an object with no prototype, so
-  an entry named `constructor` or `__proto__` is a key like any other.
+  `/__scrawl-offline/space/<name>` (`{etag, entries, size}`). The page writes
+  it, the worker only reads it. `entries` is read into an object with no
+  prototype, so an entry named `constructor` or `__proto__` is a key like any
+  other.
 - Each stored answer is the whole response with its headers, so a `/raw/` file
   read offline keeps `default-src 'none'; sandbox`, `nosniff` and its
   `Content-Disposition`.
@@ -128,11 +129,15 @@ the old header from either cache.
 `GET /s/<name>/api/versions` lists every entry of the space's tree, built by
 `view.Versions` from `Store.Tree()`, so it lists what the app lists and reads
 no file. A note's or a file's version is its mtime and size, the rule of the
-`/raw/` ETag. A folder's is a hash over its whole subtree, because a folder's
-list shows the count of each subfolder. `release` is the scrawl version: a
-rendered answer depends on it, the bytes of `/raw/` do not. The answer has an
-ETag, the hash of its body, and a failing tree is a 500, never an empty list,
-which would tell the copy to delete the space.
+`/raw/` ETag, and the entry carries the size again on its own, so the copy adds
+up its space (`size` of the record) for the line under the switch with no
+reading of the version's format. A record with no `size`, written by a release
+before it, asks for the list without its ETag: an unchanged list answered 304
+and left the line with no size for good. A folder's is a hash over its whole
+subtree, because a folder's list shows the count of each subfolder. `release`
+is the scrawl version: a rendered answer depends on it, the bytes of `/raw/` do
+not. The answer has an ETag, the hash of its body, and a failing tree is a 500,
+never an empty list, which would tell the copy to delete the space.
 
 ## A round
 

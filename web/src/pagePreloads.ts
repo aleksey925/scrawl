@@ -5,6 +5,8 @@ export const documentPage = (): Promise<typeof import('./pages/NotePage')> => im
 
 export const editPage = (): Promise<typeof import('./pages/EditPage')> => import('./pages/EditPage');
 
+export const historyPage = (): Promise<typeof import('./pages/HistoryPage')> => import('./pages/HistoryPage');
+
 export function preloadPage(page: () => Promise<unknown>): void {
   whenIdle(() => loadQuietly(page));
 }

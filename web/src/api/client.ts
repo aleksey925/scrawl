@@ -37,6 +37,7 @@ import type {
   SpaceEntry,
   TreeResponse,
   UploadResponse,
+  VersionSide,
   VersionWriteRequest,
   VersionWriteResponse,
 } from './types';
@@ -229,6 +230,10 @@ function fileUrl(path: string): string {
 
 function historyUrl(path: string): string {
   return spaceUrl(`/api/history/${encodeContentPath(path)}`);
+}
+
+export function versionFileUrl(path: string, rev: string, side: VersionSide): string {
+  return withQuery(historyUrl(path), { rev, raw: side });
 }
 
 export type VersionWriteOutcome = { ok: true; state: MutationState } | { ok: false; current: string };

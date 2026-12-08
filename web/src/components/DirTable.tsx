@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type JSX, type MouseEvent, type PointerE
 import { Link, useNavigate } from 'react-router';
 
 import type { DirEntry } from '../api/types';
+import { prefetchDir, prefetchPage } from '../api/useApi';
 import { IconArrowUp, IconClock, IconFile, IconFolder, IconHash } from '../icons';
 import { directoryUrl, isHtmlApp, isMarkdown } from '../paths';
 import { usePlatform } from '../platform';
@@ -34,7 +35,7 @@ function opensRow(event: MouseEvent): boolean {
 }
 
 export function DirTable({ path, entries, drafting = false, onDraftSubmit, onDraftCancel }: DirTableProps): JSX.Element {
-  const { physicalUrl } = usePlatform();
+  const { physicalUrl, source, prefetch } = usePlatform();
   const { RowMenu, RunLink, filePages = false } = useReaderExtensions();
   const navigate = useNavigate();
   const phone = useBelow(layoutBreakpoints.phone);
@@ -60,6 +61,16 @@ export function DirTable({ path, entries, drafting = false, onDraftSubmit, onDra
       window.location.assign(physicalUrl(entry.url));
     }
   };
+  const askFor = (entry: DirEntry): void => {
+    if (!prefetch || !routed(entry)) {
+      return;
+    }
+    if (entry.is_dir) {
+      prefetchDir(source, entry.path);
+    } else {
+      prefetchPage(source, entry.path);
+    }
+  };
 
   const row = (entry: DirEntry): JSX.Element => (
     <TableRow
@@ -70,20 +81,28 @@ export function DirTable({ path, entries, drafting = false, onDraftSubmit, onDra
       href={physicalUrl(entry.url)}
       menuOpen={menu.opened && menu.target?.path === entry.path}
       onOpen={() => open(entry)}
+      onPress={() => askFor(entry)}
       onMenu={RowMenu === undefined ? undefined : (event) => menu.open(event, entry)}
+    />
+  );
+
+  const phoneRow = (entry: DirEntry): JSX.Element => (
+    <PhoneRow
+      key={entry.path}
+      entry={entry}
+      routed={routed(entry)}
+      runPath={runPath(entry)}
+      href={physicalUrl(entry.url)}
+      onPress={() => askFor(entry)}
     />
   );
 
   if (phone) {
     return (
       <div data-testid="dir-table" data-variant="list" className={classes.list}>
-        {folders.map((entry) => (
-          <PhoneRow key={entry.path} entry={entry} routed={routed(entry)} runPath={runPath(entry)} href={physicalUrl(entry.url)} />
-        ))}
+        {folders.map(phoneRow)}
         {draftable && <PhoneDraftRow onSubmit={onDraftSubmit} onCancel={onDraftCancel} />}
-        {files.map((entry) => (
-          <PhoneRow key={entry.path} entry={entry} routed={routed(entry)} runPath={runPath(entry)} href={physicalUrl(entry.url)} />
-        ))}
+        {files.map(phoneRow)}
       </div>
     );
   }
@@ -174,10 +193,11 @@ interface TableRowProps {
   href: string;
   menuOpen: boolean;
   onOpen: () => void;
+  onPress: () => void;
   onMenu: ((event: MouseEvent) => void) | undefined;
 }
 
-function TableRow({ entry, routed, runPath, href, menuOpen, onOpen, onMenu }: TableRowProps): JSX.Element {
+function TableRow({ entry, routed, runPath, href, menuOpen, onOpen, onPress, onMenu }: TableRowProps): JSX.Element {
   const renaming = useRenamingHere('list', entry.path);
   const cells = (
     <>
@@ -221,6 +241,7 @@ function TableRow({ entry, routed, runPath, href, menuOpen, onOpen, onMenu }: Ta
       data-menu={menuOpen ? 'true' : 'false'}
       className={classes.row}
       onClick={(event) => opensRow(event) && onOpen()}
+      onPointerDown={(event) => !onMenuButton(event) && onPress()}
       onContextMenu={onMenu}
     >
       <td className={classes.name}>
@@ -271,12 +292,13 @@ interface PhoneRowProps {
   routed: boolean;
   runPath: string | undefined;
   href: string;
+  onPress: () => void;
 }
 
-function PhoneRow({ entry, routed, runPath, href }: PhoneRowProps): JSX.Element {
+function PhoneRow({ entry, routed, runPath, href, onPress }: PhoneRowProps): JSX.Element {
   const renaming = useRenamingHere('list', entry.path);
   return renaming === undefined ? (
-    <PhoneLinkRow entry={entry} routed={routed} runPath={runPath} href={href} />
+    <PhoneLinkRow entry={entry} routed={routed} runPath={runPath} href={href} onPress={onPress} />
   ) : (
     <PhoneRenameRow entry={entry} session={renaming} />
   );
@@ -299,7 +321,7 @@ function PhoneRenameRow({ entry, session }: { entry: DirEntry; session: Renaming
   );
 }
 
-function PhoneLinkRow({ entry, routed, runPath, href }: PhoneRowProps): JSX.Element {
+function PhoneLinkRow({ entry, routed, runPath, href, onPress }: PhoneRowProps): JSX.Element {
   const body = (
     <>
       <EntryIcon name={entry.name} isDir={entry.is_dir} size={layout.iconSizeRow} className={classes.listIcon} />
@@ -317,7 +339,7 @@ function PhoneLinkRow({ entry, routed, runPath, href }: PhoneRowProps): JSX.Elem
   const openMenu = useCallback(() => setMenuOpened(true), []);
   const longPress = useLongPress(openMenu, setHolding);
   const link = routed ? (
-    <Link className={classes.listLink} to={entry.url}>
+    <Link className={classes.listLink} to={entry.url} onPointerDown={onPress}>
       {body}
     </Link>
   ) : (

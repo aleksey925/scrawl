@@ -11,10 +11,9 @@ import {
   type MantineTransition,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { useEffect, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { api } from '../api/client';
-import { ApiError } from '../api/errors';
 import type { HistoryEntry, HistoryVersionResponse } from '../api/types';
 import { errorText, useApi, type AsyncState } from '../api/useApi';
 import { AsyncContent } from '../components/AsyncContent';
@@ -25,16 +24,20 @@ import { Segmented, type SegmentedOption } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
 import { RenderedDiff, type DiffLayout } from '../diff/RenderedDiff';
 import { IconMaximize, IconMinimize } from '../icons';
+import { isMarkdown } from '../paths';
+import { scrollParent } from '../reader/scroll';
 import { localStore, readText, writeText } from '../storage';
 import { layout, layoutBreakpoints, useBelow } from '../theme';
 import { blockColorOf, blockStyle } from '../themes';
 import { showToast } from '../toast';
 
 import { DiffView } from './DiffView';
+import { historyOf, versionOf } from './historyAhead';
 import classes from './HistoryDialog.module.css';
 import { basenameOf } from './naming';
 import { useAccount } from './NavContext';
 import { useMutationState } from './useMutationState';
+import { VersionFile } from './VersionFile';
 
 function whoOf(actor: string): string {
   if (actor === '') {
@@ -69,16 +72,7 @@ function sameAsNow(entry: HistoryEntry): boolean {
   return !entry.restorable && entry.blob !== '';
 }
 
-async function diskRev(path: string, signal: AbortSignal): Promise<string> {
-  try {
-    return (await api.file(path, { signal })).rev;
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) {
-      return '';
-    }
-    throw error;
-  }
-}
+type Noun = 'note' | 'file';
 
 const deletionReason = 'This version was a deletion';
 
@@ -86,9 +80,9 @@ function restoreReason(entry: HistoryEntry): string | undefined {
   return !entry.restorable && entry.blob === '' ? deletionReason : undefined;
 }
 
-function undoReason(entry: HistoryEntry, rev: string | undefined): string | undefined {
+function undoReason(entry: HistoryEntry, rev: string | undefined, noun: Noun): string | undefined {
   if (rev === '') {
-    return 'The note is deleted now';
+    return `The ${noun} is deleted now`;
   }
   if (entry.undoable) {
     return undefined;
@@ -96,14 +90,14 @@ function undoReason(entry: HistoryEntry, rev: string | undefined): string | unde
   if (entry.blob === '') {
     return deletionReason;
   }
-  return entry.kind === 'added' ? 'This version created the note' : 'This version changed no text';
+  return entry.kind === 'added' ? `This version created the ${noun}` : 'This version changed no text';
 }
 
 const undoHint = 'Takes out only this change. Later changes stay.';
 
-const restoreHint = 'Brings the whole note back to this version.';
-
 interface VersionActionsProps {
+  noun: Noun;
+  text: boolean;
   undoBlockedBy: string | undefined;
   restore: boolean;
   restoreBlockedBy: string | undefined;
@@ -112,19 +106,37 @@ interface VersionActionsProps {
   onRestore: () => void;
 }
 
-function VersionActions({ undoBlockedBy, restore, restoreBlockedBy, busy, onUndo, onRestore }: VersionActionsProps): JSX.Element {
-  const undo = undoBlockedBy === undefined;
-  const reasons = [...new Set([undoBlockedBy, restoreBlockedBy])]
+interface HintLine {
+  key: string;
+  text: ReactNode;
+}
+
+function VersionActions({
+  noun,
+  text,
+  undoBlockedBy,
+  restore,
+  restoreBlockedBy,
+  busy,
+  onUndo,
+  onRestore,
+}: VersionActionsProps): JSX.Element {
+  const undo = text && undoBlockedBy === undefined;
+  const restoreHint = `Brings the whole ${noun} back to this version.`;
+  const reasons = [...new Set([text ? undoBlockedBy : undefined, restoreBlockedBy])]
     .filter((reason) => reason !== undefined)
     .map((reason) => `${reason}.`);
   const both = undo && restore;
-  const hint = both ? (
-    <>
-      <b>Undo</b> removes only this change. <b>Restore</b> returns the whole note to this version.
-    </>
-  ) : (
-    [...(undo ? [undoHint] : []), ...(restore ? [restoreHint] : []), ...reasons].join(' ')
-  );
+  const lines: HintLine[] = both
+    ? [
+        { key: 'undo', text: <><b>Undo</b> removes only this change.</> },
+        { key: 'restore', text: <><b>Restore</b> returns the whole {noun} to this version.</> },
+      ]
+    : [
+        ...(undo ? [{ key: 'undo', text: undoHint }] : []),
+        ...(restore ? [{ key: 'restore', text: restoreHint }] : []),
+        ...reasons.map((why) => ({ key: why, text: why })),
+      ];
   return (
     <div className={classes.actions}>
       {(undo || restore) && (
@@ -148,7 +160,11 @@ function VersionActions({ undoBlockedBy, restore, restoreBlockedBy, busy, onUndo
         </div>
       )}
       <p data-testid="history-actions-hint" className={classes.hint}>
-        {hint}
+        {lines.map((entry) => (
+          <span key={entry.key} className={classes.hintLine}>
+            {entry.text}
+          </span>
+        ))}
       </p>
     </div>
   );
@@ -159,7 +175,7 @@ type VersionAction = 'restore' | 'undo';
 interface VersionActionSpec {
   write: typeof api.restoreVersion;
   title: string;
-  effect: (at: string) => string;
+  effect: (at: string, noun: Noun) => string;
   confirm: string;
   done: string;
   failed: string;
@@ -169,7 +185,7 @@ const versionActions: Record<VersionAction, VersionActionSpec> = {
   restore: {
     write: api.restoreVersion,
     title: 'Restore this version?',
-    effect: (at) => `The note is overwritten with the version from ${at}.`,
+    effect: (at, noun) => `The ${noun} is overwritten with the version from ${at}.`,
     confirm: 'Restore',
     done: 'Restored',
     failed: 'Restore failed',
@@ -177,7 +193,7 @@ const versionActions: Record<VersionAction, VersionActionSpec> = {
   undo: {
     write: api.undoChange,
     title: 'Undo this change?',
-    effect: (at) => `The change from ${at} is taken out of the note, and the changes after it stay.`,
+    effect: (at, noun) => `The change from ${at} is taken out of the ${noun}, and the changes after it stay.`,
     confirm: 'Undo',
     done: 'Undone',
     failed: 'Undo failed',
@@ -226,9 +242,10 @@ interface VersionDiffProps {
   rev: string;
   mode: DiffMode;
   layout: DiffLayout;
+  noun: Noun;
 }
 
-function VersionDiff({ state, rev, mode, layout }: VersionDiffProps): JSX.Element {
+function VersionDiff({ state, rev, mode, layout, noun }: VersionDiffProps): JSX.Element {
   if (state.error !== undefined) {
     return (
       <Text data-testid="history-detail-error" size="sm" c="red">
@@ -243,14 +260,26 @@ function VersionDiff({ state, rev, mode, layout }: VersionDiffProps): JSX.Elemen
       </Center>
     );
   }
-  const { changes, diff } = state.data;
+  const { changes, diff, type } = state.data;
+  if (type === 'image' || type === 'other') {
+    return (
+      <VersionFile
+        path={state.data.path}
+        rev={rev}
+        picture={type === 'image'}
+        beforeSize={state.data.before_size}
+        afterSize={state.data.after_size}
+        maxSize={state.data.max_size}
+      />
+    );
+  }
   if (changes !== undefined && mode === 'rendered') {
     return <RenderedDiff rows={changes} layout={layout} oldLabel="Before" newLabel="This version" version={rev} />;
   }
-  if (diff === '') {
+  if (diff === undefined || diff === '') {
     return (
       <Text data-testid="history-diff-empty" size="sm" c="dimmed">
-        This version left no patch for the note.
+        This version left no patch for the {noun}.
       </Text>
     );
   }
@@ -326,7 +355,15 @@ function VersionRow({ entry, path, selected, onPick }: VersionRowProps): JSX.Ele
   );
 }
 
-function VersionCard({ entry, path, selected, onPick, children }: VersionRowProps & { children: ReactNode }): JSX.Element {
+interface VersionCardProps {
+  entry: HistoryEntry;
+  path: string;
+  selected: boolean;
+  onPick: (head: HTMLElement) => void;
+  children: ReactNode;
+}
+
+function VersionCard({ entry, path, selected, onPick, children }: VersionCardProps): JSX.Element {
   return (
     <div data-selected={selected ? 'true' : 'false'} className={classes.card}>
       <button
@@ -334,7 +371,7 @@ function VersionCard({ entry, path, selected, onPick, children }: VersionRowProp
         {...versionAttributes(entry, selected)}
         aria-expanded={selected}
         className={classes.cardHead}
-        onClick={onPick}
+        onClick={(event) => onPick(event.currentTarget)}
       >
         <VersionFacts entry={entry} path={path} currentMark=" · current" />
       </button>
@@ -361,25 +398,23 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
   const [diffLayout, setDiffLayout] = useStoredChoice('scrawl.history.layout', diffLayouts);
   const [size, setSize] = useStoredChoice('scrawl.history.size', dialogSizes);
   const expanded = size === 'expanded' && !phone;
+  const noun: Noun = isMarkdown(path) ? 'note' : 'file';
 
   const [token, setToken] = useState(0);
   const [selectedRev, setSelectedRev] = useState<string | undefined>(undefined);
   const [writing, setWriting] = useState(false);
   const [conflict, setConflict] = useState<string | undefined>(undefined);
+  const [opened, setOpened] = useState(true);
+  const close = (): void => setOpened(false);
 
-  const history = useApi((signal) => api.history(path, { signal }), [path, token]);
-
-  const disk = useApi<string | undefined>(
-    (signal) => (canWrite ? diskRev(path, signal) : Promise.resolve(undefined)),
-    [path, canWrite, token],
-  );
+  const history = useApi((signal) => historyOf(path, signal), [path, token]);
 
   const entries = history.data?.entries ?? [];
   const selected = entries.find((row) => row.rev === selectedRev) ?? entries[0];
 
   const detail = useApi<HistoryVersionResponse | undefined>(
     (signal) =>
-      selected === undefined ? Promise.resolve(undefined) : api.historyVersion(selected.path, selected.rev, { signal }),
+      selected === undefined ? Promise.resolve(undefined) : versionOf(selected.path, selected.rev, signal),
     [selected?.path, selected?.rev],
   );
 
@@ -387,7 +422,30 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
     setSelectedRev((prev) => prev ?? history.data?.entries[0]?.rev);
   }, [history.data]);
 
-  const rev = disk.data;
+  const pickedHead = useRef<{ head: HTMLElement; top: number } | undefined>(undefined);
+
+  function pickCard(head: HTMLElement, version: string): void {
+    if (version === selected?.rev) {
+      return;
+    }
+    pickedHead.current = { head, top: head.getBoundingClientRect().top };
+    setSelectedRev(version);
+  }
+
+  useLayoutEffect(() => {
+    const picked = pickedHead.current;
+    pickedHead.current = undefined;
+    if (picked === undefined) {
+      return;
+    }
+    const delta = picked.head.getBoundingClientRect().top - picked.top;
+    if (delta !== 0) {
+      scrollParent(picked.head)?.scrollBy({ top: delta, behavior: 'instant' });
+    }
+  }, [selected?.rev]);
+
+  const rev = history.loading ? undefined : history.data?.rev;
+  const text = history.data?.text ?? true;
 
   async function runWrite(action: VersionAction, entry: HistoryEntry, base: string): Promise<void> {
     if (writing) {
@@ -420,7 +478,8 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
       title: spec.title,
       children: (
         <Text data-testid="modal" data-variant="confirm" size="sm">
-          {spec.effect(absoluteTime(entry.at))} The text it has now stays in history and can be restored back.
+          {spec.effect(absoluteTime(entry.at), noun)} {text ? 'The text' : 'What'} it has now stays in history and can be
+          restored back.
         </Text>
       ),
       labels: { confirm: spec.confirm, cancel: 'Cancel' },
@@ -433,8 +492,8 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
 
   const restore = selected?.restorable ?? true;
   const restoreBlockedBy = selected === undefined ? undefined : restoreReason(selected);
-  const undoBlockedBy = selected === undefined ? undefined : undoReason(selected, rev);
-  const busy = writing || rev === undefined || disk.loading || history.loading;
+  const undoBlockedBy = selected === undefined ? undefined : undoReason(selected, rev, noun);
+  const busy = writing || rev === undefined || history.loading;
   const changes = detail.data?.changes !== undefined;
   const modeToggle = changes && (
     <Segmented
@@ -463,8 +522,9 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
     <>
       {phone ? (
         <Sheet
-          opened
-          onClose={onClose}
+          opened={opened}
+          onClose={close}
+          onExitTransitionEnd={onClose}
           testId="history-dialog"
           tall
           title={
@@ -484,7 +544,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
               {(data) =>
                 data.entries.length === 0 ? (
                   <div data-testid="history-empty" className={classes.sheetEmpty}>
-                    Nothing was recorded for this note.
+                    Nothing was recorded for this {noun}.
                   </div>
                 ) : (
                   data.entries.map((version) => (
@@ -493,7 +553,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                       entry={version}
                       path={path}
                       selected={version.rev === selected?.rev}
-                      onPick={() => setSelectedRev(version.rev)}
+                      onPick={(head) => pickCard(head, version.rev)}
                     >
                       {changes && (
                         <div className={classes.cardTools}>
@@ -502,10 +562,12 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                         </div>
                       )}
                       <section data-testid="history-version" className={classes.cardDiff}>
-                        <VersionDiff state={detail} rev={version.rev} mode={mode} layout={diffLayout} />
+                        <VersionDiff state={detail} rev={version.rev} mode={mode} layout={diffLayout} noun={noun} />
                       </section>
                       {canWrite && (
                         <VersionActions
+                          noun={noun}
+                          text={text}
                           undoBlockedBy={undoBlockedBy}
                           restore={restore}
                           restoreBlockedBy={restoreBlockedBy}
@@ -523,8 +585,9 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
         </Sheet>
       ) : (
         <Modal
-          opened
-          onClose={onClose}
+          opened={opened}
+          onClose={close}
+          onExitTransitionEnd={onClose}
           size={expanded ? '100%' : 1100}
           xOffset={expanded ? expandedGap : undefined}
           yOffset={expanded ? expandedGap : undefined}
@@ -546,7 +609,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
               </span>
             </div>
             <div className={classes.diff}>
-              {selected !== undefined && <VersionDiff state={detail} rev={selected.rev} mode={mode} layout={diffLayout} />}
+              {selected !== undefined && <VersionDiff state={detail} rev={selected.rev} mode={mode} layout={diffLayout} noun={noun} />}
             </div>
           </section>
 
@@ -570,14 +633,14 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                   {expanded ? <IconMinimize size={layout.iconSizeSmall} /> : <IconMaximize size={layout.iconSizeSmall} />}
                 </ActionIcon>
               </Hint>
-              <CloseButton data-testid="history-close" aria-label="Close the history" onClick={onClose} />
+              <CloseButton data-testid="history-close" aria-label="Close the history" onClick={close} />
             </div>
             <div className={classes.list} tabIndex={-1} data-autofocus>
               <AsyncContent state={history} testId="history">
                 {(data) =>
                   data.entries.length === 0 ? (
                     <div data-testid="history-empty" className={classes.empty}>
-                      Nothing was recorded for this note.
+                      Nothing was recorded for this {noun}.
                     </div>
                   ) : (
                     data.entries.map((version) => (
@@ -596,6 +659,8 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
             {canWrite && selected !== undefined && (
               <div className={classes.foot}>
                 <VersionActions
+                  noun={noun}
+                  text={text}
                   undoBlockedBy={undoBlockedBy}
                   restore={restore}
                   restoreBlockedBy={restoreBlockedBy}
@@ -619,15 +684,19 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
       >
         <Stack gap="md" style={{ minWidth: 0 }}>
           <Text size="sm">
-            Something wrote to the note after the history was opened, so nothing was changed. Reload to see where the
-            note stands now, then try again.
+            Something wrote to the {noun} after the history was opened, so nothing was changed. Reload to see where the{' '}
+            {noun} stands now, then try again.
           </Text>
-          <Text size="sm" fw={500} c="dimmed">
-            On disk now
-          </Text>
-          <pre data-testid="history-conflict-current" className={classes.conflictText}>
-            {conflict ?? ''}
-          </pre>
+          {text && (
+            <>
+              <Text size="sm" fw={500} c="dimmed">
+                On disk now
+              </Text>
+              <pre data-testid="history-conflict-current" className={classes.conflictText}>
+                {conflict ?? ''}
+              </pre>
+            </>
+          )}
           <DialogActions>
             <Button data-testid="history-conflict-cancel" variant="default" onClick={() => setConflict(undefined)}>
               Cancel

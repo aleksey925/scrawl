@@ -5,8 +5,9 @@ const fs = require('fs');
 const docs = require('../support/docs');
 const {breakOrigin, restoreOrigin} = require('../support/git');
 const {
-    DIALOG_TITLE, HISTORY, MAIN, MOVE_WAIT_MS, MULTI, PAST_DRAFT_DELAY_MS, READONLY, atHome, dialogButtons, expectNoHorizontalScroll, fixtureFile, headingAnchorGeometry, inStep,
-    holdRoute, mockMe, nameOf, okToast, readFixture, recordMoves, refuseDrafts, removeFixture, rgb, routes, save, setSource, shot, signIn, sourceText, stays, titleRoom, writeFixture,
+    DIALOG_TITLE, HISTORY, MAIN, MOVE_WAIT_MS, MULTI, PAST_DRAFT_DELAY_MS, READONLY, atHome, caretTop, dialogButtons, expectNoHorizontalScroll, fixtureFile,
+    headingAnchorGeometry, inStep, holdRoute, jsonRequest, mockMe, nameOf, noteDrawn, okToast, previewHeadingTop, readFixture, recordMoves, refuseDrafts, removeFixture, rgb, routes,
+    save, scrollPreviewTo, scrollSourceTo, setSource, shot, signIn, sourceLineTop, sourceText, stays, staysNear, titleRoom, watchStyle, watchTop, writeFixture,
 } = require('../support/helpers');
 const text = require('../support/text');
 const {user} = require('../support/env');
@@ -25,6 +26,7 @@ const EMPTY_FOLDER = 'e2e-mobile/pusto';
 const HISTORY_FOLDER = 'e2e-mobile-history';
 const HISTORY_DOC = `${HISTORY_FOLDER}/versions.md`;
 const DIAGRAM_NOTE = 'e2e-mobile-diagram.md';
+const UNDER = `translateX(-${Math.round(0.28 * 390)}px)`;
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) '
     + 'Chrome/131.0.0.0 Mobile Safari/537.36';
 
@@ -44,11 +46,47 @@ async function tooSmall(page, selector, min = MIN_TAP) {
     }, [selector, min]);
 }
 
+function sourceScrollLeft(page) {
+    return page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => el.scrollLeft);
+}
+
 async function openedMenu(page, testId) {
     const menu = page.getByTestId(testId);
     await expect(menu).toBeVisible();
     await expect.poll(() => menu.evaluate((el) => getComputedStyle(el).transform))
         .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+}
+
+function watchAsked(page, wanted) {
+    const asked = [];
+    page.on('request', (request) => {
+        const kind = wanted(new URL(request.url()));
+        if (kind !== undefined) {
+            asked.push(`${kind}${request.headers()['x-scrawl-background'] === '1' ? ' ahead' : ''}`);
+        }
+    });
+    return asked;
+}
+
+async function pressOn(page, locator) {
+    const box = await locator.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: box.x + 40, y: box.y + box.height / 2}]});
+    return () => cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+}
+
+async function watchSlides(page) {
+    await page.addInitScript(() => {
+        window.slides = [];
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (keyframes, options) {
+            if (Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX')) {
+                window.slides.push(keyframes[0].transform);
+            }
+            return animate.call(this, keyframes, options);
+        };
+    });
+    return () => page.evaluate(() => window.slides);
 }
 
 async function namingBand(row) {
@@ -528,6 +566,24 @@ test.describe('mobile', () => {
             await shot(page, 'mobile-html-app');
         });
 
+        test('in an app from the home screen the page of an html app gone back to from its run screen slides in from the left', async ({page}) => {
+            // arrange
+            const app = 'e2e-mobile/app/index.html';
+            writeFixture(app, '<!doctype html><h1 id="title">Phone app</h1>\n');
+            await asStandalone(page);
+            const slides = await watchSlides(page);
+            await page.goto(routes.doc(app));
+            await page.getByTestId('file-bar-run').tap();
+            await expect(page.frameLocator('[data-testid=run-frame]').locator('#title')).toHaveText('Phone app');
+
+            // act
+            await page.goBack();
+
+            // assert
+            await expect(page).toHaveURL(MAIN.url.doc(app));
+            await expect.poll(slides).toEqual(['translateX(-28%)']);
+        });
+
         test('the bar of the run screen is as tall as the other bars, and its way back is drawn as the reader\'s', async ({page}) => {
             // arrange
             writeFixture('e2e-mobile/app/index.html', '<!doctype html><h1 id="title">Phone app</h1>\n');
@@ -749,37 +805,28 @@ test.describe('mobile', () => {
         await expect.poll(moves).toEqual(['translateX(28%)']);
         await page.getByTestId('topbar-up').tap();
         await expect(page).toHaveURL(atHome());
-        await expect.poll(moves).toEqual(['translateX(28%)', 'translateX(-28%)']);
+        await expect.poll(moves).toEqual(['translateX(28%)', 'translateX(0px)', UNDER]);
         await page.getByTestId('tab-profile').tap();
         await expect(page.getByTestId('tab-profile')).toHaveAttribute('data-current', 'true');
         await page.getByTestId('tab-notes').tap();
         await expect(page).toHaveURL(atHome());
-        expect(await moves()).toEqual(['translateX(28%)', 'translateX(-28%)']);
+        expect(await moves()).toEqual(['translateX(28%)', 'translateX(0px)', UNDER]);
         await expect.poll(() => page.locator('[data-screen]').evaluate((el) => [el.style.transform, el.style.opacity]))
             .toEqual(['', '']);
         const easeOut = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
         expect(await page.evaluate(() => window.timings)).toEqual([
             {opacity: '0', duration: 300, easing: easeOut},
+            {duration: 300, easing: easeOut},
             {opacity: '1', duration: 300, easing: easeOut},
         ]);
     });
 
     test('the note an editor is left for slides in from the left', async ({page}) => {
         // arrange
-        await page.addInitScript(() => {
-            window.moves = [];
-            const animate = Element.prototype.animate;
-            Element.prototype.animate = function (keyframes, options) {
-                if (Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX')) {
-                    window.moves.push(keyframes[0].transform);
-                }
-                return animate.call(this, keyframes, options);
-            };
-        });
-        const moves = () => page.evaluate(() => window.moves);
+        const slides = await watchSlides(page);
         await page.goto(MAIN.url.dir(docs.doc.folder));
         await page.locator(`[data-testid=dir-row][data-path="${DOC}"]`).tap();
-        await expect.poll(moves).toEqual(['translateX(28%)']);
+        await expect.poll(slides).toEqual(['translateX(28%)']);
         await page.getByTestId('note-bar-edit').tap();
         await expect(page.getByTestId('editor')).toBeVisible();
 
@@ -788,68 +835,270 @@ test.describe('mobile', () => {
 
         // assert
         await expect(page).toHaveURL(MAIN.url.doc(DOC));
-        await expect.poll(moves).toEqual(['translateX(28%)', 'translateX(-28%)']);
+        await expect.poll(slides).toEqual(['translateX(28%)', 'translateX(-28%)']);
     });
 
     test('the way up to a folder the history wrote in another way slides in from the left', async ({page}) => {
         // arrange
         const above = 'e2e-mobile/up(1)';
         writeFixture(`${above}/note.md`, '# Up\n');
-        await page.addInitScript(() => {
-            window.moves = [];
-            const animate = Element.prototype.animate;
-            Element.prototype.animate = function (keyframes, options) {
-                if (Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX')) {
-                    window.moves.push(keyframes[0].transform);
-                }
-                return animate.call(this, keyframes, options);
-            };
-        });
-        const moves = () => page.evaluate(() => window.moves);
+        const slides = await watchSlides(page);
         await page.goto(MAIN.url.dir(above).replace('(1)', '%281%29'));
         await page.locator(`[data-screen] [data-testid=dir-row][data-path="${above}/note.md"]`).tap();
         await expect(page.locator('[data-screen] [data-testid=doc]')).toBeVisible();
-        await expect.poll(moves).toEqual(['translateX(28%)']);
+        await expect.poll(slides).toEqual(['translateX(28%)']);
 
         // act
         await page.getByTestId('topbar-up').tap();
 
         // assert
         await expect(page.locator(`[data-screen] [data-testid=dir-row][data-path="${above}/note.md"]`)).toBeVisible();
-        await expect.poll(moves).toEqual(['translateX(28%)', 'translateX(-28%)']);
+        await expect.poll(slides).toEqual(['translateX(28%)', 'translateX(0px)', UNDER]);
         removeFixture(above);
     });
 
     test('a back the browser takes moves nothing in a tab, and slides in from the left in an app', async ({page}) => {
         // arrange
-        await page.addInitScript(() => {
-            window.moves = [];
-            const animate = Element.prototype.animate;
-            Element.prototype.animate = function (keyframes, options) {
-                if (Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX')) {
-                    window.moves.push(keyframes[0].transform);
-                }
-                return animate.call(this, keyframes, options);
-            };
-        });
-        const moves = () => page.evaluate(() => window.moves);
+        const slides = await watchSlides(page);
         const folder = page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`);
         await page.goto(routes.home());
         await folder.tap();
         await expect(page).toHaveURL(MAIN.url.dir(docs.folder.path));
-        await expect.poll(moves).toEqual(['translateX(28%)']);
+        await expect.poll(slides).toEqual(['translateX(28%)']);
 
         // act & assert
         await page.goBack();
         await expect(folder).toBeVisible();
-        await stays(moves, ['translateX(28%)'], 300);
+        await stays(slides, ['translateX(28%)'], 300);
 
         await asStandalone(page);
         await page.goto(routes.home());
         await folder.tap();
-        await expect.poll(moves).toEqual(['translateX(28%)']);
+        await expect.poll(slides).toEqual(['translateX(28%)']);
         await page.goBack();
-        await expect.poll(moves).toEqual(['translateX(28%)', 'translateX(-28%)']);
+        await expect.poll(slides).toEqual(['translateX(28%)', 'translateX(-28%)']);
+    });
+
+    test.describe('asked ahead', () => {
+        test('a finger pressed on a row asks for its note, and the tap takes that answer', async ({page}) => {
+            // arrange
+            await page.goto(MAIN.url.dir(docs.doc.folder));
+            const row = page.locator(`[data-testid=dir-row][data-path="${DOC}"] a`);
+            await expect(row).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            const asked = watchAsked(page, (url) => (url.pathname.endsWith(`/api/page/${DOC}`) ? 'note' : undefined));
+
+            // act
+            const lift = await pressOn(page, row);
+            await expect.poll(() => asked).toEqual(['note ahead']);
+            await lift();
+
+            // assert
+            await expect(page).toHaveURL(MAIN.url.doc(DOC));
+            await expect(page.locator('[data-screen] [data-testid=doc]')).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            expect(asked).toEqual(['note ahead']);
+        });
+
+        test('a note whose answer asked ahead failed is asked for again by the tap', async ({page}) => {
+            // arrange
+            await page.goto(MAIN.url.dir(docs.doc.folder));
+            const row = page.locator(`[data-testid=dir-row][data-path="${DOC}"] a`);
+            await expect(row).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            await page.route(new RegExp(`/api/page/${DOC}$`), (route) => route.abort(), {times: 1});
+            const asked = watchAsked(page, (url) => (url.pathname.endsWith(`/api/page/${DOC}`) ? 'note' : undefined));
+
+            // act
+            const lift = await pressOn(page, row);
+            await expect.poll(() => asked).toEqual(['note ahead']);
+            await lift();
+
+            // assert
+            await expect(page.locator('[data-screen] [data-testid=doc]')).toBeVisible();
+            expect(asked).toEqual(['note ahead', 'note']);
+        });
+
+        test('a folder on screen warms the lists of its folders, and one opened from it shows before its fresh answer comes', async ({page}) => {
+            // arrange
+            const warmed = page.waitForResponse((response) => response.url().endsWith(`/api/dir/${docs.folder.path}`)
+                && response.request().headers()['x-scrawl-background'] === '1');
+            await page.goto(routes.home());
+            await warmed;
+            const held = await holdRoute(page, new RegExp(`/api/dir/${docs.folder.path}$`));
+
+            // act
+            await page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`).tap();
+
+            // assert
+            await held.reached;
+            await expect(page.locator(`[data-screen] [data-testid=dir-row][data-path="${docs.folder.entry}"]`)).toBeVisible();
+            held.release();
+        });
+
+        test('the menu of a note asks for its history and the version it opens on, and History takes both', async ({page}) => {
+            // arrange
+            await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
+            await expect(page.getByTestId('doc')).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            const asked = watchAsked(page, (url) => {
+                if (!url.pathname.includes('/api/history/') || url.searchParams.has('raw')) {
+                    return undefined;
+                }
+                return url.searchParams.has('rev') ? 'version' : 'history';
+            });
+
+            // act
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+            await expect.poll(() => asked).toEqual(['history ahead', 'version ahead']);
+            await page.getByTestId('note-menu-history').tap();
+
+            // assert
+            await expect(page.getByTestId('history-version')).toBeVisible();
+            await expect(page.getByTestId('history-detail-loading')).toHaveCount(0);
+            await page.waitForLoadState('networkidle');
+            expect(asked).toEqual(['history ahead', 'version ahead']);
+        });
+    });
+
+    test('the way up sends the page off as a copy while the folder slides in under it', async ({page}) => {
+        // arrange
+        const slides = await watchSlides(page);
+        await page.goto(routes.home());
+        await page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`).tap();
+        await expect.poll(slides).toEqual(['translateX(28%)']);
+        await settled(page);
+        const leaving = page.locator('[data-leaving]');
+
+        // act
+        await page.getByTestId('topbar-up').tap();
+
+        // assert
+        await expect(leaving).toHaveCount(1);
+        await expect(page).toHaveURL(atHome());
+        await expect.poll(slides).toEqual(['translateX(28%)', 'translateX(0px)', UNDER]);
+        await expect(leaving).toHaveCount(0);
+        await expect(page.locator(`[data-screen] [data-testid=dir-row][data-path="${docs.folder.path}"]`)).toBeVisible();
+    });
+
+    test('the way up while a folder still slides in sends it off from its place at rest, seen', async ({page}) => {
+        // arrange
+        await page.goto(routes.home());
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Animation.enable');
+        await cdp.send('Animation.setPlaybackRate', {playbackRate: 0.1});
+        await page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`).tap();
+        await expect(page.locator(`[data-screen] [data-testid=dir-row][data-path="${docs.folder.entry}"]`)).toBeVisible();
+
+        // act
+        await page.getByTestId('topbar-up').tap();
+
+        // assert
+        const copy = page.locator('[data-leaving] > *');
+        await expect(copy).toHaveCount(1);
+        expect(await copy.evaluate((el) => [el.style.opacity, el.style.transform])).toEqual(['', '']);
+        await cdp.send('Animation.setPlaybackRate', {playbackRate: 1});
+    });
+
+    test.describe('the same page', () => {
+        test('stays still while its history opens over it and is dragged down', async ({page}) => {
+            // arrange
+            const slides = await watchSlides(page);
+            await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
+            await expect(page.getByTestId('doc')).toBeVisible();
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+
+            // act & assert
+            await page.getByTestId('note-menu-history').tap();
+            await expect(page.getByTestId('version').first()).toBeVisible();
+            await openedMenu(page, 'history-dialog');
+            await stays(slides, [], 300);
+
+            const box = await page.getByTestId('history-dialog').boundingBox();
+            const head = {x: box.x + box.width / 2, y: box.y + 24};
+            await touchDrag(page, head, {x: head.x, y: head.y + box.height * 0.4}, {steps: 20, pauseMs: 20});
+            await expect(page).toHaveURL(READONLY.url.doc(DOC));
+            await expect(page.getByTestId('history-dialog')).toHaveCount(0);
+            await stays(slides, [], 300);
+        });
+
+        test('stays still while the history opens over a note at an address written another way', async ({page}) => {
+            // arrange
+            const note = `${HISTORY_FOLDER}/under (1)-${Date.now()}.md`;
+            const slides = await watchSlides(page);
+            await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
+            const saved = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${note}`), {content: '# Under\n', rev: ''});
+            expect(saved.status).toBe(200);
+            await page.goto(HISTORY.url.doc(note).replace('(1)', '%281%29'));
+            await expect(page.getByTestId('doc')).toBeVisible();
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+
+            // act
+            await page.getByTestId('note-menu-history').tap();
+
+            // assert
+            await expect(page).toHaveURL(HISTORY.url.history(note));
+            await expect(page.getByTestId('version').first()).toBeVisible();
+            await stays(slides, [], 300);
+        });
+
+        test('stays still in an app from the home screen when the history is gone back from', async ({page}) => {
+            // arrange
+            await asStandalone(page);
+            const slides = await watchSlides(page);
+            await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
+            await expect(page.getByTestId('doc')).toBeVisible();
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+            await page.getByTestId('note-menu-history').tap();
+            await expect(page.getByTestId('version').first()).toBeVisible();
+
+            // act
+            await page.goBack();
+
+            // assert
+            await expect(page).toHaveURL(READONLY.url.doc(DOC));
+            await expect(page.getByTestId('history-dialog')).toHaveCount(0);
+            await stays(slides, [], 300);
+        });
+
+        test('stays still on a link to its own heading', async ({page}) => {
+            // arrange
+            const note = 'e2e-mobile/anchor.md';
+            writeFixture(note, `[To the end](#the-end)\n\n${'Line.\n\n'.repeat(80)}## The end\n`);
+            const slides = await watchSlides(page);
+            await page.goto(routes.doc(note));
+
+            // act
+            await page.getByTestId('doc').getByRole('link', {name: 'To the end'}).tap();
+
+            // assert
+            await expect(page).toHaveURL(/#the-end$/);
+            await stays(slides, [], 300);
+            removeFixture(note);
+        });
+
+        test('stays still in an app from the home screen when a link to its own heading is gone back from', async ({page}) => {
+            // arrange
+            const note = 'e2e-mobile/anchor-back.md';
+            writeFixture(note, `[To the end](#the-end)\n\n${'Line.\n\n'.repeat(80)}## The end\n`);
+            await asStandalone(page);
+            const slides = await watchSlides(page);
+            await page.goto(routes.doc(note));
+            await page.getByTestId('doc').getByRole('link', {name: 'To the end'}).tap();
+            await expect(page).toHaveURL(/#the-end$/);
+
+            // act
+            await page.goBack();
+
+            // assert
+            await expect(page).toHaveURL(MAIN.url.doc(note));
+            await stays(slides, [], 300);
+            removeFixture(note);
+        });
     });
 
     test.describe('a swipe from the left edge', () => {
@@ -880,11 +1129,16 @@ test.describe('mobile', () => {
 
         async function swipeAndTap(page, testId) {
             const box = await page.getByTestId(testId).boundingBox();
-            await swipe(page, 300);
+            const left = page.url();
             const cdp = await page.context().newCDPSession(page);
+            await cdp.send('Animation.enable');
+            await cdp.send('Animation.setPlaybackRate', {playbackRate: 0.1});
+            await swipe(page, 300);
+            await expect(page).not.toHaveURL(left);
             const point = {x: box.x + box.width / 2, y: box.y + box.height / 2};
             await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [point]});
             await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+            await cdp.send('Animation.setPlaybackRate', {playbackRate: 1});
         }
 
         async function addTouchSender(page) {
@@ -929,6 +1183,41 @@ test.describe('mobile', () => {
                 return taken;
             }, {start, moves, end});
         }
+
+        test('a swipe from a note whose history was opened, picked in and dragged down goes back to its folder', async ({page}) => {
+            // arrange
+            const above = `${HISTORY_FOLDER}/swiped-${Date.now()}`;
+            const note = `${above}/note.md`;
+            await asStandalone(page);
+            await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
+            const created = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${note}`), {content: '# One\n', rev: ''});
+            const edited = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${note}`), {content: '# Two\n', rev: JSON.parse(created.body).rev});
+            expect(edited.status).toBe(200);
+            await page.goto(HISTORY.url.dir(above));
+            const folderEntry = await page.evaluate(() => window.history.state.idx);
+            await page.locator(`[data-screen] [data-testid=dir-row][data-path="${note}"]`).tap();
+            await expect(page.locator('[data-screen] [data-testid=doc]')).toBeVisible();
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+            await page.getByTestId('note-menu-history').tap();
+            await expect(page.getByTestId('version')).toHaveCount(2);
+            await openedMenu(page, 'history-dialog');
+            await page.getByTestId('version').nth(1).getByTestId('version-when').tap();
+            const box = await page.getByTestId('history-dialog').boundingBox();
+            const head = {x: box.x + box.width / 2, y: box.y + 24};
+            await touchDrag(page, head, {x: head.x, y: head.y + box.height * 0.4}, {steps: 20, pauseMs: 20});
+            await expect(page.getByTestId('history-dialog')).toHaveCount(0);
+            await expect(page).toHaveURL(HISTORY.url.doc(note));
+            await settled(page);
+
+            // act
+            await swipe(page, 300);
+
+            // assert
+            await expect(page).toHaveURL(HISTORY.url.dir(above));
+            await expect(page.locator(`[data-screen] [data-testid=dir-row][data-path="${note}"]`)).toBeVisible();
+            expect(await page.evaluate(() => window.history.state.idx)).toBe(folderEntry);
+        });
 
         test('every move of a drag from the edge is the drag\'s, and the page is a layer while it is dragged', async ({page}) => {
             // arrange
@@ -1329,11 +1618,13 @@ test.describe('mobile', () => {
             // act
             await page.goto(routes.doc(DOC));
             await expect(page.getByTestId('doc')).toBeVisible();
-            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 4, y}]});
-            for (const x of [40, 120, 200, 300]) {
-                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}]});
+            const startedAt = Date.now() / 1000;
+            const at = (step) => startedAt + step * 0.008;
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 4, y}], timestamp: at(0)});
+            for (const [step, x] of [40, 120, 200, 300].entries()) {
+                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}], timestamp: at(step + 1)});
             }
-            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: [], timestamp: at(5)});
             await expect.poll(leaves).toHaveLength(1);
             const [fast] = await leaves();
 
@@ -2251,6 +2542,26 @@ test.describe('mobile', () => {
     test.describe('a tablet', () => {
         test.use({viewport: {width: 1024, height: 768}});
 
+        test('a finger pressed on a row of the table asks for its note, and the tap takes that answer', async ({page}) => {
+            // arrange
+            await page.goto(MAIN.url.dir(docs.doc.folder));
+            const row = page.locator(`[data-testid=dir-table] [data-testid=dir-row][data-path="${DOC}"]`);
+            await expect(row).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            const asked = watchAsked(page, (url) => (url.pathname.endsWith(`/api/page/${DOC}`) ? 'note' : undefined));
+
+            // act
+            const lift = await pressOn(page, row);
+            await expect.poll(() => asked).toEqual(['note ahead']);
+            await lift();
+
+            // assert
+            await expect(page).toHaveURL(MAIN.url.doc(DOC));
+            await expect(page.getByTestId('doc')).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            expect(asked).toEqual(['note ahead']);
+        });
+
         test('a touch beside a menu that never became a tap does not close the next one', async ({page}) => {
             // arrange
             await page.goto(routes.home());
@@ -2881,6 +3192,7 @@ test.describe('mobile', () => {
             await page.getByTestId('tree-row-menu-move').tap();
             await expect.poll(async () => Math.round((await page.getByTestId('move-dialog').boundingBox()).width))
                 .toBe(page.viewportSize().width);
+            await openedMenu(page, 'move-dialog');
             await shot(page, 'mobile-move');
 
             await page.getByTestId('move-input').fill('into');
@@ -2907,6 +3219,7 @@ test.describe('mobile', () => {
             await rowOf(page, file).getByTestId('tree-row-menu').tap();
             await openedMenu(page, 'tree-row-menu-dropdown');
             await page.getByTestId('tree-row-menu-move').tap();
+            await openedMenu(page, 'move-dialog');
             await page.getByTestId('move-input').fill(nameOf(FOLDER));
             const here = page.locator(`[data-testid=move-place][data-path="${FOLDER}"]`);
             await expect(here).toHaveAttribute('data-current', 'true');
@@ -2941,6 +3254,97 @@ test.describe('mobile', () => {
             await expect(page.getByTestId('move-dialog')).toHaveCount(0);
             await expect(page).toHaveURL(MAIN.url.dir(FOLDER));
             expect(fs.existsSync(fixtureFile(file))).toBe(true);
+        });
+
+        test('the ✕ of Move to slides the sheet down before it goes', async ({page}) => {
+            // arrange
+            const file = `${FOLDER}/slide-down.md`;
+            writeFixture(file, '# Slide down\n');
+            await page.goto(MAIN.url.dir(FOLDER));
+            await rowOf(page, file).getByTestId('tree-row-menu').tap();
+            await openedMenu(page, 'tree-row-menu-dropdown');
+            await page.getByTestId('tree-row-menu-move').tap();
+            await openedMenu(page, 'move-dialog');
+            const leftBy = await watchStyle(page, '[data-testid=move-dialog]', 'transform');
+            const slid = await watchTop(page, '[data-testid=move-dialog]');
+
+            // act
+            await page.getByTestId('move-dialog').getByTestId('sheet-close').tap();
+
+            // assert
+            await expect(page.getByTestId('move-dialog')).toHaveCount(0);
+            const folderAt = new URL(MAIN.url.dir(FOLDER)).pathname;
+            expect(await leftBy()).toEqual([{path: folderAt, value: 'translateY(0px)'}, {path: folderAt, value: 'translateY(100%)'}]);
+            expect(await slid()).toBeGreaterThan(2);
+            removeFixture(file);
+        });
+
+        test('Move to dragged down by its head slides down before it goes', async ({page}) => {
+            // arrange
+            const file = `${FOLDER}/dragged-down.md`;
+            writeFixture(file, '# Dragged down\n');
+            await page.goto(MAIN.url.dir(FOLDER));
+            await rowOf(page, file).getByTestId('tree-row-menu').tap();
+            await openedMenu(page, 'tree-row-menu-dropdown');
+            await page.getByTestId('tree-row-menu-move').tap();
+            await openedMenu(page, 'move-dialog');
+            const leftBy = await watchStyle(page, '[data-testid=move-dialog]', 'transform');
+            const box = await page.getByTestId('move-dialog').boundingBox();
+            const head = {x: box.x + box.width / 2, y: box.y + 24};
+
+            // act
+            await touchDrag(page, head, {x: head.x, y: head.y + box.height * 0.4}, {steps: 20, pauseMs: 20});
+
+            // assert
+            await expect(page.getByTestId('move-dialog')).toHaveCount(0);
+            const folderAt = new URL(MAIN.url.dir(FOLDER)).pathname;
+            expect(await leftBy()).toEqual([{path: folderAt, value: 'translateY(0px)'}, {path: folderAt, value: 'translateY(100%)'}]);
+            expect(fs.existsSync(fixtureFile(file))).toBe(true);
+            removeFixture(file);
+        });
+
+        test('Move in Move to slides the sheet down while the note moves', async ({page}) => {
+            // arrange
+            const file = `${FOLDER}/slides-and-moves.md`;
+            const target = `${FOLDER}/slides-into`;
+            writeFixture(file, '# Slides and moves\n');
+            fs.mkdirSync(fixtureFile(target), {recursive: true});
+            await page.goto(MAIN.url.dir(FOLDER));
+            await rowOf(page, file).getByTestId('tree-row-menu').tap();
+            await openedMenu(page, 'tree-row-menu-dropdown');
+            await page.getByTestId('tree-row-menu-move').tap();
+            await openedMenu(page, 'move-dialog');
+            await page.getByTestId('move-input').fill(nameOf(target));
+            await page.locator(`[data-testid=move-place][data-path="${target}"]`).tap();
+            const leftBy = await watchStyle(page, '[data-testid=move-dialog]', 'transform');
+            const atRest = await page.getByTestId('move-dialog').boundingBox();
+            await page.evaluate(() => {
+                window.sheetTopsAtMove = [];
+                window.takenShown = false;
+                new MutationObserver(() => {
+                    window.takenShown ||= document.querySelector('[data-testid=move-taken]') !== null;
+                }).observe(document.body, {subtree: true, childList: true});
+                const send = window.fetch;
+                window.fetch = function (input, init) {
+                    if (String(input).endsWith('/api/move')) {
+                        window.sheetTopsAtMove.push(document.querySelector('[data-testid=move-dialog]').getBoundingClientRect().top);
+                    }
+                    return send.call(this, input, init);
+                };
+            });
+
+            // act
+            await page.getByTestId('move-submit').tap();
+
+            // assert
+            await expect(page.getByTestId('move-dialog')).toHaveCount(0);
+            const folderAt = new URL(MAIN.url.dir(FOLDER)).pathname;
+            expect(await leftBy()).toEqual([{path: folderAt, value: 'translateY(0px)'}, {path: folderAt, value: 'translateY(100%)'}]);
+            expect(await page.evaluate(() => window.sheetTopsAtMove)).toEqual([atRest.y]);
+            expect(await page.evaluate(() => window.takenShown)).toBe(false);
+            await expect.poll(() => fs.existsSync(fixtureFile(`${target}/${nameOf(file)}`))).toBe(true);
+            removeFixture(target);
+            removeFixture(file);
         });
 
         test('a tap on the folder in the toast of a move opens it and leaves the toast with its Undo', async ({page}) => {
@@ -3239,6 +3643,22 @@ test.describe('mobile', () => {
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(routes.doc(DOC));
     });
 
+    test('the spaces of the profile are there as it opens, while their fresh answer is still on its way', async ({page}) => {
+        // arrange
+        const asked = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/spaces');
+        await page.goto(routes.home());
+        const spaces = await (await asked).json();
+        const held = await holdRoute(page, /\/api\/spaces$/);
+
+        // act
+        await page.getByTestId('tab-profile').tap();
+
+        // assert
+        await held.reached;
+        await expect(page.getByTestId('profile-space-item')).toContainText(spaces.map((entry) => entry.label));
+        held.release();
+    });
+
     test('the Profile tab opens the profile page with the account, the spaces, the theme and Sign out', async ({page}) => {
         // act
         await openProfile(page);
@@ -3451,6 +3871,22 @@ test.describe('mobile', () => {
         await page.goto(routes.edit(DOC));
         await expect(page.getByTestId('editor')).toBeVisible();
         expect(await overscroll()).toBe('none');
+    });
+
+    test('an app from the home screen is not zoomed by a pinch or a double tap, a tab of Safari is', async ({page}) => {
+        // act
+        await page.goto(routes.doc(DOC));
+        await expect(page.getByTestId('doc')).toBeVisible();
+
+        // assert
+        const inTab = await page.getByTestId('doc').locator('p').first().evaluate((el) => getComputedStyle(el).touchAction);
+        const inApp = await page.evaluate(() => Array.from(document.styleSheets)
+            .flatMap((sheet) => Array.from(sheet.cssRules))
+            .filter((rule) => rule instanceof CSSMediaRule && rule.conditionText === '(display-mode: standalone)')
+            .flatMap((rule) => Array.from(rule.cssRules))
+            .filter((rule) => rule.selectorText === '*')
+            .map((rule) => rule.style.touchAction));
+        expect([inTab, inApp]).toEqual(['auto', ['pan-x pan-y']]);
     });
 
     test('a folder list that fits the screen does not scroll', async ({page}) => {
@@ -4085,6 +4521,153 @@ test.describe('mobile', () => {
         await expect.poll(onPage).toBeLessThanOrEqual(before + 2);
     });
     }
+
+    const placeFiller = (mark) => Array.from({length: 12}, (_, index) =>
+        `Абзац ${mark}-${index}: длинная строка, которая в редакторе на телефоне переносится `
+        + 'на несколько рядов, а на странице занимает меньше места.').join('\n\n');
+    const placeNote = `# Начало\n\n${placeFiller('a')}\n\n## Середина\n\n${placeFiller('b')}\n\n## Конец\n\n${placeFiller('c')}\n`;
+
+    for (const wrap of ['true', 'false']) {
+        test(`the wrap button keeps the line with the cursor where it was on the screen, from wrap ${wrap}`, async ({page}) => {
+        // arrange
+        await page.addInitScript((value) => localStorage.setItem('scrawl.editor.wrap', value), wrap);
+        writeFixture(SCRATCH, placeNote);
+        await page.goto(routes.edit(SCRATCH));
+        await expect(page.locator('.cm-line').first()).toBeVisible();
+        await scrollSourceTo(page, '## Середина');
+        await page.locator('.cm-line', {hasText: 'Абзац b-1:'}).tap();
+        await expect(page.getByTestId('editor-wrap')).toBeVisible();
+        const before = await caretTop(page);
+
+        // act
+        await page.getByTestId('editor-wrap').tap();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', wrap === 'true' ? 'false' : 'true');
+        await staysNear(() => caretTop(page), before);
+        expect(await sourceScrollLeft(page)).toBe(0);
+
+        // act
+        await page.getByTestId('editor-wrap').tap();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', wrap);
+        await staysNear(() => caretTop(page), before);
+        expect(await sourceScrollLeft(page)).toBe(0);
+    });
+    }
+
+    test('the wrap button keeps the line at the top when the cursor is off the screen', async ({page}) => {
+        // arrange
+        await page.addInitScript(() => localStorage.setItem('scrawl.editor.wrap', 'true'));
+        writeFixture(SCRATCH, placeNote);
+        await page.goto(routes.edit(SCRATCH));
+        await expect(page.locator('.cm-line').first()).toBeVisible();
+        await page.locator('.cm-line', {hasText: 'Абзац a-1:'}).tap();
+        await expect(page.locator('[data-testid=editor-source] .cm-content')).toBeFocused();
+        await scrollSourceTo(page, '## Конец');
+        const before = await sourceLineTop(page, '## Конец');
+
+        // act
+        await page.getByTestId('editor-wrap').tap();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'false');
+        await staysNear(() => sourceLineTop(page, '## Конец'), before);
+    });
+
+    test('the wrap button keeps the line where the cursor was drawn at the end of a wrapped row', async ({page}) => {
+        // arrange
+        await page.addInitScript(() => localStorage.setItem('scrawl.editor.wrap', 'true'));
+        writeFixture(SCRATCH, placeNote);
+        await page.goto(routes.edit(SCRATCH));
+        await expect(page.locator('.cm-line').first()).toBeVisible();
+        await scrollSourceTo(page, '## Середина');
+        const line = page.locator('.cm-line', {hasText: 'Абзац b-1:'});
+        await line.tap({position: {x: 8, y: 4}});
+        await page.keyboard.press('End');
+        await expect.poll(() => line.evaluate((el) => {
+            const caret = el.closest('[data-testid=editor-source]').querySelector('.cm-cursor-primary').getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return caret.left > box.left + box.width / 2 && caret.top < box.top + 8;
+        })).toBe(true);
+        const before = await caretTop(page);
+
+        // act
+        await page.getByTestId('editor-wrap').tap();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'false');
+        await staysNear(() => caretTop(page), before);
+
+        // act
+        await page.getByTestId('editor-wrap').tap();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'true');
+        await staysNear(() => caretTop(page), before);
+    });
+
+    test('the wrap button keeps the line at the top when the cursor is out of sight sideways', async ({page}) => {
+        // arrange
+        await page.addInitScript(() => localStorage.setItem('scrawl.editor.wrap', 'false'));
+        writeFixture(SCRATCH, placeNote);
+        await page.goto(routes.edit(SCRATCH));
+        await expect(page.locator('.cm-line').first()).toBeVisible();
+        await scrollSourceTo(page, '## Середина');
+        await page.locator('.cm-line', {hasText: 'Абзац b-1:'}).tap({position: {x: 8, y: 4}});
+        await expect(page.getByTestId('editor-keyboard-bar')).toBeVisible();
+        await page.keyboard.press('End');
+        await expect.poll(() => page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => {
+            const caret = el.querySelector('.cm-cursor-primary').getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return caret.left > box.left + box.width / 2 && caret.right <= box.right;
+        })).toBe(true);
+        await page.locator('[data-testid=editor-source] .cm-scroller').evaluate((el) => {
+            el.scrollLeft = 0;
+        });
+        await stays(() => sourceScrollLeft(page), 0, 300);
+        await expect(page.locator('[data-testid=editor-source] .cm-content')).toBeFocused();
+        const before = await sourceLineTop(page, '## Середина');
+
+        // act
+        await page.getByTestId('editor-wrap').tap();
+
+        // assert
+        await expect(page.getByTestId('editor-wrap')).toHaveAttribute('aria-pressed', 'true');
+        await staysNear(() => sourceLineTop(page, '## Середина'), before);
+    });
+
+    test('Text, Preview and Changes keep the place scrolled to in the one left', async ({page}) => {
+        // arrange
+        writeFixture(SCRATCH, placeNote);
+        await page.goto(routes.edit(SCRATCH));
+        await expect(page.locator('.cm-line').first()).toBeVisible();
+        await scrollSourceTo(page, '## Середина');
+        const inSource = await sourceLineTop(page, '## Середина');
+
+        // act
+        await page.getByTestId('editor-tab-preview').tap();
+
+        // assert
+        await staysNear(() => previewHeadingTop(page, 'Середина'), inSource);
+
+        // act
+        const inPreview = await scrollPreviewTo(page, 'Конец', 20);
+        await page.getByTestId('editor-tab-source').tap();
+
+        // assert
+        await staysNear(() => sourceLineTop(page, '## Конец'), inPreview);
+
+        // act
+        await scrollSourceTo(page, '## Середина');
+        await page.getByTestId('editor-tab-changes').tap();
+        await expect(page.getByTestId('editor-source')).toHaveCount(0);
+        await page.getByTestId('editor-tab-source').tap();
+
+        // assert
+        await staysNear(() => sourceLineTop(page, '## Середина'), inSource);
+    });
 
     test('with wrap off a touch screen scrolls the text up and down in the pane and sideways in the editor', async ({page}) => {
         // arrange
@@ -4773,6 +5356,36 @@ test.describe('mobile', () => {
         await shot(page, 'mobile-history');
     });
 
+    for (const anchoring of ['auto', 'none']) {
+        test(`a version picked under an open one with a long change stays where it was tapped, with scroll anchoring ${anchoring}`, async ({page}) => {
+            // arrange
+            const note = `${HISTORY_FOLDER}/long-${anchoring}-${Date.now()}.md`;
+            const paragraphs = Array.from({length: 80}, (_, index) => `Абзац ${index + 1}.`).join('\n\n');
+            const short = Array.from({length: 10}, (_, index) => `# Короткая ${index + 1}\n`);
+            await signIn(page, {baseURL: HISTORY.baseURL, from: routes.edit(note)});
+            for (const body of [...short, `${short.at(-1)}\n${paragraphs}\n`]) {
+                await setSource(page, body);
+                await save(page);
+            }
+            await page.goto(HISTORY.url.history(note));
+            await expect(page.getByTestId('version')).toHaveCount(short.length + 1);
+            await expect(page.getByTestId('rendered-diff')).toBeVisible();
+            await openedMenu(page, 'history-dialog');
+            await page.addStyleTag({content: `* { overflow-anchor: ${anchoring}; }`});
+            const picked = page.getByTestId('version').nth(1);
+            await picked.evaluate((el) => el.scrollIntoView({block: 'start', behavior: 'instant'}));
+            const before = Math.round((await picked.boundingBox()).y);
+
+            // act
+            await picked.tap();
+
+            // assert
+            await expect(picked).toHaveAttribute('data-selected', 'true');
+            await expect(page.getByTestId('history-version')).toContainText(short.at(-1).slice(2).trim());
+            await staysNear(async () => Math.round((await picked.boundingBox()).y), before);
+        });
+    }
+
     test('Restore in the history sheet asks first and then brings the picked version back', async ({page}) => {
         // arrange
         const note = `${HISTORY_FOLDER}/restored-${Date.now()}.md`;
@@ -4786,14 +5399,13 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(2);
         await expect(page.getByTestId('version-undo')).toHaveText('Undo This Change');
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint')).toHaveText('Takes out only this change. Later changes stay.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Takes out only this change. Later changes stay.']);
 
         // act
         await page.getByTestId('version').nth(1).tap();
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await expect(page.getByTestId('version-restore')).toHaveText('Restore This Version');
-        await expect(page.getByTestId('history-actions-hint'))
-            .toHaveText('Brings the whole note back to this version. This version created the note.');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Brings the whole note back to this version.', 'This version created the note.']);
         await page.getByTestId('version-restore').tap();
         await expect(page.locator('.mantine-Modal-title')).toHaveText(text.modal.restore);
         await page.getByTestId('modal-confirm').tap();
@@ -4824,9 +5436,7 @@ test.describe('mobile', () => {
         const restore = page.getByTestId('version-restore');
         await expect(undo).toHaveText('Undo Change');
         await expect(restore).toHaveText('Restore Version');
-        await expect(page.getByTestId('history-actions-hint')).toHaveText(
-            'Undo removes only this change. Restore returns the whole note to this version.',
-        );
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Undo removes only this change.', 'Restore returns the whole note to this version.']);
         const left = await undo.boundingBox();
         const right = await restore.boundingBox();
         expect(right.y, 'the two share a row').toBeCloseTo(left.y, 0);
@@ -4871,6 +5481,57 @@ test.describe('mobile', () => {
         await expect(page.locator('[data-testid=toast][data-kind="ok"]')).toContainText(text.toast.undone);
         await expect.poll(() => readFixture(note, HISTORY)).toBe(first);
         await expect(page.getByTestId('version')).toHaveCount(3);
+    });
+
+    test('the sheet of a file has History after Download, and it opens the versions of the file', async ({page}) => {
+        // arrange
+        const file = `${HISTORY_FOLDER}/plain-${Date.now()}.txt`;
+        await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
+        const saved = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${file}`), {content: 'just text\n', rev: ''});
+        expect(saved.status).toBe(200);
+        await page.goto(HISTORY.url.doc(file));
+
+        // act
+        await page.getByTestId('file-menu').tap();
+
+        // assert
+        await openedMenu(page, 'file-menu-dropdown');
+        expect(await page.getByTestId('file-menu-dropdown').locator('[data-testid^=file-]')
+            .evaluateAll((items) => items.map((el) => el.dataset.testid))).toEqual([
+            'file-download', 'file-menu-history', 'file-menu-copy-link', 'file-menu-rename', 'file-menu-move', 'file-menu-delete',
+        ]);
+
+        // act
+        await page.getByTestId('file-menu-history').tap();
+
+        // assert
+        await expect(page).toHaveURL(HISTORY.url.history(file));
+        await expect(page.getByTestId('history-dialog')).toBeVisible();
+        await expect(page.getByTestId('version')).toHaveCount(1);
+        await expect(page.getByTestId('history-diff')).toContainText('just text');
+        await openedMenu(page, 'history-dialog');
+        await shot(page, 'mobile-history-file');
+    });
+
+    test('the ✕ of the history slides the sheet down, then goes to the note, which stays still', async ({page}) => {
+        // arrange
+        const slides = await watchSlides(page);
+        await signIn(page, {baseURL: READONLY.baseURL, from: routes.history(DOC)});
+        await expect(page.getByTestId('version').first()).toBeVisible();
+        await openedMenu(page, 'history-dialog');
+        const leftBy = await watchStyle(page, '[data-testid=history-dialog]', 'transform');
+        const slid = await watchTop(page, '[data-testid=history-dialog]');
+
+        // act
+        await page.getByTestId('history-dialog').getByTestId('sheet-close').tap();
+
+        // assert
+        await expect(page).toHaveURL(READONLY.url.doc(DOC));
+        await expect(page.getByTestId('history-dialog')).toHaveCount(0);
+        const sheetAt = new URL(READONLY.url.history(DOC)).pathname;
+        expect(await leftBy()).toEqual([{path: sheetAt, value: 'translateY(0px)'}, {path: sheetAt, value: 'translateY(100%)'}]);
+        expect(await slid()).toBeGreaterThan(2);
+        await stays(slides, [], 300);
     });
 
     test('the history sheet of a read-only space lists the versions and offers no Restore', async ({page}) => {
@@ -5265,6 +5926,7 @@ test.describe('mobile', () => {
 
     test('a sheet that closed leaves the page live behind it', async ({page}) => {
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().tap();
         await expect(page.getByTestId('doc-lightbox-image')).toBeVisible();
 
@@ -5277,6 +5939,36 @@ test.describe('mobile', () => {
 
         await page.getByTestId('doc-image').first().tap();
         await expect(page.getByTestId('doc-lightbox-image')).toBeVisible();
+    });
+
+    test('a sheet slides in the first time it opens', async ({page}) => {
+        // arrange
+        await page.goto(routes.doc(DOC));
+        await expect(page.getByTestId('doc')).toBeVisible();
+        const slid = await watchTop(page, '[data-testid=note-menu-dropdown]');
+
+        // act
+        await page.getByTestId('note-menu').tap();
+        await openedMenu(page, 'note-menu-dropdown');
+
+        // assert
+        expect(await slid()).toBeGreaterThan(2);
+    });
+
+    test('the history sheet slides in when it opens', async ({page}) => {
+        // arrange
+        await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.getByTestId('note-menu').tap();
+        await openedMenu(page, 'note-menu-dropdown');
+        const slid = await watchTop(page, '[data-testid=history-dialog]');
+
+        // act
+        await page.getByTestId('note-menu-history').tap();
+        await openedMenu(page, 'history-dialog');
+
+        // assert
+        expect(await slid()).toBeGreaterThan(2);
     });
 
     test.describe('a sheet dragged down by its head', () => {
@@ -5312,6 +6004,23 @@ test.describe('mobile', () => {
             await expect.poll(() => sheet.evaluate((el) => getComputedStyle(el).translate)).toBe('none');
             await stays(() => sheet.isVisible(), true, SETTLE_WAIT_MS);
             expect(await sheet.boundingBox()).toEqual(box);
+        });
+
+        test('a little and let go, then its ✕ slides it down', async ({page}) => {
+            // arrange
+            const sheet = page.getByTestId('note-menu-dropdown');
+            const box = await openNoteSheet(page);
+            const head = {x: box.x + box.width / 2, y: box.y + 24};
+            await touchDrag(page, head, {x: head.x, y: head.y + 40}, {steps: 4, pauseMs: 40});
+            await expect.poll(() => sheet.evaluate((el) => getComputedStyle(el).translate)).toBe('none');
+            const slid = await watchTop(page, '[data-testid=note-menu-dropdown]');
+
+            // act
+            await sheet.getByTestId('sheet-close').tap();
+
+            // assert
+            await expect(sheet).toHaveCount(0);
+            expect(await slid()).toBeGreaterThan(2);
         });
 
         test('by a fast flick closes it', async ({page}) => {
@@ -5350,7 +6059,7 @@ test.describe('mobile', () => {
             // arrange
             await page.goto(routes.doc(DOC));
             await page.getByTestId('note-bar-outline').tap();
-            await expect(page.getByTestId('toc-entry').first()).toBeVisible();
+            await openedMenu(page, 'toc-drawer');
             const box = await page.getByTestId('toc-drawer').boundingBox();
             const head = {x: box.x + box.width / 2, y: box.y + 24};
 
@@ -5368,7 +6077,7 @@ test.describe('mobile', () => {
             writeFixture(doc, `# Long outline\n\n${sections}`);
             await page.goto(routes.doc(doc));
             await page.getByTestId('note-bar-outline').tap();
-            await expect(page.getByTestId('toc-entry').first()).toBeVisible();
+            await openedMenu(page, 'toc-drawer');
             const list = page.getByTestId('toc-drawer').locator('.mantine-Drawer-body');
             const end = await list.evaluate((el) => {
                 el.scrollTop = el.scrollHeight;
@@ -5391,7 +6100,7 @@ test.describe('mobile', () => {
             // arrange
             await page.goto(routes.doc(DOC));
             await page.getByTestId('note-bar-outline').tap();
-            await expect(page.getByTestId('toc-entry').first()).toBeVisible();
+            await openedMenu(page, 'toc-drawer');
             const box = await page.getByTestId('toc-drawer').boundingBox();
             const head = {x: box.x + box.width / 2, y: box.y + 24};
 
@@ -5406,6 +6115,7 @@ test.describe('mobile', () => {
     test('the image viewer stays on a tap on the picture and closes on a tap beside it', async ({page}) => {
         // arrange
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         const image = page.getByTestId('doc-image').first();
         await expect(image).toBeVisible();
         await image.tap();
@@ -5475,6 +6185,7 @@ test.describe('mobile', () => {
     test('a picture pulled down far enough closes the viewer', async ({page}) => {
         // arrange
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().tap();
         const picture = page.getByTestId('doc-lightbox-image');
         await expect(picture).toBeVisible();
@@ -5492,6 +6203,7 @@ test.describe('mobile', () => {
     test('a picture pulled a little and let go slowly comes back and the viewer stays', async ({page}) => {
         // arrange
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().tap();
         const picture = page.getByTestId('doc-lightbox-image');
         await expect(picture).toBeVisible();
@@ -5510,6 +6222,7 @@ test.describe('mobile', () => {
     test.describe('a picture pulled in the viewer', () => {
         async function openPicture(page) {
             await page.goto(routes.doc(docs.illustrated.doc));
+            await noteDrawn(page);
             await page.getByTestId('doc-image').first().tap();
             const picture = page.getByTestId('doc-lightbox-image');
             await expect(picture).toBeVisible();
@@ -5595,6 +6308,7 @@ test.describe('mobile', () => {
     test('a double tap zooms the picture in the viewer and another fits it back', async ({page}) => {
         // arrange
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().tap();
         const picture = page.getByTestId('doc-lightbox-image');
         await expect(picture).toBeVisible();

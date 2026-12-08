@@ -170,7 +170,6 @@
       "_rolldown-runtime.js",
       "_naming.js",
       "_Hint.js",
-      "_screenMotion.js",
       "_icons.js"
     ]
   },
@@ -772,6 +771,7 @@
       "node_modules/katex/dist/katex.mjs",
       "src/pages/NotePage.tsx",
       "src/pages/EditPage.tsx",
+      "src/pages/HistoryPage.tsx",
       "src/shell/SearchDialog.tsx",
       "src/shell/MoveDialog.tsx",
       "src/shell/ResetDialog.tsx",
@@ -779,7 +779,6 @@
       "src/pages/SearchPage.tsx",
       "src/pages/RecentPage.tsx",
       "src/pages/ProfilePage.tsx",
-      "src/pages/HistoryPage.tsx",
       "src/pages/NotFoundPage.tsx",
       "src/pages/RunPage.tsx"
     ],
@@ -2819,13 +2818,13 @@
       "_rolldown-runtime.js",
       "_naming.js",
       "_Segmented.js",
+      "_anchor.js",
       "_Hint.js",
       "_Stack.js",
       "_Text.js",
       "_AsyncContent.js",
       "_storage.js",
       "_client.js",
-      "_errors.js",
       "_NoteExtensions.js",
       "_icons.js",
       "index.html",
@@ -2914,6 +2913,7 @@
       "_Hint.js",
       "_useVisibleArea.js",
       "_client.js",
+      "_screenMotion.js",
       "_icons.js",
       "index.html"
     ],

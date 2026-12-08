@@ -1322,6 +1322,18 @@ func TestRev(t *testing.T) {
 	assert.Equal(t, Rev(nil), Rev([]byte{}))
 }
 
+func TestReadRev(t *testing.T) {
+	// arrange
+	data := []byte("hi")
+
+	// act
+	got, err := ReadRev(bytes.NewReader(data))
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, Rev(data), got)
+}
+
 func TestOpString(t *testing.T) {
 	tests := []struct {
 		name string

@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 
-import { answerKeys, useApi } from '../api/useApi';
+import { answerKeys, pageOf, useApi } from '../api/useApi';
 import { usePlatform } from '../platform';
 import { useReaderExtensions } from '../shell/extensions';
 
@@ -15,7 +15,7 @@ export interface DocumentViewProps {
 export function DocumentView({ path }: DocumentViewProps): JSX.Element {
   const { source } = usePlatform();
   const { FileView } = useReaderExtensions();
-  const state = useApi((signal) => source.page(path, { signal }), [source, path], answerKeys.page(path));
+  const state = useApi((signal) => pageOf(source, path, signal), [source, path], answerKeys.page(path));
 
   return (
     <AsyncContent state={state} testId="doc" page>

@@ -3,9 +3,11 @@ package history
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -134,27 +136,36 @@ func (s *Service) commitLocked(ctx context.Context, actor, msg string, paths []s
 }
 
 func (s *Service) stage(ctx context.Context, paths []string, timeout time.Duration) error {
-	var stdin bytes.Buffer
-	for _, p := range paths {
-		stdin.WriteString(p)
-		stdin.WriteByte(0)
-	}
-	args := []string{"add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"}
-	if s.cfg.TrackAll {
+	args := []string{"add", "-A", "--sparse", "--pathspec-from-file=-", "--pathspec-file-nul"}
+	if s.cfg.TrackIgnored {
 		args = append(args, "-f")
 	}
-	_, err := s.run(ctx, command{args: args, stdin: stdin.Bytes(), timeout: timeout})
+	_, err := s.run(ctx, command{args: args, stdin: nulList(paths), timeout: timeout, exitOne: true})
+	if errors.Is(err, errExitOne) {
+		return nil
+	}
 	return err
+}
+
+func nulList(paths []string) []byte {
+	var res bytes.Buffer
+	for _, p := range paths {
+		res.WriteString(p)
+		res.WriteByte(0)
+	}
+	return res.Bytes()
 }
 
 func (s *Service) stageable(ctx context.Context, paths []string, timeout time.Duration) ([]string, error) {
 	res, missing := make([]string, 0, len(paths)), make([]string, 0)
 	for _, p := range paths {
-		if s.exists(p) {
+		fi, err := s.files.Stat(p)
+		switch {
+		case err != nil:
+			missing = append(missing, p)
+		case !fi.IsDir() || s.cfg.TrackIgnored:
 			res = append(res, p)
-			continue
 		}
-		missing = append(missing, p)
 	}
 	if len(missing) == 0 {
 		return res, nil
@@ -164,12 +175,28 @@ func (s *Service) stageable(ctx context.Context, paths []string, timeout time.Du
 		return nil, err
 	}
 	for _, p := range missing {
-		if _, ok := tracked[p]; ok {
+		if s.wasTracked(tracked, p) {
 			res = append(res, p)
 		}
 	}
 	slices.Sort(res)
 	return slices.Compact(res), nil
+}
+
+func (s *Service) wasTracked(tracked map[string]struct{}, p string) bool {
+	if _, ok := tracked[p]; ok {
+		return true
+	}
+	if !s.cfg.TrackIgnored {
+		return false
+	}
+	prefix := p + "/"
+	for q := range tracked {
+		if strings.HasPrefix(q, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Service) tracked(ctx context.Context, timeout time.Duration) (map[string]struct{}, error) {
@@ -191,9 +218,7 @@ func (s *Service) recordPaths(paths []string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if s.versioned(cleaned) {
-			res = append(res, cleaned)
-		}
+		res = append(res, cleaned)
 	}
 	slices.Sort(res)
 	return slices.Compact(res), nil
@@ -207,9 +232,7 @@ func (s *Service) mutatedPaths(paths []string) []string {
 			log.Printf("[WARN] %s: skipping %q, which the mutation reported: %v", s.tag(), p, err)
 			continue
 		}
-		if s.versioned(cleaned) {
-			res = append(res, cleaned)
-		}
+		res = append(res, cleaned)
 	}
 	return res
 }
@@ -235,9 +258,7 @@ func (s *Service) reconcilePaths(ctx context.Context) ([]string, error) {
 			log.Printf("[WARN] %s: skipping %q: %v", s.tag(), p, cErr)
 			continue
 		}
-		if s.versioned(cleaned) {
-			add(cleaned)
-		}
+		add(cleaned)
 	}
 
 	tracked, err := s.tracked(ctx, s.initTimeout())

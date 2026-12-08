@@ -151,7 +151,7 @@ func TestCheckDivergence(t *testing.T) {
 		dir := cloneOf(t, bare)
 		svc := serviceAt(t, dir, func(cfg *Config) {
 			cfg.Remote = &Remote{URL: bare, Branch: initialBranch}
-			cfg.TrackAll = true
+			cfg.TrackIgnored = true
 			cfg.Visible = func(p string) bool { return p != "secret.md" }
 		})
 		diverge(t, svc, bare, map[string]string{"secret.md": "# Secret\n"})

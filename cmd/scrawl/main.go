@@ -341,7 +341,7 @@ func newHistory(opts *options, cfg spaceConfig, notes *store.Store) (*history.Se
 	remote := cfg.Remote != nil
 	if remote {
 		rm := remoteOf(opts, cfg)
-		hcfg.Remote, hcfg.TrackAll = &rm, true
+		hcfg.Remote, hcfg.TrackIgnored = &rm, true
 	}
 	if opts.History == historyOff {
 		if !remote {

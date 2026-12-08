@@ -39,7 +39,6 @@ export function useSheetDrag(opened: boolean, onClose: () => void): RefCallback<
   useEffect(() => {
     if (opened && node !== null) {
       node.style.translate = '';
-      node.style.transition = '';
     }
   }, [opened, node]);
 
@@ -54,10 +53,11 @@ export function useSheetDrag(opened: boolean, onClose: () => void): RefCallback<
     let lastTime = 0;
     let speed = 0;
     let closing: number | undefined;
+    let settling: Animation | undefined;
 
     const settle = (dismiss: boolean): void => {
       const ms = motionMs(settleMs);
-      node.style.transition = `translate ${ms}ms ease-out`;
+      settling = node.animate([{ translate: `0 ${offset}px` }, { translate: dismiss ? '0 100%' : '0 0' }], { duration: ms, easing: 'ease-out' });
       node.style.translate = dismiss ? '0 100%' : '';
       if (dismiss) {
         closing = window.setTimeout(() => close.current(), ms);
@@ -99,7 +99,7 @@ export function useSheetDrag(opened: boolean, onClose: () => void): RefCallback<
           return;
         }
         dragging = true;
-        node.style.transition = 'none';
+        settling?.cancel();
       }
       event.preventDefault();
       offset = Math.max(0, down);
@@ -135,6 +135,7 @@ export function useSheetDrag(opened: boolean, onClose: () => void): RefCallback<
       node.removeEventListener('touchend', onEnd);
       node.removeEventListener('touchcancel', onCancel);
       window.clearTimeout(closing);
+      settling?.cancel();
     };
   }, [node]);
 

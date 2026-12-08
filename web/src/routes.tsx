@@ -3,7 +3,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RouteError } from './components/RouteError';
 import { noteEntry } from './historyTrail';
 import { mountBase } from './mount';
-import { documentPage, editPage } from './pagePreloads';
+import { documentPage, editPage, historyPage } from './pagePreloads';
 import { loadChunk, reloadIfFailedQuietly } from './staleBundle';
 import { AppLayout } from './shell/AppLayout';
 
@@ -36,7 +36,7 @@ const routes: RouteObject[] = [
       { path: 'search', lazy: lazyPage(() => import('./pages/SearchPage')) },
       { path: 'recent', lazy: lazyPage(() => import('./pages/RecentPage')) },
       { path: 'profile', lazy: lazyPage(() => import('./pages/ProfilePage')) },
-      { path: 'history/*', lazy: lazyPage(() => import('./pages/HistoryPage')) },
+      { path: 'history/*', lazy: lazyPage(historyPage) },
       { path: '*', lazy: lazyPage(() => import('./pages/NotFoundPage')) },
     ],
   },

@@ -34,6 +34,10 @@ const highlighting = syntaxHighlighting(
 
 const setup: BasicSetupOptions = { lineNumbers: true, foldGutter: false, highlightActiveLine: false, highlightActiveLineGutter: true };
 
+const gutterCover = EditorView.scrollMargins.of((view) => ({
+  left: (view.dom.querySelector('.cm-gutters')?.getBoundingClientRect().right ?? 0) - view.scrollDOM.getBoundingClientRect().left,
+}));
+
 function surface(dark: boolean): Extension {
   return EditorView.theme(
     {
@@ -111,6 +115,7 @@ export function SourceEditor(props: SourceEditorProps): JSX.Element {
       ...(markup === undefined ? [] : [markup]),
       highlighting,
       surface(scheme === 'dark'),
+      gutterCover,
       ...(wrap ? [EditorView.lineWrapping] : []),
       ...(readOnly || kind !== 'markdown' ? [] : [placeholder('Start writing in markdown')]),
       EditorView.domEventHandlers({

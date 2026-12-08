@@ -220,9 +220,10 @@ local remote; its head says how.
   The loop stores the result of its push before it clears `sending`, so a poll
   never pairs "not pushing" with the state from before the push.
 - The retry has no deadline of its own over the whole sync: the context that
-  ends it kills git with `SIGKILL`, and a fast-forward killed half-way can
-  leave `.git/index.lock`, which then fails every commit. Every git command has
-  a `WaitDelay` of 2 seconds: a killed git with an HTTP remote does not return
+  ends it stops git, with `SIGTERM` and 2 seconds later with `SIGKILL`, and a
+  fast-forward killed half-way can leave `.git/index.lock`, which then fails
+  every commit ([history](history.md#recording)). Every git command has a
+  `WaitDelay` of 2 seconds: a canceled git with an HTTP remote does not return
   until its remote helper ends, which on a hung network may be never, and the
   lock it holds and the shutdown would wait with it. After the delay `exec`
   closes the pipes and returns; the helper ends on its own and holds no lock of

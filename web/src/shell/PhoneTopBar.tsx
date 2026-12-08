@@ -1,10 +1,10 @@
-import { useEffect, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import type { Crumb } from '../api/types';
 import { prefetchDir } from '../api/useApi';
 import { RenameField } from '../components/RenameField';
-import { planMotion } from '../components/screenMotion';
+import { afterPaint, leaveBack, planMotion } from '../components/screenMotion';
 import controls from '../controls.module.css';
 import { cameFrom } from '../historyTrail';
 import { IconChevronLeft } from '../icons';
@@ -88,6 +88,10 @@ export function PhoneTopBar({ end, menu, actionsRef }: PhoneTopBarProps): JSX.El
   const draft = chrome.draft;
   const [naming, setNaming] = useState(false);
   useEffect(() => setNaming(false), [location.pathname]);
+  const entryRef = useRef(location.key);
+  useEffect(() => {
+    entryRef.current = location.key;
+  });
   const goUp = (): boolean => {
     planMotion(parent.url, 'back');
     if (!cameFrom(parent.url)) {
@@ -96,16 +100,20 @@ export function PhoneTopBar({ end, menu, actionsRef }: PhoneTopBarProps): JSX.El
     void navigate(-1);
     return true;
   };
+  const wayBack = (): void => {
+    if (!goUp()) {
+      void navigate(parent.url);
+    }
+  };
+  const askUp = above === undefined || !prefetch ? undefined : () => prefetchDir(source, above);
   useSwipeBack(
     editing || tabRoot || atRootOf(location.pathname, atRoot)
       ? null
       : () => {
           commit();
-          if (!goUp()) {
-            void navigate(parent.url);
-          }
+          wayBack();
         },
-    above === undefined || !prefetch ? undefined : () => prefetchDir(source, above),
+    askUp,
   );
 
   if (editing) {
@@ -159,7 +167,18 @@ export function PhoneTopBar({ end, menu, actionsRef }: PhoneTopBarProps): JSX.El
           <Link
             data-testid="topbar-up"
             to={parent.url}
+            onPointerDown={askUp}
             onClick={(event) => {
+              if (leaveBack()) {
+                event.preventDefault();
+                const entry = location.key;
+                afterPaint(() => {
+                  if (entryRef.current === entry) {
+                    wayBack();
+                  }
+                });
+                return;
+              }
               if (goUp()) {
                 event.preventDefault();
               }

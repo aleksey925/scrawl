@@ -1,7 +1,6 @@
 import { syntaxTree } from '@codemirror/language';
+import { EditorSelection, type Line } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-
-import { holdPosition } from '../reader/position';
 
 import {
   anchorLine,
@@ -30,6 +29,17 @@ export function lineSpan(view: EditorView, range: LineRange): { top: number; bot
   return { top: offset + first.top, bottom: offset + last.bottom };
 }
 
+function lineAnchor(path: string, rev: string, line: Line, pos: number, offset: number): ReadingAnchor {
+  return {
+    path,
+    rev,
+    startLine: line.number,
+    endLine: line.number,
+    fractionWithinBlock: line.length > 0 ? (pos - line.from) / line.length : 0,
+    offset,
+  };
+}
+
 export function captureFromSource(view: EditorView, path: string, rev: string): ReadingAnchor {
   const scroller = sourceScroller(view);
   if (scroller.scrollTop <= 0) {
@@ -49,14 +59,29 @@ export function captureFromSource(view: EditorView, path: string, rev: string): 
   if (next !== undefined && offset !== undefined && offset <= nearTop(scroller.clientHeight)) {
     return { path, rev, startLine: next, endLine: next, fractionWithinBlock: 0, offset };
   }
-  return {
-    path,
-    rev,
-    startLine: cut.number,
-    endLine: cut.number,
-    fractionWithinBlock: cut.length > 0 ? (pos - cut.from) / cut.length : 0,
-    offset: 0,
-  };
+  return lineAnchor(path, rev, cut, pos, 0);
+}
+
+export function captureCaret(view: EditorView, path: string, rev: string): ReadingAnchor | undefined {
+  if (!view.hasFocus) {
+    return undefined;
+  }
+  const scroller = sourceScroller(view);
+  const top = scroller.getBoundingClientRect().top + scroller.clientTop;
+  const { head, assoc } = view.state.selection.main;
+  const caret = view.coordsAtPos(head, assoc || 1);
+  const box = view.scrollDOM.getBoundingClientRect();
+  const left = view.dom.querySelector('.cm-gutters')?.getBoundingClientRect().right ?? box.left;
+  if (
+    caret === null ||
+    caret.top < top ||
+    caret.bottom > top + scroller.clientHeight ||
+    caret.left < left ||
+    caret.right > box.right
+  ) {
+    return undefined;
+  }
+  return lineAnchor(path, rev, view.state.doc.lineAt(head), head, caret.top - top);
 }
 
 export const codeNodes: ReadonlySet<string> = new Set(['FencedCode', 'CodeBlock']);
@@ -116,10 +141,8 @@ export function scrollAnchorToTop(view: EditorView, anchor: ReadingAnchor): void
   const doc = view.state.doc;
   const { line, within } = anchorLine(anchor);
   const target = doc.line(clamp(line, 1, doc.lines));
-  const pos = target.from + Math.round(within * target.length);
-  view.dispatch({ effects: EditorView.scrollIntoView(pos, { y: 'start', yMargin: anchor.offset }) });
-}
-
-export function holdAnchorAtTop(view: EditorView, anchor: ReadingAnchor): () => void {
-  return holdPosition(() => scrollAnchorToTop(view, anchor), view.dom);
+  const pos = view.lineWrapping ? target.from + Math.round(within * target.length) : target.from;
+  const { main } = view.state.selection;
+  const at = main.head === pos ? EditorSelection.cursor(pos, main.assoc) : pos;
+  view.dispatch({ effects: EditorView.scrollIntoView(at, { y: 'start', yMargin: anchor.offset }) });
 }

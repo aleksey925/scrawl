@@ -4,7 +4,7 @@ const {expect, test} = require('../support/test');
 
 const docs = require('../support/docs');
 const {
-    DIALOG_TITLE, MAIN, chooseTheme, headingAnchorGeometry, mediumShadow, modifier, nameOf, openSpaceMenu, pressShortcut, removeFixture,
+    DIALOG_TITLE, MAIN, chooseTheme, headingAnchorGeometry, mediumShadow, modifier, nameOf, noteDrawn, openSpaceMenu, pressShortcut, removeFixture,
     rgb, routes, shot, showOutline, signIn, stays, titleRoom, writeFixture,
 } = require('../support/helpers');
 const text = require('../support/text');
@@ -422,6 +422,7 @@ test.describe('reading', () => {
 
     test('the image opens in the viewer and closes again', async ({page}) => {
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().click();
 
         await expect(page.getByTestId('doc-lightbox-image')).toBeVisible();
@@ -435,6 +436,7 @@ test.describe('reading', () => {
     test('a click beside the image closes the viewer', async ({page}) => {
         // arrange
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().click();
         await expect(page.getByTestId('doc-lightbox-image')).toBeVisible();
         const size = page.viewportSize();
@@ -475,6 +477,7 @@ test.describe('reading', () => {
     test('the viewer zooms a picture with its buttons', async ({page}) => {
         // arrange
         await page.goto(routes.doc(docs.illustrated.doc));
+        await noteDrawn(page);
         await page.getByTestId('doc-image').first().click();
         const percent = page.getByTestId('doc-lightbox-zoom');
         await expect(percent).toHaveText(/^\d+%$/);

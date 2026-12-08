@@ -9,19 +9,20 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 )
 
 const (
 	defaultOutputCap = 8 << 20
-	maxBlobBytes     = 64 << 20
+	MaxBlobBytes     = 64 << 20
 	maxDiffBytes     = 2 << 20
 	maxListBytes     = 32 << 20
 	maxStderrBytes   = 8 << 10
 )
 
 var (
-	errOutputCap = errors.New("output cap reached")
+	ErrOutputCap = errors.New("output cap reached")
 	errExitOne   = errors.New("exit status 1")
 )
 
@@ -61,6 +62,7 @@ func runGit(ctx context.Context, r gitRun) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, r.git, append(r.base, r.args...)...)
 	cmd.Dir = r.dir
 	cmd.Env = r.env
+	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
 	cmd.WaitDelay = gitWaitDelay
 	if len(r.stdin) > 0 {
 		cmd.Stdin = bytes.NewReader(r.stdin)
@@ -72,7 +74,7 @@ func runGit(ctx context.Context, r gitRun) ([]byte, error) {
 	err := cmd.Run()
 	switch {
 	case out.exceeded:
-		return nil, fmt.Errorf("git %s: more than %d bytes of output", r.args[0], r.limit)
+		return nil, fmt.Errorf("git %s: more than %d bytes of output: %w", r.args[0], r.limit, ErrOutputCap)
 	case r.exitOne && exitCode(err) == 1:
 		return out.buf.Bytes(), errExitOne
 	case err != nil:
@@ -125,6 +127,7 @@ func hardenedArgs(root string) []string {
 		"-c", "core.fsmonitor=",
 		"-c", "commit.gpgSign=false",
 		"-c", "core.autocrlf=false",
+		"-c", "add.ignoreErrors=false",
 		"-c", "core.quotePath=false",
 		"-c", "user.name=" + committerName,
 		"-c", "user.email=" + committerEmail,
@@ -239,7 +242,7 @@ func (w *capWriter) Write(p []byte) (int, error) {
 	}
 	w.exceeded = true
 	if w.hard {
-		return 0, errOutputCap
+		return 0, ErrOutputCap
 	}
 	if room > 0 {
 		w.buf.Write(p[:room])

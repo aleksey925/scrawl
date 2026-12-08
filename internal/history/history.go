@@ -35,8 +35,6 @@ const (
 	inertAttr = "* -filter merge"
 )
 
-var defaultExtensions = []string{".md", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf"}
-
 var (
 	ErrDisabled   = errors.New("history is disabled")
 	ErrNoGit      = errors.New("no git binary")
@@ -48,21 +46,19 @@ var (
 type Config struct {
 	Name        string
 	Root        string
-	Extensions  []string
 	Files       func() ([]string, error)
 	Visible     func(string) bool
 	Timeout     time.Duration
 	InitTimeout time.Duration
 
-	Remote   *Remote
-	TrackAll bool
+	Remote       *Remote
+	TrackIgnored bool
 }
 
 type Service struct {
 	cfg   Config
 	root  string
 	git   string
-	exts  map[string]struct{}
 	files *os.Root
 
 	netMu    sync.Mutex
@@ -104,7 +100,6 @@ func New(cfg Config) (*Service, error) {
 		cfg:        cfg,
 		root:       root,
 		git:        gitPath,
-		exts:       extensionSet(cfg.Extensions),
 		files:      files,
 		pending:    map[string]struct{}{},
 		pushes:     make(chan struct{}, 1),
@@ -267,35 +262,9 @@ func (s *Service) initTimeout() time.Duration {
 	return s.cfg.InitTimeout
 }
 
-func (s *Service) versioned(p string) bool {
-	if s.cfg.TrackAll {
-		return true
-	}
-	_, ok := s.exts[strings.ToLower(path.Ext(p))]
-	return ok
-}
-
 func (s *Service) exists(p string) bool {
 	_, err := s.files.Stat(p)
 	return err == nil
-}
-
-func extensionSet(exts []string) map[string]struct{} {
-	if len(exts) == 0 {
-		exts = defaultExtensions
-	}
-	res := make(map[string]struct{}, len(exts))
-	for _, ext := range exts {
-		cleaned := strings.ToLower(strings.TrimSpace(ext))
-		if cleaned == "" {
-			continue
-		}
-		if !strings.HasPrefix(cleaned, ".") {
-			cleaned = "." + cleaned
-		}
-		res[cleaned] = struct{}{}
-	}
-	return res
 }
 
 func canonical(p string) (string, error) {

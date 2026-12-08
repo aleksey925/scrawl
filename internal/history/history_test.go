@@ -292,6 +292,43 @@ func TestServiceRecord(t *testing.T) {
 		assert.Equal(t, []string{"note.md", "note/image-1.png"}, trackedPaths(t, s))
 	})
 
+	t.Run("stages no folder, so nothing in it the operation did not name", func(t *testing.T) {
+		// arrange
+		s := newService(t)
+
+		// act
+		op := Op{Actor: "alex", Message: "move a folder", Paths: []string{"old", "moved"}}
+		err := s.Record(t.Context(), op, func() ([]string, error) {
+			writeFile(t, s.Root(), "moved/.env", "TOKEN=abc123\n")
+			writeFile(t, s.Root(), "moved/plan.md", "plan\n")
+			return []string{"old/plan.md", "moved/plan.md"}, nil
+		})
+
+		// assert
+		require.NoError(t, err)
+		assert.Equal(t, []string{"moved/plan.md"}, trackedPaths(t, s))
+	})
+
+	t.Run("moves the hidden files of a folder along when it tracks ignored files", func(t *testing.T) {
+		// arrange
+		s := newService(t, func(cfg *Config) { cfg.TrackIgnored = true })
+		op := Op{Actor: "alex", Paths: []string{"proj/.gitkeep", "proj/plan.md"}}
+		require.NoError(t, record(t, s, op, map[string]string{"proj/.gitkeep": "", "proj/plan.md": "plan\n"}))
+		require.NoError(t, os.MkdirAll(filepath.Join(s.Root(), "archive"), 0o755))
+
+		// act
+		op = Op{Actor: "alex", Message: "move a folder", Paths: []string{"proj", "archive/proj"}}
+		err := s.Record(t.Context(), op, func() ([]string, error) {
+			moved := []string{"proj/plan.md", "archive/proj/plan.md"}
+			return moved, os.Rename(filepath.Join(s.Root(), "proj"), filepath.Join(s.Root(), "archive", "proj"))
+		})
+
+		// assert
+		require.NoError(t, err)
+		assert.Equal(t, []string{"archive/proj/.gitkeep", "archive/proj/plan.md"}, trackedPaths(t, s))
+		assert.Equal(t, 2, commitCount(t, s))
+	})
+
 	t.Run("skips the commit when the mutation changed nothing", func(t *testing.T) {
 		// arrange
 		s := newService(t)
@@ -396,29 +433,131 @@ func TestServiceRecord(t *testing.T) {
 		assert.Equal(t, ":colon.md", entries[0].Path)
 	})
 
-	t.Run("ignores a path whose extension is not versioned", func(t *testing.T) {
+	t.Run("versions a file of any type", func(t *testing.T) {
 		// arrange
 		s := newService(t)
 
 		// act
-		err := record(t, s, Op{Actor: "alex", Paths: []string{"notes.txt"}}, map[string]string{"notes.txt": "plain\n"})
+		err := record(t, s, Op{Actor: "alex", Paths: []string{"notes.txt", "notes.md", "data.bin"}},
+			map[string]string{"notes.txt": "plain\n", "notes.md": "markdown\n", "data.bin": "\x00\x01"})
 
 		// assert
 		require.NoError(t, err)
+		assert.Equal(t, []string{"data.bin", "notes.md", "notes.txt"}, trackedPaths(t, s))
+	})
+
+	t.Run("leaves out a file the repository ignores and records the rest", func(t *testing.T) {
+		// arrange
+		root := t.TempDir()
+		gitInit(t, root)
+		writeFile(t, root, ".gitignore", "*.log\n")
+		s := serviceAt(t, root)
+
+		// act
+		err := record(t, s, Op{Actor: "alex", Paths: []string{"build.log", "notes.md"}},
+			map[string]string{"build.log": "noise\n", "notes.md": "markdown\n"})
+
+		// assert
+		require.NoError(t, err)
+		assert.False(t, s.Degraded())
+		assert.Equal(t, []string{"notes.md"}, trackedPaths(t, s))
+	})
+
+	t.Run("records nothing when every path is ignored", func(t *testing.T) {
+		// arrange
+		root := t.TempDir()
+		gitInit(t, root)
+		writeFile(t, root, ".gitignore", "*.log\n")
+		writeFile(t, root, "other.md", "untouched\n")
+		s := serviceAt(t, root)
+
+		// act
+		err := record(t, s, Op{Actor: "alex", Paths: []string{"build.log"}}, map[string]string{"build.log": "noise\n"})
+
+		// assert
+		require.NoError(t, err)
+		assert.False(t, s.Degraded())
+		assert.Empty(t, trackedPaths(t, s))
 		assert.Equal(t, 0, commitCount(t, s))
 	})
 
-	t.Run("versions the configured extensions", func(t *testing.T) {
+	t.Run("leaves out an ignored file whose name git would read as magic", func(t *testing.T) {
 		// arrange
-		s := newService(t, func(c *Config) { c.Extensions = []string{"txt"} })
+		root := t.TempDir()
+		gitInit(t, root)
+		writeFile(t, root, ".gitignore", "/:x.log\n")
+		s := serviceAt(t, root)
 
 		// act
-		err := record(t, s, Op{Actor: "alex", Paths: []string{"notes.txt", "notes.md"}},
-			map[string]string{"notes.txt": "plain\n", "notes.md": "markdown\n"})
+		err := record(t, s, Op{Actor: "alex", Paths: []string{":x.log", ":y.md"}},
+			map[string]string{":x.log": "noise\n", ":y.md": "markdown\n"})
 
 		// assert
 		require.NoError(t, err)
-		assert.Equal(t, []string{"notes.txt"}, trackedPaths(t, s))
+		assert.False(t, s.Degraded())
+		assert.Equal(t, []string{":y.md"}, trackedPaths(t, s))
+	})
+
+	t.Run("records an ignored file the repository already tracks", func(t *testing.T) {
+		// arrange
+		root := t.TempDir()
+		gitInit(t, root)
+		writeFile(t, root, "build.log", "first\n")
+		gitIn(t, root, "add", "build.log")
+		gitIn(t, root, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "by hand")
+		writeFile(t, root, ".gitignore", "*.log\n")
+		s := serviceAt(t, root)
+
+		// act
+		err := record(t, s, Op{Actor: "alex", Paths: []string{"build.log"}}, map[string]string{"build.log": "second\n"})
+
+		// assert
+		require.NoError(t, err)
+		assert.Equal(t, []string{"build.log"}, commitPaths(t, s, "HEAD"))
+	})
+
+	t.Run("records a file outside the sparse checkout", func(t *testing.T) {
+		// arrange
+		root := t.TempDir()
+		gitInit(t, root)
+		writeFile(t, root, "in/a.md", "first\n")
+		writeFile(t, root, "out/b.md", "first\n")
+		gitIn(t, root, "add", "-A")
+		gitIn(t, root, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "by hand")
+		gitIn(t, root, "sparse-checkout", "set", "--cone", "in")
+		s := serviceAt(t, root)
+
+		// act
+		err := record(t, s, Op{Actor: "alex", Paths: []string{"in/a.md", "out/b.md"}},
+			map[string]string{"in/a.md": "second\n", "out/b.md": "second\n"})
+
+		// assert
+		require.NoError(t, err)
+		assert.False(t, s.Degraded())
+		assert.Equal(t, []string{"in/a.md", "out/b.md"}, commitPaths(t, s, "HEAD"))
+	})
+
+	t.Run("fails on a file it cannot read even when the repository ignores errors", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root reads a file of any mode")
+		}
+		// arrange
+		root := t.TempDir()
+		gitInit(t, root)
+		gitIn(t, root, "config", "add.ignoreErrors", "true")
+		s := serviceAt(t, root)
+
+		// act
+		err := s.Record(t.Context(), Op{Actor: "alex", Paths: []string{"a.md", "b.md"}, Strict: true}, func() ([]string, error) {
+			writeFile(t, root, "a.md", "readable\n")
+			writeFile(t, root, "b.md", "unreadable\n")
+			return nil, os.Chmod(filepath.Join(root, "b.md"), 0)
+		})
+
+		// assert
+		require.Error(t, err)
+		assert.True(t, s.Degraded())
+		assert.Equal(t, 0, commitCount(t, s))
 	})
 
 	t.Run("refuses a path that escapes the root and never runs the mutation", func(t *testing.T) {
@@ -729,13 +868,31 @@ func TestServiceReconcile(t *testing.T) {
 
 		// assert
 		require.NoError(t, err)
-		assert.Equal(t, []string{"one.md", "sub/two.md"}, trackedPaths(t, s))
+		assert.Equal(t, []string{"notes.txt", "one.md", "sub/two.md"}, trackedPaths(t, s))
 
 		entries, err := s.Log(t.Context(), "one.md", 0)
 		require.NoError(t, err)
 		require.Len(t, entries, 1)
 		assert.Equal(t, baselineMessage, entries[0].Message)
 		assert.Equal(t, "scrawl", entries[0].Actor)
+	})
+
+	t.Run("leaves out what the repository ignores", func(t *testing.T) {
+		// arrange
+		root := t.TempDir()
+		gitInit(t, root)
+		writeFile(t, root, ".gitignore", "*.log\n")
+		writeFile(t, root, "one.md", "one\n")
+		writeFile(t, root, "build.log", "noise\n")
+		s := serviceAt(t, root)
+
+		// act
+		err := s.Reconcile(t.Context(), "scrawl")
+
+		// assert
+		require.NoError(t, err)
+		assert.False(t, s.Degraded())
+		assert.Equal(t, []string{"one.md"}, trackedPaths(t, s))
 	})
 
 	t.Run("commits nothing when everything is already recorded", func(t *testing.T) {
@@ -1277,6 +1434,53 @@ func TestServiceDiff(t *testing.T) {
 		assert.Contains(t, diff, "+second")
 	})
 
+	t.Run("leaves out the files of a folder the file replaced at its path", func(t *testing.T) {
+		// arrange
+		s := newService(t)
+		writeFile(t, s.Root(), "vault/.env", "TOKEN=abc123\n")
+		writeFile(t, s.Root(), "vault/plan.md", "plan\n")
+		gitIn(t, s.Root(), "add", "-A")
+		gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "folder")
+		require.NoError(t, os.RemoveAll(filepath.Join(s.Root(), "vault")))
+		writeFile(t, s.Root(), "vault", "a file now\n")
+		gitIn(t, s.Root(), "add", "-A")
+		gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "file")
+		blob, err := s.Version(t.Context(), localHead(t, s.Root()), "vault")
+		require.NoError(t, err)
+
+		// act
+		diff, err := s.Diff(t.Context(), localHead(t, s.Root()), "vault")
+
+		// assert
+		require.NoError(t, err)
+		want := "diff --git a/vault b/vault\nnew file mode 100644\nindex 0000000.." + blob[:7] +
+			"\n--- /dev/null\n+++ b/vault\n@@ -0,0 +1 @@\n+a file now\n"
+		assert.Equal(t, want, diff)
+	})
+
+	t.Run("shows no hidden file of the folder renamed onto the path", func(t *testing.T) {
+		// arrange
+		s := newService(t)
+		writeFile(t, s.Root(), "vault/.env", "TOKEN=abc123\nHOST=example.com\nPORT=8080\nUSER=alex\n")
+		gitIn(t, s.Root(), "add", "-A")
+		gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "folder")
+		require.NoError(t, os.RemoveAll(filepath.Join(s.Root(), "vault")))
+		writeFile(t, s.Root(), "vault", "HOST=example.com\nPORT=8080\nUSER=alex\n")
+		gitIn(t, s.Root(), "add", "-A")
+		gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "file")
+		blob, err := s.Version(t.Context(), localHead(t, s.Root()), "vault")
+		require.NoError(t, err)
+
+		// act
+		diff, err := s.Diff(t.Context(), localHead(t, s.Root()), "vault")
+
+		// assert
+		require.NoError(t, err)
+		want := "diff --git a/vault b/vault\nnew file mode 100644\nindex 0000000.." + blob[:7] +
+			"\n--- /dev/null\n+++ b/vault\n@@ -0,0 +1,3 @@\n+HOST=example.com\n+PORT=8080\n+USER=alex\n"
+		assert.Equal(t, want, diff)
+	})
+
 	t.Run("refuses anything that is not an object id", func(t *testing.T) {
 		// arrange
 		s := newService(t)
@@ -1286,6 +1490,21 @@ func TestServiceDiff(t *testing.T) {
 
 		// assert
 		require.Error(t, err)
+	})
+
+	t.Run("refuses a patch over its cap", func(t *testing.T) {
+		// arrange
+		s := newService(t)
+		content := strings.Repeat("row,value\n", maxDiffBytes/10+1)
+		require.NoError(t, record(t, s, Op{Actor: "alex", Paths: []string{"note.md"}}, map[string]string{"note.md": content}))
+		entries, err := s.Log(t.Context(), "note.md", 0)
+		require.NoError(t, err)
+
+		// act
+		_, err = s.Diff(t.Context(), entries[0].Rev, entries[0].Path)
+
+		// assert
+		assert.ErrorIs(t, err, ErrOutputCap)
 	})
 
 	t.Run("a disabled service reports it", func(t *testing.T) {
@@ -1554,6 +1773,139 @@ func TestServiceUndo(t *testing.T) {
 
 		// act
 		_, err := s.Undo(t.Context(), strings.Repeat("a", 40), "a.md", nil)
+
+		// assert
+		require.ErrorIs(t, err, ErrDisabled)
+	})
+}
+
+func TestServiceReadsNoFolder(t *testing.T) {
+	s := newService(t)
+	writeFile(t, s.Root(), "vault/.env", "TOKEN=abc123\n")
+	writeFile(t, s.Root(), "vault/plan.md", "plan\n")
+	gitIn(t, s.Root(), "add", "-A")
+	gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "by hand")
+	added := localHead(t, s.Root())
+	require.NoError(t, s.Record(t.Context(), Op{Actor: "alex", Paths: []string{"vault/.env", "vault/plan.md"}}, func() ([]string, error) {
+		return nil, os.RemoveAll(filepath.Join(s.Root(), "vault"))
+	}))
+	removed := localHead(t, s.Root())
+
+	t.Run("lists no version of a deleted folder", func(t *testing.T) {
+		// act
+		entries, err := s.Log(t.Context(), "vault", 0)
+
+		// assert
+		require.NoError(t, err)
+		assert.Empty(t, entries)
+	})
+
+	t.Run("finds no version of a deleted folder", func(t *testing.T) {
+		// act
+		_, err := s.Version(t.Context(), added, "vault")
+
+		// assert
+		require.ErrorIs(t, err, ErrNoVersion)
+	})
+
+	for _, rev := range []string{added, removed} {
+		t.Run("finds no change of a deleted folder at "+rev, func(t *testing.T) {
+			// act
+			_, err := s.Change(t.Context(), rev, "vault")
+
+			// assert
+			require.ErrorIs(t, err, ErrNoVersion)
+		})
+	}
+}
+
+func TestServiceReadsNoSymlink(t *testing.T) {
+	s := newService(t)
+	commit := func(msg string) string {
+		gitIn(t, s.Root(), "add", "-A")
+		gitIn(t, s.Root(), "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", msg)
+		return localHead(t, s.Root())
+	}
+	link := filepath.Join(s.Root(), "link.txt")
+	require.NoError(t, os.Symlink("/etc/secret", link))
+	linked := commit("link by hand")
+	require.NoError(t, os.Remove(link))
+	writeFile(t, s.Root(), "link.txt", "text\n")
+	replaced := commit("file by hand")
+	blob := strings.TrimSpace(gitIn(t, s.Root(), "rev-parse", replaced+":link.txt"))
+
+	t.Run("the version of a symlink has no blob", func(t *testing.T) {
+		// act
+		got, err := s.Change(t.Context(), linked, "link.txt")
+
+		// assert
+		require.NoError(t, err)
+		assert.Equal(t, Change{From: "link.txt"}, got)
+	})
+
+	t.Run("a file in place of a symlink has nothing before it", func(t *testing.T) {
+		// act
+		got, err := s.Change(t.Context(), replaced, "link.txt")
+
+		// assert
+		require.NoError(t, err)
+		assert.Equal(t, Change{After: blob, From: "link.txt"}, got)
+	})
+
+	t.Run("the list carries no blob of a symlink", func(t *testing.T) {
+		// act
+		entries, err := s.Log(t.Context(), "link.txt", 0)
+
+		// assert
+		require.NoError(t, err)
+		blobs := make([]string, 0, len(entries))
+		for _, ent := range entries {
+			blobs = append(blobs, ent.Before+"/"+ent.Blob)
+		}
+		assert.Equal(t, []string{"/" + blob, "/"}, blobs)
+	})
+
+	t.Run("the patch of a symlink is empty", func(t *testing.T) {
+		// act
+		got, err := s.Diff(t.Context(), linked, "link.txt")
+
+		// assert
+		require.NoError(t, err)
+		assert.Empty(t, got)
+	})
+}
+
+func TestServiceSize(t *testing.T) {
+	t.Run("reads the size of a blob", func(t *testing.T) {
+		// arrange
+		s := newService(t)
+		content := "first\n"
+		require.NoError(t, record(t, s, Op{Actor: "alex", Paths: []string{"a.md"}}, map[string]string{"a.md": content}))
+		blob, err := s.Version(t.Context(), localHead(t, s.Root()), "a.md")
+		require.NoError(t, err)
+
+		// act
+		size, err := s.Size(t.Context(), blob)
+
+		// assert
+		require.NoError(t, err)
+		assert.Equal(t, int64(len(content)), size)
+	})
+
+	t.Run("refuses anything that is not an object id", func(t *testing.T) {
+		// act
+		_, err := newService(t).Size(t.Context(), "HEAD")
+
+		// assert
+		require.Error(t, err)
+	})
+
+	t.Run("a disabled service reports it", func(t *testing.T) {
+		// arrange
+		var s *Service
+
+		// act
+		_, err := s.Size(t.Context(), strings.Repeat("a1b2c3d4", 5))
 
 		// assert
 		require.ErrorIs(t, err, ErrDisabled)

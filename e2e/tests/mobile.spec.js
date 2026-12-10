@@ -5476,6 +5476,39 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(3);
     });
 
+    test('the Download of each side of a picture in the history sheet is tinted with the accent and fills the row', async ({page}) => {
+        // arrange
+        const stamp = Date.now();
+        const picture = `${HISTORY_FOLDER}/dot-${stamp}.png`;
+        const dot = Buffer.from(PNG_BASE64, 'base64');
+        await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
+        for (const [index, content] of [dot, Buffer.concat([dot, Buffer.from(String(stamp))])].entries()) {
+            writeFixture(picture, content, HISTORY);
+            await expect.poll(async () => {
+                const res = await jsonRequest(page, 'GET', HISTORY.url.api(`/history/${picture}`));
+                return res.status === 200 ? JSON.parse(res.body).entries.length : 0;
+            }, {timeout: 15_000}).toBe(index + 1);
+        }
+
+        // act
+        await page.goto(HISTORY.url.history(picture));
+
+        // assert
+        const downloads = page.getByTestId('version-file-download');
+        await expect(downloads).toHaveCount(2);
+        for (const download of await downloads.all()) {
+            await expect(download).toHaveCSS('background-color', rgb(lightTheme.palette.historyActionTint));
+            await expect(download).toHaveCSS('color', rgb(lightTheme.palette.accent));
+        }
+        expect(await tooSmall(page, '[data-testid=version-file-download]', MIN_TAP)).toEqual([]);
+        const change = await page.getByTestId('history-version').boundingBox();
+        for (const download of await downloads.all()) {
+            const box = await download.boundingBox();
+            expect(box.x, 'Download starts at the edge of the change').toBeCloseTo(change.x, 0);
+            expect(box.width, 'Download fills the row').toBeCloseTo(change.width, 0);
+        }
+    });
+
     test('the sheet of a file has History after Download, and it opens the versions of the file', async ({page}) => {
         // arrange
         const file = `${HISTORY_FOLDER}/plain-${Date.now()}.txt`;

@@ -300,9 +300,14 @@ opens over them.
   by side, each with its size and a Download under it, and a file that is
   neither shows the two sizes and the two downloads under one line that says it
   cannot be shown here. A side above 64 MiB shows its size and "Too large to
-  show or download." in place of the picture and the Download. Neither has
-  Undo, as only text is merged, and the lines under the buttons give no reason
-  for that.
+  show or download." in place of the picture and the Download. A Download is a
+  button with an icon and the accent for text, of the same family as Undo and
+  Restore but not a row with what it does, as it takes one side and not the
+  version. On a phone it is 44px, tinted with the accent and as wide as the
+  card, as everything else in the card is; on a desktop it is small, 32px,
+  framed and on the ground of a button, as the two sides stand side by side.
+  Neither has Undo, as only text is merged, and the line under the actions
+  gives no reason for that.
 
 ## An HTML app
 

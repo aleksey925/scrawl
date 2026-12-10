@@ -38,3 +38,53 @@
   object-fit: contain;
   border: 1px solid var(--scrawl-border-light);
 }
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--scrawl-button-height);
+  padding: 0 12px;
+  border: 1px solid var(--scrawl-border);
+  border-radius: 8px;
+  background: var(--scrawl-history-action-bg);
+  box-shadow: var(--scrawl-shadow-history-action);
+  color: var(--scrawl-accent);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: var(--scrawl-press-out);
+}
+
+@media (hover: hover) {
+  .download:hover {
+    background: linear-gradient(var(--scrawl-hover), var(--scrawl-hover)), var(--scrawl-history-action-bg);
+  }
+}
+
+.download:active {
+  background: linear-gradient(var(--scrawl-pressed), var(--scrawl-pressed)), var(--scrawl-history-action-bg);
+  transition: var(--scrawl-press-in);
+}
+
+@media (pointer: coarse) {
+  .download {
+    height: var(--scrawl-touch-control);
+  }
+}
+
+.download[data-phone='true'] {
+  align-self: stretch;
+  justify-content: center;
+  height: var(--scrawl-tap-target);
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--scrawl-history-action-tint);
+  box-shadow: none;
+  font-size: 15px;
+}
+
+.download[data-phone='true']:active {
+  background: linear-gradient(var(--scrawl-pressed), var(--scrawl-pressed)), var(--scrawl-history-action-tint);
+}

@@ -493,6 +493,32 @@ test.describe.serial('history', () => {
         await expect(versions).toHaveCount(4);
     });
 
+    test('Restore reached with Tab shows its focus ring inside the row, where the group does not clip it', async ({page}) => {
+        // arrange
+        const {docPath, stamp} = freshDoc('ring');
+        await page.goto(HISTORY.url.edit(docPath));
+        await saveInEditor(page, `# Ring first ${stamp}\n`);
+        await saveInEditor(page, `# Ring second ${stamp}\n`);
+        await saveInEditor(page, `# Ring third ${stamp}\n`);
+        await page.goto(HISTORY.url.history(docPath));
+        await page.getByTestId('version').nth(1).click();
+        const restore = page.getByTestId('version-restore');
+        await expect(restore).toBeEnabled();
+
+        // act
+        for (let step = 0; step < 20; step += 1) {
+            if (await restore.evaluate((el) => el === document.activeElement)) {
+                break;
+            }
+            await page.keyboard.press('Tab');
+        }
+
+        // assert
+        await expect(restore).toBeFocused();
+        await expect(restore).toHaveCSS('outline-style', 'solid');
+        await expect(restore).toHaveCSS('outline-offset', '-2px');
+    });
+
     test('the history is a dialog over the note, and Esc goes back to the note', async ({page}) => {
         // arrange
         await page.goto(HISTORY.url.doc(docs.doc.path));
@@ -652,6 +678,10 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('version-file-note')).toHaveCount(0);
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
+        const download = page.getByTestId('version-file-after').getByTestId('version-file-download');
+        await expect(download).toHaveCSS('color', rgb(lightTheme.palette.accent));
+        await expect(download).toHaveCSS('background-color', rgb(lightTheme.palette.historyActionBg));
+        await expect(download).toHaveCSS('border-top-color', rgb(lightTheme.palette.border));
         await shot(page, 'history-picture');
 
         // act

@@ -350,6 +350,10 @@
   border-top: 1px solid var(--scrawl-border-translucent);
 }
 
+.choice:focus-visible {
+  outline-offset: -2px;
+}
+
 .choice:disabled {
   opacity: 0.4;
   cursor: default;

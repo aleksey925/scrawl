@@ -1,4 +1,3 @@
-import { Button } from '@mantine/core';
 import type { JSX } from 'react';
 
 import { versionFileUrl } from '../api/client';
@@ -17,6 +16,7 @@ export interface VersionFileProps {
   beforeSize: number | undefined;
   afterSize: number | undefined;
   maxSize: number | undefined;
+  phone: boolean;
 }
 
 interface Shown {
@@ -25,7 +25,7 @@ interface Shown {
   size: number;
 }
 
-export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize }: VersionFileProps): JSX.Element {
+export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize, phone }: VersionFileProps): JSX.Element {
   const shown: Shown[] = [];
   if (beforeSize !== undefined) {
     shown.push({ side: 'before', label: 'Before', size: beforeSize });
@@ -59,17 +59,16 @@ export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize
               ) : (
                 <>
                   {picture && <img className={classes.picture} src={url} alt={`${name}, ${entry.label.toLowerCase()}`} />}
-                  <Button
+                  <a
                     data-testid="version-file-download"
-                    component="a"
+                    data-phone={phone ? 'true' : 'false'}
+                    className={classes.download}
                     href={url}
                     download={name}
-                    size="xs"
-                    variant="default"
-                    leftSection={<IconDownload size={layout.iconSizeSmall} />}
                   >
+                    <IconDownload size={phone ? layout.iconSizeTool : layout.iconSizeSmall} aria-hidden />
                     Download
-                  </Button>
+                  </a>
                 </>
               )}
             </figure>

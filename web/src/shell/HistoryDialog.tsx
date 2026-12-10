@@ -257,9 +257,10 @@ interface VersionDiffProps {
   mode: DiffMode;
   layout: DiffLayout;
   noun: Noun;
+  phone: boolean;
 }
 
-function VersionDiff({ state, rev, mode, layout, noun }: VersionDiffProps): JSX.Element {
+function VersionDiff({ state, rev, mode, layout, noun, phone }: VersionDiffProps): JSX.Element {
   if (state.error !== undefined) {
     return (
       <Text data-testid="history-detail-error" size="sm" c="red">
@@ -284,6 +285,7 @@ function VersionDiff({ state, rev, mode, layout, noun }: VersionDiffProps): JSX.
         beforeSize={state.data.before_size}
         afterSize={state.data.after_size}
         maxSize={state.data.max_size}
+        phone={phone}
       />
     );
   }
@@ -576,7 +578,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                         </div>
                       )}
                       <section data-testid="history-version" className={classes.cardDiff}>
-                        <VersionDiff state={detail} rev={version.rev} mode={mode} layout={diffLayout} noun={noun} />
+                        <VersionDiff state={detail} rev={version.rev} mode={mode} layout={diffLayout} noun={noun} phone />
                       </section>
                       {canWrite && (
                         <VersionChoices
@@ -623,7 +625,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
               </span>
             </div>
             <div className={classes.diff}>
-              {selected !== undefined && <VersionDiff state={detail} rev={selected.rev} mode={mode} layout={diffLayout} noun={noun} />}
+              {selected !== undefined && <VersionDiff state={detail} rev={selected.rev} mode={mode} layout={diffLayout} noun={noun} phone={false} />}
             </div>
           </section>
 

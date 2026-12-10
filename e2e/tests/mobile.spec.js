@@ -2601,7 +2601,7 @@ test.describe('mobile', () => {
             await expect(pane).toHaveAttribute('data-scroll', 'outer');
         });
 
-        test('the history actions are as high as a labelled button on a touch screen', async ({page}) => {
+        test('the history actions are at least as high as a labelled button on a touch screen', async ({page}) => {
             // arrange
             const stamp = Date.now();
             const note = `${HISTORY_FOLDER}/tablet-${stamp}.md`;
@@ -2618,11 +2618,7 @@ test.describe('mobile', () => {
 
             // assert
             await expect(page.getByTestId('version-restore')).toBeVisible();
-            const heights = [];
-            for (const id of ['version-undo', 'version-restore']) {
-                heights.push(Math.round((await page.getByTestId(id).boundingBox()).height));
-            }
-            expect(heights).toEqual([BUTTON_HEIGHT, BUTTON_HEIGHT]);
+            expect(await tooSmall(page, '[data-testid=version-undo], [data-testid=version-restore]', BUTTON_HEIGHT)).toEqual([]);
         });
 
         test('the Search row of the sidebar shows no key on a touch screen', async ({page}) => {
@@ -5397,15 +5393,15 @@ test.describe('mobile', () => {
         }
         await page.goto(HISTORY.url.history(note));
         await expect(page.getByTestId('version')).toHaveCount(2);
-        await expect(page.getByTestId('version-undo')).toHaveText('Undo This Change');
+        await expect(page.getByTestId('version-undo').getByTestId('version-choice-label')).toHaveText('Undo change');
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Takes out only this change. Later changes stay.']);
+        await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
 
         // act
         await page.getByTestId('version').nth(1).tap();
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
-        await expect(page.getByTestId('version-restore')).toHaveText('Restore This Version');
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Brings the whole note back to this version.', 'This version created the note.']);
+        await expect(page.getByTestId('version-restore').getByTestId('version-choice-label')).toHaveText('Restore version');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['This version created the note.']);
         await page.getByTestId('version-restore').tap();
         await expect(page.locator('.mantine-Modal-title')).toHaveText(text.modal.restore);
         await page.getByTestId('modal-confirm').tap();
@@ -5416,7 +5412,7 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(3);
     });
 
-    test('a version both actions can take holds Undo and Restore side by side, tinted, over one hint', async ({page}) => {
+    test('a version both actions can take holds Undo and Restore as rows of one tinted group, each with what it does', async ({page}) => {
         // arrange
         const stamp = Date.now();
         const note = `${HISTORY_FOLDER}/both-${stamp}.md`;
@@ -5434,21 +5430,18 @@ test.describe('mobile', () => {
         // assert
         const undo = page.getByTestId('version-undo');
         const restore = page.getByTestId('version-restore');
-        await expect(undo).toHaveText('Undo Change');
-        await expect(restore).toHaveText('Restore Version');
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Undo removes only this change.', 'Restore returns the whole note to this version.']);
-        const left = await undo.boundingBox();
-        const right = await restore.boundingBox();
-        expect(right.y, 'the two share a row').toBeCloseTo(left.y, 0);
-        expect(right.width, 'the two are as wide').toBeCloseTo(left.width, 0);
-        expect(right.x - (left.x + left.width), 'the gap between them').toBeCloseTo(8, 0);
-        expect(Math.round(left.height)).toBe(CHOICE_HEIGHT);
-        for (const button of [undo, restore]) {
-            expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the label fits').toBe(true);
-        }
-        for (const button of [undo, restore]) {
-            await expect(button).toHaveCSS('background-color', rgb(lightTheme.palette.historyActionTint));
-            await expect(button).toHaveCSS('color', rgb(lightTheme.palette.accent));
+        await expect(page.getByTestId('version-choice-label')).toHaveText(['Undo change', 'Restore version']);
+        await expect(page.getByTestId('version-choice-detail')).toHaveText(['Removes only this change', 'Returns the whole note to this version']);
+        await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
+        const top = await undo.boundingBox();
+        const below = await restore.boundingBox();
+        expect(below.y, 'Restore is the row under Undo').toBeCloseTo(top.y + top.height, 0);
+        expect(below.x, 'the two start at one edge').toBeCloseTo(top.x, 0);
+        expect(below.width, 'the two are as wide').toBeCloseTo(top.width, 0);
+        expect(await tooSmall(page, '[data-testid=version-undo], [data-testid=version-restore]', CHOICE_HEIGHT)).toEqual([]);
+        await expect(undo.locator('..')).toHaveCSS('background-color', rgb(lightTheme.palette.historyActionTint));
+        for (const label of await page.getByTestId('version-choice-label').all()) {
+            await expect(label).toHaveCSS('color', rgb(lightTheme.palette.accent));
         }
         await expect(page.locator('[data-testid=version-kind][data-kind="added"]'))
             .toHaveCSS('background-color', rgb(lightTheme.blocks.gray.bg));
@@ -5468,8 +5461,8 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(2);
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
         const undo = await page.getByTestId('version-undo').boundingBox();
-        const hint = await page.getByTestId('history-actions-hint').boundingBox();
-        expect(undo.width, 'Undo fills the row').toBeCloseTo(hint.width, 0);
+        const change = await page.getByTestId('history-version').boundingBox();
+        expect(undo.width, 'Undo fills the row').toBeCloseTo(change.width, 0);
         expect(await tooSmall(page, '[data-testid=version-undo]', CHOICE_HEIGHT)).toEqual([]);
 
         // act

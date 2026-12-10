@@ -23,7 +23,7 @@ import { Hint } from '../components/Hint';
 import { Segmented, type SegmentedOption } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
 import { RenderedDiff, type DiffLayout } from '../diff/RenderedDiff';
-import { IconMaximize, IconMinimize } from '../icons';
+import { IconHistory, IconMaximize, IconMinimize, IconUndo, type Icon } from '../icons';
 import { isMarkdown } from '../paths';
 import { scrollParent } from '../reader/scroll';
 import { localStore, readText, writeText } from '../storage';
@@ -93,9 +93,7 @@ function undoReason(entry: HistoryEntry, rev: string | undefined, noun: Noun): s
   return entry.kind === 'added' ? `This version created the ${noun}` : 'This version changed no text';
 }
 
-const undoHint = 'Takes out only this change. Later changes stay.';
-
-interface VersionActionsProps {
+interface VersionChoicesProps {
   noun: Noun;
   text: boolean;
   undoBlockedBy: string | undefined;
@@ -106,12 +104,36 @@ interface VersionActionsProps {
   onRestore: () => void;
 }
 
-interface HintLine {
-  key: string;
-  text: ReactNode;
+function blockedReasons(text: boolean, undoBlockedBy: string | undefined, restoreBlockedBy: string | undefined): string[] {
+  return [...new Set([text ? undoBlockedBy : undefined, restoreBlockedBy])].filter((reason) => reason !== undefined);
 }
 
-function VersionActions({
+interface VersionChoiceProps {
+  testId: string;
+  icon: Icon;
+  label: string;
+  detail: string;
+  busy: boolean;
+  onClick: () => void;
+}
+
+function VersionChoice({ testId, icon: ChoiceIcon, label, detail, busy, onClick }: VersionChoiceProps): JSX.Element {
+  return (
+    <button type="button" data-testid={testId} className={classes.choice} disabled={busy} onClick={onClick}>
+      <ChoiceIcon size={layout.iconSizeTool} className={classes.choiceIcon} aria-hidden />
+      <span className={classes.choiceText}>
+        <span data-testid="version-choice-label" className={classes.choiceLabel}>
+          {label}
+        </span>
+        <span data-testid="version-choice-detail" className={classes.choiceDetail}>
+          {detail}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function VersionChoices({
   noun,
   text,
   undoBlockedBy,
@@ -120,52 +142,44 @@ function VersionActions({
   busy,
   onUndo,
   onRestore,
-}: VersionActionsProps): JSX.Element {
+}: VersionChoicesProps): JSX.Element {
   const undo = text && undoBlockedBy === undefined;
-  const restoreHint = `Brings the whole ${noun} back to this version.`;
-  const reasons = [...new Set([text ? undoBlockedBy : undefined, restoreBlockedBy])]
-    .filter((reason) => reason !== undefined)
-    .map((reason) => `${reason}.`);
-  const both = undo && restore;
-  const lines: HintLine[] = both
-    ? [
-        { key: 'undo', text: <><b>Undo</b> removes only this change.</> },
-        { key: 'restore', text: <><b>Restore</b> returns the whole {noun} to this version.</> },
-      ]
-    : [
-        ...(undo ? [{ key: 'undo', text: undoHint }] : []),
-        ...(restore ? [{ key: 'restore', text: restoreHint }] : []),
-        ...reasons.map((why) => ({ key: why, text: why })),
-      ];
+  const reasons = blockedReasons(text, undoBlockedBy, restoreBlockedBy);
   return (
     <div className={classes.actions}>
       {(undo || restore) && (
-        <div className={classes.actionRow}>
+        <div className={classes.choices}>
           {undo && (
-            <button type="button" data-testid="version-undo" className={classes.action} disabled={busy} onClick={onUndo}>
-              {both ? 'Undo Change' : 'Undo This Change'}
-            </button>
+            <VersionChoice
+              testId="version-undo"
+              icon={IconUndo}
+              label="Undo change"
+              detail="Removes only this change"
+              busy={busy}
+              onClick={onUndo}
+            />
           )}
           {restore && (
-            <button
-              type="button"
-              data-testid="version-restore"
-              className={classes.action}
-              disabled={busy}
+            <VersionChoice
+              testId="version-restore"
+              icon={IconHistory}
+              label="Restore version"
+              detail={`Returns the whole ${noun} to this version`}
+              busy={busy}
               onClick={onRestore}
-            >
-              {both ? 'Restore Version' : 'Restore This Version'}
-            </button>
+            />
           )}
         </div>
       )}
-      <p data-testid="history-actions-hint" className={classes.hint}>
-        {lines.map((entry) => (
-          <span key={entry.key} className={classes.hintLine}>
-            {entry.text}
-          </span>
-        ))}
-      </p>
+      {reasons.length > 0 && (
+        <p data-testid="history-actions-hint" className={classes.hint}>
+          {reasons.map((reason) => (
+            <span key={reason} className={classes.hintLine}>
+              {reason}.
+            </span>
+          ))}
+        </p>
+      )}
     </div>
   );
 }
@@ -565,7 +579,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                         <VersionDiff state={detail} rev={version.rev} mode={mode} layout={diffLayout} noun={noun} />
                       </section>
                       {canWrite && (
-                        <VersionActions
+                        <VersionChoices
                           noun={noun}
                           text={text}
                           undoBlockedBy={undoBlockedBy}
@@ -658,7 +672,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
             </div>
             {canWrite && selected !== undefined && (
               <div className={classes.foot}>
-                <VersionActions
+                <VersionChoices
                   noun={noun}
                   text={text}
                   undoBlockedBy={undoBlockedBy}

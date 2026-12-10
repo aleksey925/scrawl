@@ -69,7 +69,7 @@ test.describe.serial('history', () => {
             .toHaveCSS('background-color', rgb(lightTheme.blocks.gray.bg));
         await expect(versions.first()).toHaveAttribute('data-selected', 'true');
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Takes out only this change. Later changes stay.']);
+        await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
         await shot(page, 'history-versions');
 
         await versions.nth(1).click();
@@ -103,9 +103,9 @@ test.describe.serial('history', () => {
         await saveInEditor(page, `# Список ${stamp}\n\nКупить хлеб.\n`);
         await page.goto(HISTORY.url.history(docPath));
         await expect(page.getByTestId('version')).toHaveCount(2);
-        await expect(page.getByTestId('version-undo')).toHaveText('Undo This Change');
+        await expect(page.getByTestId('version-undo').getByTestId('version-choice-label')).toHaveText('Undo change');
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Takes out only this change. Later changes stay.']);
+        await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
 
         // act
         await page.getByTestId('version-undo').click();
@@ -181,8 +181,8 @@ test.describe.serial('history', () => {
 
         // assert
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
-        await expect(page.getByTestId('version-restore')).toHaveText('Restore This Version');
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Brings the whole note back to this version.', 'This version created the note.']);
+        await expect(page.getByTestId('version-restore').getByTestId('version-choice-label')).toHaveText('Restore version');
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['This version created the note.']);
     });
 
     test.describe('in a 12-hour locale', () => {
@@ -221,7 +221,10 @@ test.describe.serial('history', () => {
         }).toBe(2);
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['The note is deleted now.', 'This version was a deletion.']);
+        const reasons = page.getByTestId('history-actions-hint').locator(':scope > span');
+        await expect(reasons).toHaveText(['The note is deleted now.', 'This version was a deletion.']);
+        const [first, second] = await reasons.evaluateAll((items) => items.map((el) => el.getBoundingClientRect()));
+        expect(second.top, 'each reason starts a line of its own').toBeGreaterThanOrEqual(first.bottom - 1);
         writeFixture(docPath, `back ${stamp}\n`, HISTORY);
         await expect.poll(async () => {
             await page.reload();
@@ -469,24 +472,23 @@ test.describe.serial('history', () => {
         await versions.nth(1).click();
         await expect(page.getByTestId('rendered-diff')).toContainText('Waits second');
         for (const id of ['version-undo', 'version-restore']) {
-            expect(await page.getByTestId(id).evaluate((el) => el.scrollWidth <= el.clientWidth), `${id} fits its label`).toBe(true);
+            expect(await page.getByTestId(id).evaluate((el) => el.scrollWidth <= el.clientWidth), `${id} fits its text`).toBe(true);
         }
-        const left = await page.getByTestId('version-undo').boundingBox();
-        const right = await page.getByTestId('version-restore').boundingBox();
-        expect(right.y, 'the two share a row').toBeCloseTo(left.y, 0);
-        expect(Math.round(left.height)).toBe(32);
-        await expect(page.getByTestId('version-restore')).toHaveCSS('background-color', rgb(lightTheme.palette.historyActionBg));
-        await expect(page.getByTestId('version-restore')).toHaveCSS('border-color', rgb(lightTheme.palette.border));
+        await expect(page.getByTestId('version-choice-label')).toHaveText(['Undo change', 'Restore version']);
+        await expect(page.getByTestId('version-choice-detail')).toHaveText(['Removes only this change', 'Returns the whole note to this version']);
+        const top = await page.getByTestId('version-undo').boundingBox();
+        const below = await page.getByTestId('version-restore').boundingBox();
+        expect(below.y, 'Restore is the row under Undo').toBeCloseTo(top.y + top.height, 0);
+        expect(below.width, 'the two are as wide').toBeCloseTo(top.width, 0);
+        const group = page.getByTestId('version-undo').locator('..');
+        await expect(group).toHaveCSS('background-color', rgb(lightTheme.palette.historyActionBg));
+        await expect(group).toHaveCSS('border-top-color', rgb(lightTheme.palette.border));
         await page.route(listRead, held);
         await page.getByTestId('version-restore').click();
         await page.getByTestId('modal-confirm').click();
         await expect(page.locator('[data-testid=toast][data-kind="ok"]')).toContainText(text.toast.restored);
         await expect(page.getByTestId('version-restore')).toBeDisabled();
         await expect(page.getByTestId('version-undo')).toBeDisabled();
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Undo removes only this change.', 'Restore returns the whole note to this version.']);
-        const [undoLine, restoreLine] = await page.getByTestId('history-actions-hint').locator(':scope > span')
-            .evaluateAll((items) => items.map((el) => el.getBoundingClientRect()));
-        expect(restoreLine.top, 'each hint starts a line of its own').toBeGreaterThanOrEqual(undoLine.bottom - 1);
         await shot(page, 'history-both-actions');
         await expect(versions).toHaveCount(4);
     });
@@ -606,7 +608,7 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('version')).toHaveCount(2);
         await expect(page.getByTestId('history-diff')).toContainText('eggs');
         await expect(page.getByTestId('history-diff-view')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Takes out only this change. Later changes stay.']);
+        await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
         await shot(page, 'history-text-file');
 
         // act
@@ -659,7 +661,8 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('version-file-before')).toHaveCount(0);
         await expect.poll(() => loaded('after')).toBe(1);
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Brings the whole file back to this version.']);
+        await expect(page.getByTestId('version-restore').getByTestId('version-choice-detail')).toHaveText('Returns the whole file to this version');
+        await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
 
         // act
         await page.getByTestId('version-restore').click();

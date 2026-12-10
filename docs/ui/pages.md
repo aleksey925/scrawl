@@ -270,20 +270,20 @@ opens over them.
   and Unified, the change, then Undo and Restore. A card picked under the open
   one stays where it was tapped while the open one closes, as the scroll alone
   left it a long change above the screen. On a desktop Undo and Restore stand
-  below the versions, for the picked one. Both are small buttons with the
-  accent for text, as they sit in a row of a list and not at the foot of a
-  screen: on a phone 36px and tinted with the accent, on a desktop 32px, framed
-  and on the ground of a button, as the tint all but vanished on the gray
-  panel. Neither is the main one, as both change the note and both ask first.
-  When both can run, "Undo Change" and "Restore Version" share one row; when
-  one can, it fills the row as "Undo This Change" or "Restore This Version". An
-  action that cannot run is not drawn at all, as a disabled button would be the
-  loudest thing there while doing nothing, and while a write runs, or the note
-  or its history is still loading, the buttons stay, dimmed. Centered under the
-  buttons, a line for each says what it does, and a line says why each missing
-  action is missing, once when both have the same reason, and none when the
-  reason is that the version is the text the note has now. Each is a line of
-  its own, as two put in one paragraph broke in the middle of a sentence and
+  below the versions, for the picked one. Both are the rows of one group, in
+  the grouped style of iOS: an icon, "Undo change" or "Restore version" in the
+  accent, and under it in gray what it does, the rows split by a thin line and
+  stacked, as the 280px panel has no room for two side by side with what each
+  does. Neither is the main one, as both change the note and both ask first. On
+  a phone the group has 14px corners and is tinted with the accent, and on a
+  desktop it is smaller, with 10px corners, framed and on the ground of a
+  button, as a tint all but vanished on the gray panel. An action that cannot
+  run is not drawn at all, as a disabled button would be the loudest thing
+  there while doing nothing, and while a write runs, or the note or its history
+  is still loading, the actions stay, dimmed. Under them a line says why each
+  missing action is missing, once when both have the same reason, and none when
+  the reason is that the version is the text the note has now. Each is a line
+  of its own, as two put in one paragraph broke in the middle of a sentence and
   read as one. Undo takes out only the change the version made and keeps the
   later ones, and Restore brings the whole note back to the version. Both are
   hidden without the right to write. Undo cannot run while the note is deleted,

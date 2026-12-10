@@ -7,6 +7,7 @@ export {
   ArrowBendUpRightIcon as IconMoveTo,
   ArrowSquareOutIcon as IconOpenOutside,
   ArrowUDownLeftIcon as IconTextWrap,
+  ArrowUUpLeftIcon as IconUndo,
   ArrowUpIcon as IconArrowUp,
   ArrowsHorizontalIcon as IconTextWrapDisabled,
   ArrowsInSimpleIcon as IconMinimize,

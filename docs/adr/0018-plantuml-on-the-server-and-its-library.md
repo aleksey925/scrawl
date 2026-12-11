@@ -1,9 +1,7 @@
 # 18. PlantUML on the server runs in QuickJS, and its library ships in the binary
 
-Status: accepted; some icon sets are left out of the library by
-[ADR 19](0019-plantuml-library-without-some-icon-sets.md). Where it applies:
-[server](../design/server.md#plantuml), [command line](../design/cli.md),
-[site](../design/site.md).
+Status: accepted. Where it applies: [server](../design/server.md#plantuml),
+[command line](../design/cli.md), [site](../design/site.md).
 
 ## Context
 
@@ -23,11 +21,12 @@ the npm package, and nothing may be fetched from a CDN.
 - The headless build draws no raster image into an SVG, and every sprite is
   one. `make plantuml` registers a driver for it that writes a PNG, the way the
   JVM's SVG does.
-- The whole standard library, with themes, OpenIconic and emoji, is taken from
-  the PlantUML commit both engines were built from, checked by sha256, and
-  committed compressed. A file is loaded when a diagram includes it: by the
-  browser from `/static/<version>/plantuml/`, by a worker from the binary, and
-  a site gets the files its notes include.
+- The standard library, with themes, OpenIconic and emoji, apart from the icon
+  sets [ADR 19](0019-plantuml-library-without-some-icon-sets.md) leaves out, is
+  taken from the PlantUML commit both engines were built from, checked by
+  sha256, and committed compressed. A file is loaded when a diagram includes
+  it: by the browser from `/static/<version>/plantuml/`, by a worker from the
+  binary, and a site gets the files its notes include.
 
 ## Options turned down
 
@@ -43,8 +42,8 @@ the npm package, and nothing may be fetched from a CDN.
 
 ## Consequences
 
-- The binary grows by some 33MB: 29MB of library and 4MB of engine, both
-  compressed.
+- The engine adds some 4MB to the binary, compressed, and the library what
+  [ADR 19](0019-plantuml-library-without-some-icon-sets.md) leaves of it.
 - On the server a diagram takes 0.1 to 0.3s, C4 5 to 10s: its preprocessing is
   heavy for an interpreter. A drawn diagram is kept in a cache by its source.
 - A large library takes hundreds of megabytes while it loads. A worker lets its

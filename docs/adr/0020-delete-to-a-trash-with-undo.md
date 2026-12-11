@@ -5,10 +5,9 @@ Status: accepted. Where it applies: [storage](../design/storage.md#the-trash),
 
 ## Context
 
-Until this decision scrawl asked in a dialog before every delete, and asked a
-second time for a folder that was not empty. Notion asks nothing: it deletes at
-once and shows a toast with Undo. scrawl now works the same way, but the server
-erased a file at once, so an Undo had nothing to bring back.
+Notion asks nothing before a delete: it deletes at once and shows a toast with
+Undo. An Undo needs the server to keep what was deleted, and a server that
+erases a file at once leaves it nothing to bring back.
 
 ## Decision
 
@@ -18,11 +17,12 @@ erased a file at once, so an Undo had nothing to bring back.
 - An entry is kept for 5 minutes, then swept. Undo is the only way back, and it
   shows for 6 seconds.
 - The page deletes with no dialog, as Notion does. In a git space the delete is
-  a commit and pushed as before, and Undo is a second commit that adds the
-  files back.
+  a commit and is pushed, and Undo is a second commit that adds the files back.
 
 ## Options turned down
 
+- A dialog before every delete, and a second one for a folder that is not
+  empty: Notion asks nothing and offers Undo instead.
 - A copy in the browser, read before the delete and written back on Undo: only
   while the tab is open, and a folder would need every file in it read first,
   the hidden ones lost.

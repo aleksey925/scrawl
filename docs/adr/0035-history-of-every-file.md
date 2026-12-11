@@ -23,9 +23,8 @@ no way to its history.
   itself before and after, any other file shows the size of each side, and the
   file of the version is offered as a download.
 - Restore writes any version back, the bytes of a file that is not text, under
-  the upload cap. Undo stays for a text file alone, which narrows the two
-  buttons of [ADR 34](0034-a-change-is-undone-on-its-own.md): a version of any
-  other file has Restore only.
+  the upload cap. Undo ([ADR 34](0034-a-change-is-undone-on-its-own.md)) is for
+  a text file alone: a version of any other file has Restore only.
 
 ## Options turned down
 

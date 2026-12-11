@@ -1,8 +1,6 @@
 # 23. The offline copy is a service worker plus the reader's platform
 
-Status: accepted, apart from the network-first navigation, replaced by
-[ADR 24](0024-the-app-starts-from-the-copy.md). Where it applies:
-[offline copy](../design/offline.md).
+Status: accepted. Where it applies: [offline copy](../design/offline.md).
 
 ## Context
 
@@ -16,7 +14,8 @@ nothing can be changed without a network.
 - A service worker answers what the browser fetches by itself: the page, the
   chunks, the PlantUML library and `/raw/`. The reader's JSON answers are read
   by a third source of the platform, `offlineSource`, the way a site reads its
-  own answers.
+  own answers. How the worker answers a navigation is
+  [ADR 24](0024-the-app-starts-from-the-copy.md).
 - The page writes the copy and the worker only reads it, one writer per cache.
 - The copy's requests skip the worker and the HTTP cache.
 - One versions list per space, with an ETag, says what changed. Versions are

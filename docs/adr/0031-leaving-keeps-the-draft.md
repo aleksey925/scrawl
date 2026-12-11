@@ -32,7 +32,8 @@ apps that keep a draft, Notes and Mail's draft among them, leave at once.
 
 ## Options turned down
 
-- The dialog as it was: a question about a loss that does not happen.
+- A dialog "Leave without saving?" on every leave: a question about a loss that
+  does not happen.
 - A save on leaving, as Notes does: a save here is a commit and a push, and an
   explicit Save was a choice made for the phone's editor
   ([ADR 29](0029-the-phone-editor-bars.md)).

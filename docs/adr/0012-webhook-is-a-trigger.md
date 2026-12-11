@@ -6,7 +6,7 @@ Status: accepted. Where it applies:
 ## Context
 
 The webhook is an optional second trigger for the same `Sync` the pull ticker
-runs. `Sync` takes the history lock for a network round trip.
+runs. `Sync` takes the network lock for a network round trip.
 
 ## Decision
 
@@ -19,8 +19,8 @@ and deliveries coalesce through one channel of capacity one.
 - Read the payload. A GitLab token is the secret itself in a header and signs
   nothing of the body, so a plain token is usable only because nothing in the
   body is used.
-- Run `Sync` inline: it would block every save for the length of somebody
-  else's network.
+- Run `Sync` inline: the delivery would wait on the network lock behind a fetch
+  or a push.
 
 ## Consequences
 

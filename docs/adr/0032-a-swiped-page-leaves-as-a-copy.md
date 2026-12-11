@@ -32,6 +32,6 @@ it slides in from the left.
   bar on top and the tab bar would slide off with the page, and the browser
   draws nothing new until the next page is ready, so on a slow answer the swipe
   would freeze ([quirks](../quirks.md#browsers)). Not every browser has them.
-- The leave as it was, held off the edge until the next page enters, with the
-  way back after its move: the screen is empty while the next page is drawn,
-  and the next page comes in after the leave, not under it.
+- The page let go held off the edge until the next page enters, with the way
+  back after its move: the screen is empty while the next page is drawn, and
+  the next page comes in after the leave, not under it.

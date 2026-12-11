@@ -35,9 +35,9 @@ before a word of the note was written.
   note, the primary button, and New folder under it. A new folder's name is
   typed in a row where folders are: the tree, or the row after the last folder
   of a list.
-- The folder's `⋯` in the topbar goes, with its Copy link, Rename, Move to and
-  Delete, which stay in the row menu; a row's `⋯` creates nothing; the Files
-  pill and the item count go.
+- A folder's topbar has no `⋯`: its Copy link, Rename, Move to and Delete are
+  in the row menu. A row's `⋯` creates nothing. A folder's page has no Files
+  pill and no item count.
 
 ## Options turned down
 

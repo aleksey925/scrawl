@@ -39,12 +39,12 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   sheet of iOS is, and the grabber is the sign of it. New opens a sheet of two
   buttons as wide as the sheet, New note on top, the primary one, and New
   folder under it. A long press on a row opens the same sheet as its `⋯`.
-- Recent is no longer a tab: the search screen opens on the recent notes, with
-  Clear in their header, and `/recent` stays an address. With no network the
-  search tab stays and shows only those notes.
+- Recent is not a tab: the search screen opens on the recent notes, with Clear
+  in their header, and `/recent` stays an address. With no network the search
+  tab stays and shows only those notes.
 - Profile is a place: a tab with a page of its own at `/profile`, which also
-  holds the sync details. The sync control at the top right stays as it was,
-  with its popover, on every screen.
+  holds the sync details. The sync control at the top right, with its popover,
+  is on every screen.
 - Lists use the grouped style of iOS: a gray page and one white card per list,
   rows split by a line that starts at the text. A note, a file and the editor
   stay on the plain page ground. The root and Profile, the first screens of the
@@ -68,7 +68,7 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   the way back.
 - Search and find inside the capsule: a field in a bar of buttons squeezed
   both, and the keyboard covered the capsule.
-- Menus beside their button: drawn from the bottom they now sit next to the
+- Menus beside their button: drawn from the bottom they sit next to the
   capsule's buttons. The `⋯` of a row in a list is still far from its sheet,
   and the sheet was kept for one menu style everywhere.
 - The sync control as a link to Profile, with no popover: the status at the top

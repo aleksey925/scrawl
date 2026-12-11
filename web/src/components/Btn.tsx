@@ -93,6 +93,7 @@ export const Btn = forwardRef<HTMLElement, BtnProps>(function Btn(props, ref): J
 });
 
 export interface BtnSplitProps {
+  size?: BtnSize;
   testId?: string;
   label: string;
   hint?: string;
@@ -100,10 +101,10 @@ export interface BtnSplitProps {
   more: ReactNode;
 }
 
-export function BtnSplit({ testId, label, hint, onClick, more }: BtnSplitProps): JSX.Element {
+export function BtnSplit({ size = 'sm', testId, label, hint, onClick, more }: BtnSplitProps): JSX.Element {
   return (
     <span className={classes.split}>
-      <Btn variant="primary" testId={testId} hint={hint} className={classes.splitMain} onClick={onClick}>
+      <Btn variant="primary" size={size} testId={testId} hint={hint} className={classes.splitMain} onClick={onClick}>
         {label}
       </Btn>
       {more}

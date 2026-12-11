@@ -78,7 +78,7 @@ opens over them.
   page, which grows to the bottom of the window. A row keeps the hover gray
   while its menu is up. A rename draws the field in the name cell of the row,
   on the gray a new row has, and the row then takes no click, no right click
-  and no hover. On a desktop New is a 28px primary split button at the right of
+  and no hover. On a desktop New is a 32px primary split button at the right of
   the folder's title, where Notion puts New page: a click on its main part
   opens a note's draft, and the caret joined to it opens a menu of New note and
   New folder. New folder puts a row with the field after the last folder. Its

@@ -156,13 +156,14 @@ function NewButton({ onNote, onFolder, prefix = 'dir-new' }: { onNote: () => voi
   return (
     <PopupMenu position="bottom-end" offset={4} withinPortal>
       <BtnSplit
+        size="md"
         testId={prefix}
         label="New"
         hint="New note (N)"
         onClick={onNote}
         more={
           <Menu.Target>
-            <Btn variant="primary" caret testId={`${prefix}-more`} label="More to create" />
+            <Btn variant="primary" size="md" caret testId={`${prefix}-more`} label="More to create" />
           </Menu.Target>
         }
       />

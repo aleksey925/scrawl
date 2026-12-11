@@ -1453,6 +1453,15 @@ test.describe.serial('file management', () => {
         await expect(page.getByTestId('dir-new-more')).toBeVisible();
     });
 
+    test('New in the head of a folder is 32px tall, its caret too', async ({page}) => {
+        // act
+        await page.goto(routes.dir(''));
+
+        // assert
+        const heights = await Promise.all(['dir-new', 'dir-new-more'].map(async (id) => (await page.getByTestId(id).boundingBox()).height));
+        expect(heights).toEqual([32, 32]);
+    });
+
     test('an empty folder says so on its page, has no arrow in the tree, and opens there with its first note', async ({page}) => {
         // arrange
         fs.mkdirSync(fixtureFile(BLANK_FOLDER), {recursive: true});

@@ -1653,17 +1653,15 @@ test.describe('mobile', () => {
             await expect(page.getByTestId('dir-row').first()).toBeVisible();
             const cdp = await page.context().newCDPSession(page);
             const y = 400;
+            const startedAt = Date.now() / 1000;
+            const at = (ms) => startedAt + ms / 1000;
 
             // act
-            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 4, y}]});
-            for (const x of [40, 120, 200, 280]) {
-                await page.waitForTimeout(20);
-                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}]});
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 4, y}], timestamp: at(0)});
+            for (const [ms, x] of [[16, 40], [32, 120], [48, 200], [120, 280], [180, 250], [196, 220], [212, 190]]) {
+                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}], timestamp: at(ms)});
             }
-            for (const x of [250, 220, 190]) {
-                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}]});
-            }
-            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: [], timestamp: at(216)});
 
             // assert
             await settled(page);

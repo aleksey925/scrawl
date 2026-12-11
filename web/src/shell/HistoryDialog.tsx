@@ -109,7 +109,6 @@ function blockedReasons(text: boolean, undoBlockedBy: string | undefined, restor
   return [...new Set([text ? undoBlockedBy : undefined, restoreBlockedBy])].filter((reason) => reason !== undefined);
 }
 
-
 function VersionChoices({
   noun,
   text,
@@ -126,9 +125,6 @@ function VersionChoices({
     <div className={classes.actions}>
       {(undo || restore) && (
         <div className={classes.choices}>
-          {/* Undo is the main action: it touches one change and keeps every
-              later one. Restore rewinds the whole note, so it is the main
-              action only when Undo is not offered. */}
           {undo && (
             <Btn variant="primary" size="md" icon={IconUndo} testId="version-undo" hint="Keeps every later change" disabled={busy} fullWidth onClick={onUndo}>
               Undo only this change
@@ -639,22 +635,13 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                     </div>
                   ) : (
                     data.entries.map((version) => {
-                      const row = (
-                        <VersionRow
-                          key={version.rev}
-                          entry={version}
-                          path={path}
-                          selected={version.rev === selected?.rev}
-                          onPick={() => setSelectedRev(version.rev)}
-                        />
-                      );
-                      if (!canWrite || version.rev !== selected?.rev) {
-                        return row;
-                      }
+                      const picked = version.rev === selected?.rev;
+                      const withActions = canWrite && picked;
                       return (
-                        <div key={version.rev} className={classes.rowGroup}>
-                          {row}
-                          <div className={classes.rowActions}>
+                        <div key={version.rev} className={withActions ? classes.rowGroup : undefined}>
+                          <VersionRow entry={version} path={path} selected={picked} onPick={() => setSelectedRev(version.rev)} />
+                          {withActions && (
+                            <div className={classes.rowActions}>
                             <VersionChoices
                               noun={noun}
                               text={text}
@@ -663,9 +650,10 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                               restoreBlockedBy={restoreBlockedBy}
                               busy={busy}
                               onUndo={() => askWrite('undo', version)}
-                              onRestore={() => askWrite('restore', version)}
-                            />
-                          </div>
+                                onRestore={() => askWrite('restore', version)}
+                              />
+                            </div>
+                          )}
                         </div>
                       );
                     })

@@ -197,6 +197,8 @@ Before changing a part, read its doc:
   `useApi`, the contexts, the one tree and its `ETag`, the route as the file on
   screen, ids of a note against the chrome, shortcuts, the clipboard, drawers:
   [frontend](docs/design/frontend.md)
+- `Btn`, the variants and sizes of a button, one primary on a screen:
+  [frontend](docs/design/frontend.md#buttons)
 - how the browser draws mermaid and PlantUML, the lazy engines, a diagram's
   ids, the viewer's copy: [frontend](docs/design/frontend.md#diagrams)
 - theme files, `data-scrawl-theme`, `--scrawl-*`, chroma styles:

@@ -37,8 +37,8 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   a grabber, a title with a close button, groups of rows, and a destructive row
   in a group of its own. A sheet is dragged down by a finger to close it, as a
   sheet of iOS is, and the grabber is the sign of it. New opens a sheet of two
-  big tiles, New folder at the left and New note at the right, under the right
-  thumb. A long press on a row opens the same sheet as its `⋯`.
+  buttons as wide as the sheet, New note on top, the primary one, and New
+  folder under it. A long press on a row opens the same sheet as its `⋯`.
 - Recent is no longer a tab: the search screen opens on the recent notes, with
   Clear in their header, and `/recent` stays an address. With no network the
   search tab stays and shows only those notes.

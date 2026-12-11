@@ -122,7 +122,7 @@ function FolderList({ path, dir }: { path: string; dir: DirListing }): JSX.Eleme
             icon={IconFolderOpen}
             title="This folder is empty"
             actions={
-              writable && (
+              writable && phone && (
                 <NewButton prefix="dir-empty-new" onNote={newNote} onFolder={newFolder} />
               )
             }
@@ -152,9 +152,6 @@ function NewMenuItems({ onNote, onFolder, prefix }: { onNote: () => void; onFold
   );
 }
 
-// New: a split button; the main part makes a note, the caret opens the menu.
-// The folder's head and its empty state both show one, so each has its own
-// test ids: dir-new… and dir-empty-new…
 function NewButton({ onNote, onFolder, prefix = 'dir-new' }: { onNote: () => void; onFolder: () => void; prefix?: string }): JSX.Element {
   return (
     <PopupMenu position="bottom-end" offset={4} withinPortal>

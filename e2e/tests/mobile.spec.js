@@ -505,7 +505,7 @@ test.describe('mobile', () => {
             expect(new Set(boxes).size).toBe(1);
         });
 
-        test('New opens the create sheet with two tiles, a tap on the scrim only closes it, and so does Escape', async ({page}) => {
+        test('New opens the create sheet with New note over New folder, a tap on the scrim only closes it, and so does Escape', async ({page}) => {
             // arrange
             const folder = 'e2e-mobile/tiles';
             writeFixture(`${folder}/under.md`, '# Under\n');
@@ -516,17 +516,23 @@ test.describe('mobile', () => {
             await page.getByTestId('tab-new').tap();
             await openedMenu(page, 'new-menu');
             await expect(sheet.getByRole('heading')).toHaveText(`Create in ${nameOf(folder)}`);
-            await expect(sheet.locator('[data-testid^=new-menu-]')).toHaveText([text.create.folder, text.create.note]);
+            await expect(sheet.locator('[data-testid^=new-menu-]')).toHaveText([text.create.note, text.create.folder]);
             await expect(sheet.locator(':focus')).toHaveCount(1);
             const width = page.viewportSize().width;
-            const noteTile = await page.getByTestId('new-menu-note').boundingBox();
-            const folderTile = await page.getByTestId('new-menu-folder').boundingBox();
-            expect([Math.round(folderTile.x), Math.round(noteTile.x + noteTile.width)]).toEqual([16, width - 16]);
-            expect([folderTile.y, folderTile.height]).toEqual([noteTile.y, noteTile.height]);
-            await expect(page.getByTestId('new-menu-note')).toHaveCSS('background-color', rgb(lightTheme.palette.groupedCard));
-            await expect(page.getByTestId('new-menu-folder')).toHaveCSS('background-color', rgb(lightTheme.palette.groupedCard));
+            const noteButton = await page.getByTestId('new-menu-note').boundingBox();
+            const folderButton = await page.getByTestId('new-menu-folder').boundingBox();
+            expect([Math.round(noteButton.x), Math.round(noteButton.x + noteButton.width)]).toEqual([16, width - 16]);
+            expect([folderButton.x, folderButton.width]).toEqual([noteButton.x, noteButton.width]);
+            expect([noteButton.height, folderButton.height]).toEqual([44, 44]);
+            expect(folderButton.y, 'New folder is under New note, 10px apart').toBeCloseTo(noteButton.y + noteButton.height + 10, 0);
+            await expect(page.getByTestId('new-menu-note')).toHaveAttribute('data-variant', 'primary');
+            await expect(page.getByTestId('new-menu-note')).toHaveCSS('background-color', rgb(lightTheme.palette.accent));
+            await expect(page.getByTestId('new-menu-note')).toHaveCSS('color', rgb(lightTheme.palette.onAccent));
+            await expect(page.getByTestId('new-menu-folder')).toHaveAttribute('data-variant', 'secondary');
+            await expect(page.getByTestId('new-menu-folder')).toHaveCSS('background-color', rgb(lightTheme.palette.popover));
+            await expect(page.getByTestId('new-menu-folder')).toHaveCSS('color', rgb(lightTheme.palette.text));
             const icon = await page.getByTestId('new-menu-note').locator('svg').boundingBox();
-            expect([icon.width, icon.height]).toEqual([26, 26]);
+            expect([icon.width, icon.height]).toEqual([18, 18]);
             await shot(page, 'mobile-new-sheet');
 
             await page.getByTestId('new-scrim').tap({position: {x: 40, y: 40}});
@@ -3531,7 +3537,7 @@ test.describe('mobile', () => {
         // act & assert
         await page.getByTestId('tab-new').tap();
         await openedMenu(page, 'new-menu');
-        await expect(page.getByTestId('new-menu').locator('[data-testid^=new-menu-]')).toHaveText([text.create.folder, text.create.note]);
+        await expect(page.getByTestId('new-menu').locator('[data-testid^=new-menu-]')).toHaveText([text.create.note, text.create.folder]);
         await page.getByTestId('new-menu-note').tap();
         await expect(page).toHaveURL(MAIN.url.draft(`${folder}/${text.create.untitled}`));
         await expect(page.locator('[data-testid=editor-source] .cm-content')).toBeFocused();
@@ -5334,7 +5340,7 @@ test.describe('mobile', () => {
         const box = await page.getByTestId('version-restore').boundingBox();
         expect(box.y, 'Restore sits under the change').toBeGreaterThanOrEqual(version.y + version.height - 1);
         expect(box.x + box.width, 'Restore reaches past the right edge').toBeLessThanOrEqual(viewport);
-        expect(await tooSmall(page, '[data-testid=version-restore]', CHOICE_HEIGHT)).toEqual([]);
+        expect(await tooSmall(page, '[data-testid=version-restore]', MIN_TAP)).toEqual([]);
         await expect(page.getByTestId('rendered-diff')).toBeVisible();
         await expectNoHorizontalScroll(page);
         await page.getByTestId('history-diff-view').getByText('Source').tap();
@@ -5393,14 +5399,14 @@ test.describe('mobile', () => {
         }
         await page.goto(HISTORY.url.history(note));
         await expect(page.getByTestId('version')).toHaveCount(2);
-        await expect(page.getByTestId('version-undo').getByTestId('version-choice-label')).toHaveText('Undo change');
+        await expect(page.getByTestId('version-undo')).toHaveText(text.history.undo);
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
         await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
 
         // act
         await page.getByTestId('version').nth(1).tap();
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
-        await expect(page.getByTestId('version-restore').getByTestId('version-choice-label')).toHaveText('Restore version');
+        await expect(page.getByTestId('version-restore')).toHaveText(text.history.restore);
         await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['This version created the note.']);
         await page.getByTestId('version-restore').tap();
         await expect(page.locator('.mantine-Modal-title')).toHaveText(text.modal.restore);
@@ -5412,7 +5418,7 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(3);
     });
 
-    test('a version both actions can take holds Undo and Restore as rows of one tinted group, each with what it does', async ({page}) => {
+    test('a version both actions can take holds Undo as the main action over Restore, 8px apart and as wide', async ({page}) => {
         // arrange
         const stamp = Date.now();
         const note = `${HISTORY_FOLDER}/both-${stamp}.md`;
@@ -5430,19 +5436,21 @@ test.describe('mobile', () => {
         // assert
         const undo = page.getByTestId('version-undo');
         const restore = page.getByTestId('version-restore');
-        await expect(page.getByTestId('version-choice-label')).toHaveText(['Undo change', 'Restore version']);
-        await expect(page.getByTestId('version-choice-detail')).toHaveText(['Removes only this change', 'Returns the whole note to this version']);
+        await expect(page.locator('[data-testid=version-undo], [data-testid=version-restore]'))
+            .toHaveText([text.history.undo, text.history.restore]);
         await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
         const top = await undo.boundingBox();
         const below = await restore.boundingBox();
-        expect(below.y, 'Restore is the row under Undo').toBeCloseTo(top.y + top.height, 0);
+        expect(below.y, 'Restore is under Undo, 8px apart').toBeCloseTo(top.y + top.height + 8, 0);
         expect(below.x, 'the two start at one edge').toBeCloseTo(top.x, 0);
         expect(below.width, 'the two are as wide').toBeCloseTo(top.width, 0);
-        expect(await tooSmall(page, '[data-testid=version-undo], [data-testid=version-restore]', CHOICE_HEIGHT)).toEqual([]);
-        await expect(undo.locator('..')).toHaveCSS('background-color', rgb(lightTheme.palette.historyActionTint));
-        for (const label of await page.getByTestId('version-choice-label').all()) {
-            await expect(label).toHaveCSS('color', rgb(lightTheme.palette.accent));
-        }
+        expect(await tooSmall(page, '[data-testid=version-undo], [data-testid=version-restore]', MIN_TAP)).toEqual([]);
+        await expect(undo).toHaveAttribute('data-variant', 'primary');
+        await expect(undo).toHaveCSS('background-color', rgb(lightTheme.palette.accent));
+        await expect(undo).toHaveCSS('color', rgb(lightTheme.palette.onAccent));
+        await expect(restore).toHaveAttribute('data-variant', 'secondary');
+        await expect(restore).toHaveCSS('background-color', rgb(lightTheme.palette.popover));
+        await expect(restore).toHaveCSS('color', rgb(lightTheme.palette.text));
         await expect(page.locator('[data-testid=version-kind][data-kind="added"]'))
             .toHaveCSS('background-color', rgb(lightTheme.blocks.gray.bg));
     });
@@ -5463,7 +5471,7 @@ test.describe('mobile', () => {
         const undo = await page.getByTestId('version-undo').boundingBox();
         const change = await page.getByTestId('history-version').boundingBox();
         expect(undo.width, 'Undo fills the row').toBeCloseTo(change.width, 0);
-        expect(await tooSmall(page, '[data-testid=version-undo]', CHOICE_HEIGHT)).toEqual([]);
+        expect(await tooSmall(page, '[data-testid=version-undo]', MIN_TAP)).toEqual([]);
 
         // act
         await page.getByTestId('version-undo').tap();
@@ -5476,7 +5484,7 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(3);
     });
 
-    test('the Download of each side of a picture in the history sheet is tinted with the accent and fills the row', async ({page}) => {
+    test('the Download of each side of a picture in the history sheet is a bordered button that fills the row', async ({page}) => {
         // arrange
         const stamp = Date.now();
         const picture = `${HISTORY_FOLDER}/dot-${stamp}.png`;
@@ -5497,8 +5505,10 @@ test.describe('mobile', () => {
         const downloads = page.getByTestId('version-file-download');
         await expect(downloads).toHaveCount(2);
         for (const download of await downloads.all()) {
-            await expect(download).toHaveCSS('background-color', rgb(lightTheme.palette.historyActionTint));
-            await expect(download).toHaveCSS('color', rgb(lightTheme.palette.accent));
+            await expect(download).toHaveAttribute('data-variant', 'secondary');
+            await expect(download).toHaveCSS('background-color', rgb(lightTheme.palette.popover));
+            await expect(download).toHaveCSS('color', rgb(lightTheme.palette.text));
+            await expect(download).toHaveCSS('box-shadow', `${rgb(lightTheme.palette.border)} 0px 0px 0px 1px inset`);
         }
         expect(await tooSmall(page, '[data-testid=version-file-download]', MIN_TAP)).toEqual([]);
         const change = await page.getByTestId('history-version').boundingBox();
@@ -6482,25 +6492,43 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('editor-toolbar-image')).toBeInViewport({ratio: 1});
     });
 
-    test('an empty folder offers a new note and a new folder, on buttons big enough to tap', async ({page}) => {
+    test('an empty folder offers New and its arrow, on buttons big enough to tap, and New starts a note there', async ({page}) => {
         // arrange
         fs.mkdirSync(fixtureFile(EMPTY_FOLDER), {recursive: true});
         await page.goto(routes.dir(EMPTY_FOLDER));
         await expect(page.getByTestId('dir-empty-title')).toHaveText(text.dir.empty);
         await shot(page, 'mobile-empty-folder');
+        expect(await page.getByTestId('dir-empty').getByRole('button').evaluateAll((buttons) => buttons.map((el) => el.dataset.testid)))
+            .toEqual(['dir-empty-new', 'dir-empty-new-more']);
+        await expect(page.getByTestId('dir-empty-new')).toHaveText('New');
+        await expect(page.getByTestId('dir-empty-new-more')).toHaveAttribute('aria-label', 'More to create');
+        expect(await tooSmall(page, '[data-testid=dir-empty] button', MIN_TAP)).toEqual([]);
+
+        // act
+        await page.getByTestId('dir-empty-new').tap();
+
+        // assert
+        await expect(page).toHaveURL(MAIN.url.draft(`${EMPTY_FOLDER}/${text.create.untitled}`));
+        await expect(page.getByTestId('topbar-draft-name')).toHaveText(text.create.untitled);
+    });
+
+    test('the arrow of New in an empty folder opens New note and New folder, and New folder adds a folder row', async ({page}) => {
+        // arrange
+        fs.mkdirSync(fixtureFile(EMPTY_FOLDER), {recursive: true});
+        await page.goto(routes.dir(EMPTY_FOLDER));
+        await expect(page.getByTestId('dir-empty-title')).toHaveText(text.dir.empty);
+
+        // act
+        await page.getByTestId('dir-empty-new-more').tap();
+
+        // assert
+        await expect(page.getByTestId('dir-empty-new-menu').getByRole('menuitem')).toHaveText([text.create.note, text.create.folder]);
 
         // act & assert
-        expect(await tooSmall(page, '[data-testid=dir-empty] button', BUTTON_HEIGHT)).toEqual([]);
-        await expect(page.getByTestId('dir-empty').getByRole('button')).toHaveText([text.create.note, text.create.folder]);
-
         await page.getByTestId('dir-empty-new-folder').tap();
         await expect(page.getByTestId('dir-draft-input')).toBeInViewport();
         await page.getByTestId('dir-draft-cancel').tap();
         await expect(page.getByTestId('dir-empty')).toBeVisible();
-
-        await page.getByTestId('dir-empty-new-note').tap();
-        await expect(page).toHaveURL(MAIN.url.draft(`${EMPTY_FOLDER}/${text.create.untitled}`));
-        await expect(page.getByTestId('topbar-draft-name')).toHaveText(text.create.untitled);
     });
 
     test('the search is usable with the phone turned sideways', async ({page}) => {

@@ -33,11 +33,14 @@ opens over them.
   keeps the rubber band its own apps end a scroll with. The reader's top edge,
   where a heading lands and where the editor takes its position from, is the
   bottom of the topbar. History is among the actions only where the space
-  records versions. In a writable remote space the sync control is always first
-  in the topbar's group at the right, in the reader and the editor, just before
-  the page's "Edited" date or the editor's save state, as Google Docs keeps its
-  saved cloud by the document: when the note last changed and whether that
-  change reached the remote read as one status. The control says where the
+  records versions. Edit, History and Run are ghost buttons of 28px, 44px on
+  touch, with an 18px icon, and Edit is a word, as a short verb is
+  ([frontend](../design/frontend.md#buttons)). A file's Download and `⋯` are
+  ghost icon buttons too. In a writable remote space the sync control is always
+  first in the topbar's group at the right, in the reader and the editor, just
+  before the page's "Edited" date or the editor's save state, as Google Docs
+  keeps its saved cloud by the document: when the note last changed and whether
+  that change reached the remote read as one status. The control says where the
   person's changes are: a gray spinner while they are on their way, a gray
   cloud with a check once all is sent, an orange crossed cloud when something
   is not sent or not synced, and an orange warning sign when a person must act,
@@ -75,51 +78,56 @@ opens over them.
   page, which grows to the bottom of the window. A row keeps the hover gray
   while its menu is up. A rename draws the field in the name cell of the row,
   on the gray a new row has, and the row then takes no click, no right click
-  and no hover. New is a large main button at the right of the folder's title,
-  where Notion puts New page: a click opens a note's draft, and the arrow
-  joined to it opens a menu of New folder alone, as wide as its label, which
-  puts a row with the field after the last folder. Its tip names the key `N`.
-  The page has no `⋯` in the topbar: its Copy link, Rename, Move to and Delete
-  are the row menu's, in the tree and in the list of the folder above, and a
-  menu of a folder on its own page was a second place for them. There is no
-  gray pill of the one view and no count of the items over the table: the pill
-  switched nothing, and the count said what the rows show. The table is
-  Notion's too: no line between the columns, which read as a spreadsheet, and
-  columns of their own width, the name 530px and the others 150px, as a file
-  name carries its extension, with an empty one at the end taking the rest and
-  the row lines running across it, so a date is not a screen away from its
-  name. Every column starts at its left edge, the size too: a size against its
-  right edge stood against the date and the two read as one column. On a narrow
-  page the name gives way. A column's header is gray text of the regular weight
-  with a filled icon, as Notion heads one; 500 beside the system's own
-  smoothing read bold, and an empty folder keeps the header with its empty
-  state under it, a blue New note and a plain New folder. Its `index.md` is a
-  row like any other, in its place by name, with a "Folder page" tag, and no
-  readme is shown under the list; Home in the sidebar opens the root
-  `index.md`, or the root's list when there is none. A folder holding two cases
-  of `index.md` has no folder page, and a site refuses it, because both would
-  be written to one file. A note that does not exist yet is a page too, its
-  file name as a faint title and the ways on from there, the first of them,
-  create it, on Enter, and the last a fuzzy search for its name, since a link
-  to a missing note often has a typo in it. On a phone the bar on top holds `‹`
-  with the folder above, the title once the page's own has scrolled under the
-  bar, at once on a page that has none of its own, and the sync control at the
-  right. The title there stays the note's title, since it stands for the
-  heading that scrolled under the bar. The actions of a note or a file are in
-  its capsule at the bottom ([phone](phone.md)). A rename of the page puts its
-  field in the title's place across the whole bar, and the way back leaves the
-  bar until it is done; the sync control stays after the field. The sync
-  control is the icon alone on a phone: a word next to a title of half the bar
-  did not fit. A tap on it opens its popover, as on a desktop, and Profile
-  shows the same facts in its Sync group ([phone](phone.md)). The root has no
-  way up, and the app's logo and the space's name stand there instead, with no
-  large title under the bar, which said the space's name a second time. Recent
-  and Profile, the first screens of a tab, have no way up and no swipe either,
-  as the first screen of a tab of iOS has none. Every screen has the bar as a
-  row of its own: a root drawn another way made the page jump on the way to a
-  folder. A folder has its title on one line under the bar. A folder there is a
-  list and not a table: a row is the icon and the name on one line, with no
-  size, date or count, no chevron, and no `..` row.
+  and no hover. On a desktop New is a 28px primary split button at the right of
+  the folder's title, where Notion puts New page: a click on its main part
+  opens a note's draft, and the caret joined to it opens a menu of New note and
+  New folder. New folder puts a row with the field after the last folder. Its
+  hint names the key `N`. On a phone the head has no New; the round New beside
+  the capsule makes a note or a folder ([phone](phone.md)). The page has no `⋯`
+  in the topbar: its Copy link, Rename, Move to and Delete are the row menu's,
+  in the tree and in the list of the folder above, and a menu of a folder on
+  its own page was a second place for them. There is no gray pill of the one
+  view and no count of the items over the table: the pill switched nothing, and
+  the count said what the rows show. The table is Notion's too: no line between
+  the columns, which read as a spreadsheet, and columns of their own width, the
+  name 530px and the others 150px, as a file name carries its extension, with
+  an empty one at the end taking the rest and the row lines running across it,
+  so a date is not a screen away from its name. Every column starts at its left
+  edge, the size too: a size against its right edge stood against the date and
+  the two read as one column. On a narrow page the name gives way. A column's
+  header is gray text of the regular weight with a filled icon, as Notion heads
+  one; 500 beside the system's own smoothing read bold. On a desktop an empty
+  folder keeps the header with its empty state under it, and the empty state
+  has no button: New stays in the head, and a screen has one primary button
+  ([frontend](../design/frontend.md#buttons)). On a phone the empty state shows
+  the same split New: its main part makes a note, and its caret opens a menu of
+  New note and New folder. A folder's `index.md` is a row like any other, in
+  its place by name, with a "Folder page" tag, and no readme is shown under the
+  list; Home in the sidebar opens the root `index.md`, or the root's list when
+  there is none. A folder holding two cases of `index.md` has no folder page,
+  and a site refuses it, because both would be written to one file. A note that
+  does not exist yet is a page too, its file name as a faint title and the ways
+  on from there, the first of them, create it, on Enter, and the last a fuzzy
+  search for its name, since a link to a missing note often has a typo in it.
+  On a phone the bar on top holds `‹` with the folder above, the title once the
+  page's own has scrolled under the bar, at once on a page that has none of its
+  own, and the sync control at the right. The title there stays the note's
+  title, since it stands for the heading that scrolled under the bar. The
+  actions of a note or a file are in its capsule at the bottom
+  ([phone](phone.md)). A rename of the page puts its field in the title's place
+  across the whole bar, and the way back leaves the bar until it is done; the
+  sync control stays after the field. The sync control is the icon alone on a
+  phone: a word next to a title of half the bar did not fit. A tap on it opens
+  its popover, as on a desktop, and Profile shows the same facts in its Sync
+  group ([phone](phone.md)). The root has no way up, and the app's logo and the
+  space's name stand there instead, with no large title under the bar, which
+  said the space's name a second time. Recent and Profile, the first screens of
+  a tab, have no way up and no swipe either, as the first screen of a tab of
+  iOS has none. Every screen has the bar as a row of its own: a root drawn
+  another way made the page jump on the way to a folder. A folder has its title
+  on one line under the bar. A folder there is a list and not a table: a row is
+  the icon and the name on one line, with no size, date or count, no chevron,
+  and no `..` row.
 
 ## Note
 
@@ -184,10 +192,12 @@ opens over them.
   is not a color.
 - Nothing selected is shown as nothing. An empty note, an empty folder and an
   empty preview each say what they are through `EmptyState`, a gray title as
-  Notion has it, with the next step as a button. A blank screen read as a page
-  that failed to load. In the tree an empty folder has no arrow and no line of
-  its own, and an empty space shows no rows under its name, see
-  [sidebar](sidebar.md).
+  Notion has it, with the next step as a button, unless the screen has its
+  primary button already, as an empty folder on a desktop has New in its head.
+  A file the page cannot show says so the same way, with a primary Download. A
+  blank screen read as a page that failed to load. In the tree an empty folder
+  has no arrow and no line of its own, and an empty space shows no rows under
+  its name, see [sidebar](sidebar.md).
 
 ## Over the page
 
@@ -244,46 +254,48 @@ opens over them.
 - History is a large dialog over the note or the file at `/history/<path>`, so
   a link and Back still reach it: what the picked version changed on the left,
   the versions with the colored initial of their author and a tag on the right,
-  Undo and Restore below them. The tag says how a version was made when it was
-  not in the app (API, On disk) and otherwise what it did (Create, Edit,
-  Rename, Delete), always in gray: a colored tag looked like a button. Closing
-  it goes to the note once the dialog has left, as going at once took the
-  dialog away in one frame. It goes back in the history when the page before is
-  that note, as leaving the editor does, and otherwise takes the place of the
-  history's entry: a note pushed after it left the history behind the note, and
-  Back or a swipe from the note opened the history again or never went back to
-  the folder. A button beside the close one expands it to the window less 16px
-  a side, and the choice is kept. The change of size is part of mantine's own
-  transition, because mantine writes that one inline and it outranks the
-  stylesheet. The server says which versions can be restored, in `restorable`:
-  never a deletion and never the text the file has now, hashed the way git
-  names a blob. It says which can be undone in `undoable`: never the first
-  version, a deletion, a rename alone or a rename out of a path that is no text
-  file. The client read it off the blob and the row's place once, and the
-  newest row stops being the current text the moment the file changes on disk.
-  On a phone the history is a sheet of nearly the screen's height, "History"
-  and the count of versions over the file's name, and each version a card with
-  its time, marked current for the text the file has now, the initial and the
-  name of who made it, a user, a token's name or "outside the app", the tag,
-  and "as" and the old path when the file moved. The picked card, the first one
-  at the start, opens to show the switches of Rendered and Source and of Split
-  and Unified, the change, then Undo and Restore. A card picked under the open
-  one stays where it was tapped while the open one closes, as the scroll alone
-  left it a long change above the screen. On a desktop Undo and Restore stand
-  below the versions, for the picked one. Both are the rows of one group, in
-  the grouped style of iOS: an icon, "Undo change" or "Restore version" in the
-  accent, and under it in gray what it does, the rows split by a thin line and
-  stacked, as the 280px panel has no room for two side by side with what each
-  does. Neither is the main one, as both change the note and both ask first. On
-  a phone the group has 14px corners and is tinted with the accent, and on a
-  desktop it is smaller, with 10px corners, framed and on the ground of a
-  button, as a tint all but vanished on the gray panel. An action that cannot
-  run is not drawn at all, as a disabled button would be the loudest thing
-  there while doing nothing, and while a write runs, or the note or its history
-  is still loading, the actions stay, dimmed. Under them a line says why each
-  missing action is missing, once when both have the same reason, and none when
-  the reason is that the version is the text the note has now. Each is a line
-  of its own, as two put in one paragraph broke in the middle of a sentence and
+  Undo and Restore inside the picked one. The tag says how a version was made
+  when it was not in the app (API, On disk) and otherwise what it did (Create,
+  Edit, Rename, Delete), always in gray: a colored tag looked like a button.
+  Closing it goes to the note once the dialog has left, as going at once took
+  the dialog away in one frame. It goes back in the history when the page
+  before is that note, as leaving the editor does, and otherwise takes the
+  place of the history's entry: a note pushed after it left the history behind
+  the note, and Back or a swipe from the note opened the history again or never
+  went back to the folder. A button beside the close one expands it to the
+  window less 16px a side, and the choice is kept. The change of size is part
+  of mantine's own transition, because mantine writes that one inline and it
+  outranks the stylesheet. The server says which versions can be restored, in
+  `restorable`: never a deletion and never the text the file has now, hashed
+  the way git names a blob. It says which can be undone in `undoable`: never
+  the first version, a deletion, a rename alone or a rename out of a path that
+  is no text file. The client read it off the blob and the row's place once,
+  and the newest row stops being the current text the moment the file changes
+  on disk. On a phone the history is a sheet of nearly the screen's height,
+  "History" and the count of versions over the file's name, and each version a
+  card with its time, marked current for the text the file has now, the initial
+  and the name of who made it, a user, a token's name or "outside the app", the
+  tag, and "as" and the old path when the file moved. The picked card, the
+  first one at the start, opens to show the switches of Rendered and Source and
+  of Split and Unified, the change, then Undo and Restore. A card picked under
+  the open one stays where it was tapped while the open one closes, as the
+  scroll alone left it a long change above the screen. On a desktop Undo and
+  Restore sit inside the picked version in the list: the picked row and its
+  actions are one framed group. On a phone they sit in the open card. They are
+  two buttons of 32px, 44px on touch, as wide as their box and stacked, as the
+  280px panel has no room for two side by side. "Undo only this change" is
+  primary and first, as it touches one change and keeps every later one;
+  "Restore this version" is secondary, and primary only when Undo is not
+  offered, as it rewinds the whole note
+  ([ADR 34](../adr/0034-a-change-is-undone-on-its-own.md)). What each does is
+  its hover hint, "Keeps every later change" and "Returns the whole note to
+  this version", not a gray line under it. An action that cannot run is not
+  drawn at all, as a disabled button would be the loudest thing there while
+  doing nothing, and while a write runs, or the note or its history is still
+  loading, the actions stay, dimmed. Under them a line says why each missing
+  action is missing, once when both have the same reason, and none when the
+  reason is that the version is the text the note has now. Each is a line of
+  its own, as two put in one paragraph broke in the middle of a sentence and
   read as one. Undo takes out only the change the version made and keeps the
   later ones, and Restore brings the whole note back to the version. Both are
   hidden without the right to write. Undo cannot run while the note is deleted,
@@ -301,13 +313,10 @@ opens over them.
   neither shows the two sizes and the two downloads under one line that says it
   cannot be shown here. A side above 64 MiB shows its size and "Too large to
   show or download." in place of the picture and the Download. A Download is a
-  button with an icon and the accent for text, of the same family as Undo and
-  Restore but not a row with what it does, as it takes one side and not the
-  version. On a phone it is 44px, tinted with the accent and as wide as the
-  card, as everything else in the card is; on a desktop it is small, 32px,
-  framed and on the ground of a button, as the two sides stand side by side.
-  Neither has Undo, as only text is merged, and the line under the actions
-  gives no reason for that.
+  secondary button with an icon, 28px on a desktop, as the two sides stand side
+  by side, and on a phone 44px and as wide as the card, as everything else in
+  the card is. Neither has Undo, as only text is merged, and the line under the
+  actions gives no reason for that.
 
 ## An HTML app
 

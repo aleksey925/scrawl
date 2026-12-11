@@ -2,14 +2,15 @@
 
 Sizes and feedback on a touch screen, phone or tablet.
 
-- A touch screen has one scale of sizes, set once in the theme: a menu row and
-  an icon button 44px, a labelled button and a field 40px, and a choice of a
-  few, a segmented control or a chip beside one, 36px. The actions of a history
-  card are 36px too: they sit in a row of a list, not at the foot of a screen
-  ([pages](pages.md)); on a tablet those of the desktop history take the 40px
-  of a labelled button. The layouts at the bottom of a phone's editor are the
-  one choice drawn at 40px: they fill the strip under the thumb alone, with no
-  chip beside them, as the mockup has it
+- A touch screen has one scale of sizes, set in the theme and in `Btn`: a menu
+  row, an icon button and every `Btn`, with a label or without, 44px; a field,
+  and a labelled mantine `Button` not yet moved to `Btn`, 40px; and a choice of
+  a few, a segmented control or a chip beside one, 36px. `Btn` grows to 44px on
+  touch by itself, so the actions of the history, on a phone and on a tablet,
+  and the buttons of New's sheet are 44px
+  ([frontend](../design/frontend.md#buttons)). The layouts at the bottom of a
+  phone's editor are the one choice drawn at 40px: they fill the strip under
+  the thumb alone, with no chip beside them, as the mockup has it
   ([ADR 29](../adr/0029-the-phone-editor-bars.md)). Two more leave the scale:
   Discard and Restore of a draft's row, plain words with no frame, take the
   44px of an icon button ([editor](editor.md)), and the gray field of a rename
@@ -51,7 +52,7 @@ Sizes and feedback on a touch screen, phone or tablet.
 - A touch screen answers a tap the way an app does. A pressed row or menu item
   darkens, a list row across its row of the group, and a tab, a button of the
   capsule and the way back dim, as the bars of iOS do, and so does a tile of a
-  sheet and an action of the history; the press shows 60ms after the finger
+  sheet; a `Btn` takes a darker ground; the press shows 60ms after the finger
   lands, so a finger that only starts a scroll leaves no flash. Every pressed
   tone keeps that delay, the one of Mantine's outlined and subtle buttons and
   subtle icon buttons and the ✕ of a field included; the 1px shift Mantine

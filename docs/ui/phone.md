@@ -46,20 +46,20 @@ How the app works on a phone.
   screen. It shows only with the right to write, and without it the tab bar
   takes the whole width. New is not a tab: a tab bar of Apple's guidelines
   moves between places and does not act. New opens a sheet, "Create in" and the
-  folder's name, with two big tiles, New folder at the left and New note at the
-  right, under the right thumb: two items fit two big tiles better than a list
-  of rows. Both tiles are white, the ground of a group: a tile filled with the
-  accent read as one already picked. A tap on the scrim, the ✕ or Escape closes
-  it, and the focus goes back to New, apart from a tile's tap, whose note or
-  folder takes the focus. While the sheet closes, its tiles take no tap: a
-  second quick tap on a tile made a second note or folder. New note opens a
-  note's draft, with its faint name in the editor's bar, which a tap turns into
-  the name field. New folder opens the list of the folder on screen with a row
-  after the last folder, the way a desktop puts it in the table: a dialog in
-  the middle of the screen covered the list the folder went into. That row is
-  drawn on the gray of a desktop's new row across its row of the group, with no
-  separator above or below it: a card with a shadow read as a window over the
-  list.
+  folder's name, with two buttons as wide as the sheet, one under the other:
+  New note on top, primary, as a note is made far more often, and New folder
+  under it, secondary. Each is 44px, as every button is on touch
+  ([frontend](../design/frontend.md#buttons)). A tap on the scrim, the ✕ or
+  Escape closes it, and the focus goes back to New, apart from a button's tap,
+  whose note or folder takes the focus. While the sheet closes, its buttons
+  take no tap: a second quick tap made a second note or folder. New note opens
+  a note's draft, with its faint name in the editor's bar, which a tap turns
+  into the name field. New folder opens the list of the folder on screen with a
+  row after the last folder, the way a desktop puts it in the table: a dialog
+  in the middle of the screen covered the list the folder went into. That row
+  is drawn on the gray of a desktop's new row across its row of the group, with
+  no separator above or below it: a card with a shadow read as a window over
+  the list.
 - A list is drawn in the grouped style of iOS: the root, a folder, the recent
   notes and the results of the search, and the folders of Move to. The page is
   the theme's `groupedBg` and the list one card of `groupedCard` with 12px

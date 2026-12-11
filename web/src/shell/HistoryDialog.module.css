@@ -180,12 +180,6 @@
   line-height: 18px;
 }
 
-.foot {
-  flex: none;
-  padding: 12px 16px;
-  border-top: 1px solid var(--scrawl-border-light);
-}
-
 .empty {
   padding: 24px;
   color: var(--scrawl-text-secondary);
@@ -343,7 +337,6 @@
   font-size: 13px;
 }
 
-/* the picked version in the list carries its actions */
 .rowGroup {
   margin-bottom: 2px;
   border: 1px solid var(--scrawl-border);

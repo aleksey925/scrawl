@@ -14,9 +14,12 @@ showed a change, and its one button acted on a version.
 
 ## Decision
 
-- Every version has two buttons. Undo this change takes out only the change the
-  version made and keeps the ones after it. Restore this version brings the
-  whole note back to the text of that version, as before.
+- Every version has two buttons. Undo only this change takes out only the
+  change the version made and keeps the ones after it. Restore this version
+  brings the whole note back to the text of that version.
+- Undo is the main action: it is primary and first, as it touches one change
+  and keeps every later one. Restore rewinds the whole note, so it is
+  secondary, and primary only when Undo is not offered.
 - An undo is a three-way merge of text: `git merge-file` with the version's
   text as the base, the text on disk as ours and the text before the change as
   theirs. The text on disk is hashed into the repository first, as the merge
@@ -25,7 +28,7 @@ showed a change, and its one button acted on a version.
 - A merge that conflicts is refused, with "later changes touched the same or
   nearby lines, restore a version instead". Nothing is resolved, and no
   conflict markers reach a note.
-- Undo is disabled for a version with no change of text: the first one, a
+- Undo is not offered for a version with no change of text: the first one, a
   deletion and a rename alone.
 
 ## Options turned down

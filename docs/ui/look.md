@@ -25,25 +25,26 @@ Colors, controls and type: how a note and the chrome are drawn.
   Home included, lays that gray twice, as Notion does; a lighter hover read as
   another color and faded the current row a reader pointed at. A picked row
   keeps its tint. A control has one shape, and the theme is the one place that
-  says so. A control is Notion's: 28px (36px when it runs the width of its
-  column) with 6px corners and a 500 weight, transparent until hovered; a field
-  is filled with the hover tint and a faint line, also when the browser filled
-  it in, whose own yellow read as a warning, and in focus lifts the way the
-  find bar of a note sits: the ground of a popover and the medium shadow of the
-  theme, with no ring, in both themes. A blue ring on the gray sidebar read as
-  a field of another app, and the light theme ringed in blue what the dark one
-  drew as a lighter line, one state drawn two ways. A row a name is typed into
-  lifts the same way in the tree, over the sidebar's gray. In a folder's table
-  and in a phone's list it does not: the field is plain text and the whole row
-  takes the hover tint, as a lifted field with its shadow stuck out of the row
-  and broke the rhythm of the lines, and a ring glared across the page. The
-  tint is the hover's and not the picked row's gray, which read as a picked
-  row. A phone draws that row across its row of the list's group
-  ([phone](phone.md)). The keyboard's focus on a grid of the editor lifts the
-  same way too. The accent is spent the way Notion spends it, read off its own
-  pages: the one main button and a toggle that is on, the small actions of the
-  history, accent text tinted on a phone and framed on a desktop, as neither is
-  the main one ([pages](pages.md)), and on a phone the current tab of the bar
+  says so. A button is `Btn`, flat, with 6px corners and a 500 weight: 28px in
+  a toolbar, 32px at the foot of a panel, a dialog or a card, and 44px on touch
+  ([frontend](../design/frontend.md#buttons)). A control not yet moved to it is
+  Notion's: 28px (36px when it runs the width of its column) with 6px corners
+  and a 500 weight, transparent until hovered; a field is filled with the hover
+  tint and a faint line, also when the browser filled it in, whose own yellow
+  read as a warning, and in focus lifts the way the find bar of a note sits:
+  the ground of a popover and the medium shadow of the theme, with no ring, in
+  both themes. A blue ring on the gray sidebar read as a field of another app,
+  and the light theme ringed in blue what the dark one drew as a lighter line,
+  one state drawn two ways. A row a name is typed into lifts the same way in
+  the tree, over the sidebar's gray. In a folder's table and in a phone's list
+  it does not: the field is plain text and the whole row takes the hover tint,
+  as a lifted field with its shadow stuck out of the row and broke the rhythm
+  of the lines, and a ring glared across the page. The tint is the hover's and
+  not the picked row's gray, which read as a picked row. A phone draws that row
+  across its row of the list's group ([phone](phone.md)). The keyboard's focus
+  on a grid of the editor lifts the same way too. The accent is spent the way
+  Notion spends it, read off its own pages: the one primary button of a screen
+  and a toggle that is on, and on a phone the current tab of the bar
   ([ADR 28](../adr/0028-the-phone-controls-float-at-the-bottom.md)); the search
   field has no ring, the back link and Cancel are plain text, and a main button
   that cannot be pressed yet fades in its color. The focus of the keyboard is
@@ -70,12 +71,14 @@ Colors, controls and type: how a note and the chrome are drawn.
   Phosphor's regular weight at 20px, 16px in menus. The other sizes are named
   in `layout` of `web/src/theme.ts`, each for its own place: 22px in the
   capsule of a phone, in the rows of a sheet and in the 44px tools over a
-  phone's keyboard ([ADR 29](../adr/0029-the-phone-editor-bars.md)), 26px on
-  New and on the big tiles of its sheet, 17px on the clear button of a name
-  field in a phone's list, 18px in the desktop's formatting toolbar, 15px in
-  the heads of a folder's list and 14px in small marks such as the sync badge;
-  an empty state draws 32px. The current tab of a phone's tab bar draws its
-  icon filled, on a pill of the accent's tint, `tabCurrent`
+  phone's keyboard ([ADR 29](../adr/0029-the-phone-editor-bars.md)), 26px on a
+  phone's round New, 17px on the clear button of a name field in a phone's
+  list, 18px in the desktop's formatting toolbar, 15px in the heads of a
+  folder's list and 14px in small marks such as the sync badge; an empty state
+  draws 32px. A `Btn` sets its own: 16px, and 18px on a ghost button with no
+  text, such as the topbar's History, 22px on touch
+  ([frontend](../design/frontend.md#buttons)). The current tab of a phone's tab
+  bar draws its icon filled, on a pill of the accent's tint, `tabCurrent`
   ([ADR 28](../adr/0028-the-phone-controls-float-at-the-bottom.md)).
   `web/src/icons.ts` is the one place that says which drawing each one is:
   Notion's own set cannot be taken, and Phosphor is the open one closest to it.
@@ -112,11 +115,11 @@ Colors, controls and type: how a note and the chrome are drawn.
   right, a switch, a check, a time or a chevron, sit in the middle of the row's
   height, never on its first line of text, and a longer explanation is a footer
   under the group, 13px in the secondary text color with 6px over it and 16px
-  at the sides, as in the Settings of iOS. A tile is 72px tall and a big one
-  104px, on the ground of a group. The note at the foot is 13px in the tertiary
-  text color. The capsule's colors are `capsule` for the fill, `capsuleBorder`
-  for its 1px line and the `capsule` shadow: white with a faint line in the
-  light theme, the popover's gray with the dark border in the dark one.
+  at the sides, as in the Settings of iOS. A tile is 72px tall, on the ground
+  of a group. The note at the foot is 13px in the tertiary text color. The
+  capsule's colors are `capsule` for the fill, `capsuleBorder` for its 1px line
+  and the `capsule` shadow: white with a faint line in the light theme, the
+  popover's gray with the dark border in the dark one.
 - A status the topbar shows with no facts behind it, a calm sync state or the
   offline mark, opens a small dark tip under its button rather than a popover:
   `StatusTip`, Notion's tooltip: 6px by 10px of padding, the medium radius and

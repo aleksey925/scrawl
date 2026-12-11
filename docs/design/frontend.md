@@ -398,15 +398,54 @@ How the react app in `web/` is built, shipped and wired.
   `FieldMenuItem`, which tells its `PopupMenu` not to give the focus back to
   its button, or the field would lose it
   ([quirks](../quirks.md#react-mantine-and-the-editor)). A Rename row of a
-  sheet, and a tile of New, turn off the sheet's `returnFocus` for the same
-  reason, through `useKeptFocus` beside `Sheet`. Every name field in place, in
-  the tree, a folder's list or the bar on top, is `NameField`, in
+  sheet, and the buttons of New's sheet, turn off the sheet's `returnFocus` for
+  the same reason, through `useKeptFocus` beside `Sheet`. Every name field in
+  place, in the tree, a folder's list or the bar on top, is `NameField`, in
   `web/src/components/NameField.tsx`, the name of a note's draft too. A draft
   is no rename: the editor owns its name and hands the crumb and the phone's
   bar a `rename` through the page chrome (`useDraftChrome`), and the tree draws
   the faint row from the same chrome. A rename is one session held by
   `FileActionsProvider`: a place asks `useRenamingHere` whether the session is
   its own and draws it with `RenameField`.
+
+## Buttons
+
+- `Btn` in `web/src/components/Btn.tsx` is the one button of the app, and
+  `BtnSplit` beside it the one split button. A new button is always a `Btn`.
+  The rest of the app is still being moved over: some screens still draw
+  mantine's `Button` and `ActionIcon`, or a button made by hand.
+- A `Btn` has four variants. Primary is filled with the accent and takes the
+  theme's `accentStrong` under the pointer
+  (`--mantine-color-accent-filled-hover`). Secondary is the popover's ground
+  with a thin ring of the border color. Ghost has no ground until hovered.
+  Danger is red text with the ring of secondary. A disabled one fades to 0.4.
+  The focus ring is the one of the chrome, from `global.css`, so `Btn` draws
+  none of its own.
+- Two sizes: `sm`, 28px, and `md`, 32px. Under `@media (pointer: coarse)` every
+  size is 44px, with 15px text and 10px corners, so a phone needs no props of
+  its own. The icon is 16px, and 18px on a ghost button with no text (22px on
+  touch). These numbers live only in the variables at the top of
+  `Btn.module.css`, and no other button CSS names a size.
+- A `Btn` with no text names itself with `label`, which is its `aria-label` and
+  its hint. A `Btn` with text takes a hover hint from `hint`. `caret` puts a
+  down arrow after the text, for a button that opens a menu, and `fullWidth`
+  makes it as wide as its box. It draws a `<button>`, an `<a href download>`
+  for a download or the router's `Link` for `to`, and it passes its ref on, so
+  it works as a mantine `Menu.Target`. `BtnSplit` is a primary main part joined
+  to a caret `Btn` the caller gives it, which opens a menu.
+- The rules every screen keeps:
+  - the look is flat: a fill or a thin ring, no shadow;
+  - one primary per screen, and every other button secondary or ghost;
+  - a toolbar uses ghost `sm` buttons, 28px, icons without text, and text only
+    for a short verb such as Edit;
+  - the foot of a panel, a dialog or a card uses `md` buttons as wide as it,
+    two of them stacked, the main one on top;
+  - a label says what the button does, and anything more goes in `hint`, shown
+    on hover, not in a gray line under the button.
+- Undo is the main action of the history, primary and first: it touches one
+  change and keeps every later one. Restore rewinds the whole note, so it is
+  secondary, and primary only when Undo is not offered
+  ([ADR 34](../adr/0034-a-change-is-undone-on-its-own.md)).
 
 ## Diagrams
 

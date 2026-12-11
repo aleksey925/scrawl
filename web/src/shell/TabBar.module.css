@@ -56,3 +56,9 @@
   background: var(--scrawl-accent);
   color: var(--scrawl-on-accent);
 }
+
+.newActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

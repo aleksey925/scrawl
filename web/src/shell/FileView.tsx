@@ -1,10 +1,10 @@
-import { ActionIcon, Button, Menu } from '@mantine/core';
+import { Menu } from '@mantine/core';
 import { useEffect, useRef, useState, type JSX, type MouseEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import type { FilePageResponse } from '../api/types';
+import { Btn } from '../components/Btn';
 import { EmptyState } from '../components/EmptyState';
-import { Hint } from '../components/Hint';
 import { absoluteTime, fileSize, shortTime } from '../components/formats';
 import { Page, PageTitle } from '../components/Page';
 import { FieldMenuItem, menuRectOf, PopupMenu } from '../components/PopupMenu';
@@ -55,15 +55,15 @@ export function FileView({ file }: { file: FilePageResponse }): JSX.Element {
               icon={IconFileOff}
               title="This file cannot be shown here"
               actions={
-                <Button
-                  data-testid="file-other-download"
-                  component="a"
+                <Btn
+                  variant="primary"
+                  icon={IconDownload}
+                  testId="file-other-download"
                   href={raw}
                   download={file.name}
-                  leftSection={<IconDownload size={layout.iconSizeSmall} />}
                 >
                   Download
-                </Button>
+                </Btn>
               }
             >
               It is not a picture and not text this page can show.
@@ -173,25 +173,10 @@ function FileActionsBar({ file, raw }: { file: FilePageResponse; raw: string }):
       {wide && me?.history_on === true && (
         <TopbarAction testId="file-history" label="History" icon={IconHistory} to={historyUrl(file.path)} />
       )}
-      <Hint label="Download">
-        <ActionIcon
-          data-testid="file-download"
-          component="a"
-          href={raw}
-          download={file.name}
-          variant="subtle"
-          color="gray"
-          size="lg"
-          aria-label="Download"
-        >
-          <IconDownload size={layout.iconSize} />
-        </ActionIcon>
-      </Hint>
+      <Btn variant="ghost" icon={IconDownload} label="Download" testId="file-download" href={raw} download={file.name} />
       <PopupMenu position="bottom-end" width={layout.menuWidth} withinPortal>
         <Menu.Target>
-          <ActionIcon data-testid="file-menu" variant="subtle" color="gray" size="lg" aria-label="More actions">
-            <IconDots size={layout.iconSize} />
-          </ActionIcon>
+          <Btn variant="ghost" icon={IconDots} label="More actions" testId="file-menu" />
         </Menu.Target>
         <Menu.Dropdown data-testid="file-menu-dropdown">
           {me?.history_on === true && (

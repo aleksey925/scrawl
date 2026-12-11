@@ -36,7 +36,6 @@
     "imports": [
       "_rolldown-runtime.js",
       "_naming.js",
-      "_Hint.js",
       "_AsyncContent.js",
       "_EmptyState.js",
       "_useVisibleArea.js",
@@ -85,7 +84,6 @@
       "_naming.js",
       "_Segmented.js",
       "_anchor.js",
-      "_Hint.js",
       "_Text.js",
       "_AsyncContent.js",
       "_EmptyState.js",

@@ -17,13 +17,14 @@ import { api } from '../api/client';
 import type { HistoryEntry, HistoryVersionResponse } from '../api/types';
 import { errorText, useApi, type AsyncState } from '../api/useApi';
 import { AsyncContent } from '../components/AsyncContent';
+import { Btn } from '../components/Btn';
 import { DialogActions, dialogActionsProps } from '../components/DialogActions';
 import { absoluteTime, versionTime } from '../components/formats';
 import { Hint } from '../components/Hint';
 import { Segmented, type SegmentedOption } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
 import { RenderedDiff, type DiffLayout } from '../diff/RenderedDiff';
-import { IconHistory, IconMaximize, IconMinimize, IconUndo, type Icon } from '../icons';
+import { IconHistory, IconMaximize, IconMinimize, IconUndo } from '../icons';
 import { isMarkdown } from '../paths';
 import { scrollParent } from '../reader/scroll';
 import { localStore, readText, writeText } from '../storage';
@@ -108,30 +109,6 @@ function blockedReasons(text: boolean, undoBlockedBy: string | undefined, restor
   return [...new Set([text ? undoBlockedBy : undefined, restoreBlockedBy])].filter((reason) => reason !== undefined);
 }
 
-interface VersionChoiceProps {
-  testId: string;
-  icon: Icon;
-  label: string;
-  detail: string;
-  busy: boolean;
-  onClick: () => void;
-}
-
-function VersionChoice({ testId, icon: ChoiceIcon, label, detail, busy, onClick }: VersionChoiceProps): JSX.Element {
-  return (
-    <button type="button" data-testid={testId} className={classes.choice} disabled={busy} onClick={onClick}>
-      <ChoiceIcon size={layout.iconSizeTool} className={classes.choiceIcon} aria-hidden />
-      <span className={classes.choiceText}>
-        <span data-testid="version-choice-label" className={classes.choiceLabel}>
-          {label}
-        </span>
-        <span data-testid="version-choice-detail" className={classes.choiceDetail}>
-          {detail}
-        </span>
-      </span>
-    </button>
-  );
-}
 
 function VersionChoices({
   noun,
@@ -149,25 +126,27 @@ function VersionChoices({
     <div className={classes.actions}>
       {(undo || restore) && (
         <div className={classes.choices}>
+          {/* Undo is the main action: it touches one change and keeps every
+              later one. Restore rewinds the whole note, so it is the main
+              action only when Undo is not offered. */}
           {undo && (
-            <VersionChoice
-              testId="version-undo"
-              icon={IconUndo}
-              label="Undo change"
-              detail="Removes only this change"
-              busy={busy}
-              onClick={onUndo}
-            />
+            <Btn variant="primary" size="md" icon={IconUndo} testId="version-undo" hint="Keeps every later change" disabled={busy} fullWidth onClick={onUndo}>
+              Undo only this change
+            </Btn>
           )}
           {restore && (
-            <VersionChoice
-              testId="version-restore"
+            <Btn
+              variant={undo ? 'secondary' : 'primary'}
+              size="md"
               icon={IconHistory}
-              label="Restore version"
-              detail={`Returns the whole ${noun} to this version`}
-              busy={busy}
+              testId="version-restore"
+              hint={`Returns the whole ${noun} to this version`}
+              disabled={busy}
+              fullWidth
               onClick={onRestore}
-            />
+            >
+              Restore this version
+            </Btn>
           )}
         </div>
       )}
@@ -659,33 +638,41 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                       Nothing was recorded for this {noun}.
                     </div>
                   ) : (
-                    data.entries.map((version) => (
-                      <VersionRow
-                        key={version.rev}
-                        entry={version}
-                        path={path}
-                        selected={version.rev === selected?.rev}
-                        onPick={() => setSelectedRev(version.rev)}
-                      />
-                    ))
+                    data.entries.map((version) => {
+                      const row = (
+                        <VersionRow
+                          key={version.rev}
+                          entry={version}
+                          path={path}
+                          selected={version.rev === selected?.rev}
+                          onPick={() => setSelectedRev(version.rev)}
+                        />
+                      );
+                      if (!canWrite || version.rev !== selected?.rev) {
+                        return row;
+                      }
+                      return (
+                        <div key={version.rev} className={classes.rowGroup}>
+                          {row}
+                          <div className={classes.rowActions}>
+                            <VersionChoices
+                              noun={noun}
+                              text={text}
+                              undoBlockedBy={undoBlockedBy}
+                              restore={restore}
+                              restoreBlockedBy={restoreBlockedBy}
+                              busy={busy}
+                              onUndo={() => askWrite('undo', version)}
+                              onRestore={() => askWrite('restore', version)}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })
                   )
                 }
               </AsyncContent>
             </div>
-            {canWrite && selected !== undefined && (
-              <div className={classes.foot}>
-                <VersionChoices
-                  noun={noun}
-                  text={text}
-                  undoBlockedBy={undoBlockedBy}
-                  restore={restore}
-                  restoreBlockedBy={restoreBlockedBy}
-                  busy={busy}
-                  onUndo={() => askWrite('undo', selected)}
-                  onRestore={() => askWrite('restore', selected)}
-                />
-              </div>
-            )}
           </aside>
         </Modal>
       )}

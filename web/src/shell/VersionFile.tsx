@@ -2,9 +2,9 @@ import type { JSX } from 'react';
 
 import { versionFileUrl } from '../api/client';
 import type { VersionSide } from '../api/types';
+import { Btn } from '../components/Btn';
 import { fileSize } from '../components/formats';
 import { IconDownload } from '../icons';
-import { layout } from '../theme';
 
 import { basenameOf } from './naming';
 import classes from './VersionFile.module.css';
@@ -59,16 +59,9 @@ export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize
               ) : (
                 <>
                   {picture && <img className={classes.picture} src={url} alt={`${name}, ${entry.label.toLowerCase()}`} />}
-                  <a
-                    data-testid="version-file-download"
-                    data-phone={phone ? 'true' : 'false'}
-                    className={classes.download}
-                    href={url}
-                    download={name}
-                  >
-                    <IconDownload size={phone ? layout.iconSizeTool : layout.iconSizeSmall} aria-hidden />
+                  <Btn variant="secondary" icon={IconDownload} testId="version-file-download" fullWidth={phone} href={url} download={name}>
                     Download
-                  </a>
+                  </Btn>
                 </>
               )}
             </figure>

@@ -1,7 +1,8 @@
 import { useState, type ComponentPropsWithoutRef, type JSX, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-import { Sheet, SheetTile, SheetTiles, useKeptFocus } from '../components/Sheet';
+import { Btn } from '../components/Btn';
+import { Sheet, useKeptFocus } from '../components/Sheet';
 import { planMotion } from '../components/screenMotion';
 import { IconFilePlus, IconFolder, IconFolderPlus, IconPlus, IconSearch } from '../icons';
 import { reducedMotion } from '../motion';
@@ -80,10 +81,14 @@ function NewButton({ here }: { here: string }): JSX.Element {
         returnFocus={returnFocus}
         title={`Create in ${here === '' ? spaceLabel(me) : basenameOf(here)}`}
       >
-        <SheetTiles>
-          <SheetTile big testId="new-menu-folder" label="New folder" icon={IconFolderPlus} onClick={() => create(actions.newFolder)} />
-          <SheetTile big testId="new-menu-note" label="New note" icon={IconFilePlus} onClick={() => create(actions.newNote)} />
-        </SheetTiles>
+        <div className={classes.newActions}>
+          <Btn variant="primary" icon={IconFilePlus} fullWidth testId="new-menu-note" onClick={() => create(actions.newNote)}>
+            New note
+          </Btn>
+          <Btn variant="secondary" icon={IconFolderPlus} fullWidth testId="new-menu-folder" onClick={() => create(actions.newFolder)}>
+            New folder
+          </Btn>
+        </div>
       </Sheet>
     </>
   );

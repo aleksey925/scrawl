@@ -13,7 +13,7 @@ import {
 import { modals } from '@mantine/modals';
 import { useEffect, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
-import { api } from '../api/client';
+import { api, versionFileUrl } from '../api/client';
 import type { HistoryEntry, HistoryVersionResponse } from '../api/types';
 import { errorText, useApi, type AsyncState } from '../api/useApi';
 import { AsyncContent } from '../components/AsyncContent';
@@ -24,7 +24,7 @@ import { Hint } from '../components/Hint';
 import { Segmented, type SegmentedOption } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
 import { RenderedDiff, type DiffLayout } from '../diff/RenderedDiff';
-import { IconHistory, IconMaximize, IconMinimize, IconUndo } from '../icons';
+import { IconDownload, IconHistory, IconMaximize, IconMinimize, IconUndo } from '../icons';
 import { isMarkdown } from '../paths';
 import { scrollParent } from '../reader/scroll';
 import { localStore, readText, writeText } from '../storage';
@@ -101,8 +101,26 @@ interface VersionChoicesProps {
   restore: boolean;
   restoreBlockedBy: string | undefined;
   busy: boolean;
+  writable: boolean;
+  download: VersionDownload | undefined;
   onUndo: () => void;
   onRestore: () => void;
+}
+
+interface VersionDownload {
+  href: string;
+  name: string;
+}
+
+function versionDownload(state: AsyncState<HistoryVersionResponse | undefined>, rev: string): VersionDownload | undefined {
+  const data = state.data;
+  if (data?.rev !== rev || (data.type !== 'image' && data.type !== 'other') || data.after_size === undefined) {
+    return undefined;
+  }
+  if (data.max_size !== undefined && data.after_size > data.max_size) {
+    return undefined;
+  }
+  return { href: versionFileUrl(data.path, rev, 'after'), name: basenameOf(data.path) };
 }
 
 function blockedReasons(text: boolean, undoBlockedBy: string | undefined, restoreBlockedBy: string | undefined): string[] {
@@ -116,21 +134,24 @@ function VersionChoices({
   restore,
   restoreBlockedBy,
   busy,
+  writable,
+  download,
   onUndo,
   onRestore,
 }: VersionChoicesProps): JSX.Element {
-  const undo = text && undoBlockedBy === undefined;
-  const reasons = blockedReasons(text, undoBlockedBy, restoreBlockedBy);
+  const undo = writable && text && undoBlockedBy === undefined;
+  const restoreShown = writable && restore;
+  const reasons = writable ? blockedReasons(text, undoBlockedBy, restoreBlockedBy) : [];
   return (
     <div className={classes.actions}>
-      {(undo || restore) && (
+      {(undo || restoreShown || download !== undefined) && (
         <div className={classes.choices}>
           {undo && (
             <Btn variant="primary" size="md" icon={IconUndo} testId="version-undo" hint="Keeps every later change" disabled={busy} fullWidth onClick={onUndo}>
               Undo only this change
             </Btn>
           )}
-          {restore && (
+          {restoreShown && (
             <Btn
               variant={undo ? 'secondary' : 'primary'}
               size="md"
@@ -142,6 +163,11 @@ function VersionChoices({
               onClick={onRestore}
             >
               Restore this version
+            </Btn>
+          )}
+          {download !== undefined && (
+            <Btn variant="secondary" size="md" icon={IconDownload} testId="version-download" fullWidth href={download.href} download={download.name}>
+              Download this version
             </Btn>
           )}
         </div>
@@ -232,10 +258,9 @@ interface VersionDiffProps {
   mode: DiffMode;
   layout: DiffLayout;
   noun: Noun;
-  phone: boolean;
 }
 
-function VersionDiff({ state, rev, mode, layout, noun, phone }: VersionDiffProps): JSX.Element {
+function VersionDiff({ state, rev, mode, layout, noun }: VersionDiffProps): JSX.Element {
   if (state.error !== undefined) {
     return (
       <Text data-testid="history-detail-error" size="sm" c="red">
@@ -260,7 +285,6 @@ function VersionDiff({ state, rev, mode, layout, noun, phone }: VersionDiffProps
         beforeSize={state.data.before_size}
         afterSize={state.data.after_size}
         maxSize={state.data.max_size}
-        phone={phone}
       />
     );
   }
@@ -553,20 +577,20 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                         </div>
                       )}
                       <section data-testid="history-version" className={classes.cardDiff}>
-                        <VersionDiff state={detail} rev={version.rev} mode={mode} layout={diffLayout} noun={noun} phone />
+                        <VersionDiff state={detail} rev={version.rev} mode={mode} layout={diffLayout} noun={noun} />
                       </section>
-                      {canWrite && (
-                        <VersionChoices
-                          noun={noun}
-                          text={text}
-                          undoBlockedBy={undoBlockedBy}
-                          restore={restore}
-                          restoreBlockedBy={restoreBlockedBy}
-                          busy={busy}
-                          onUndo={() => askWrite('undo', version)}
-                          onRestore={() => askWrite('restore', version)}
-                        />
-                      )}
+                      <VersionChoices
+                        noun={noun}
+                        text={text}
+                        undoBlockedBy={undoBlockedBy}
+                        restore={restore}
+                        restoreBlockedBy={restoreBlockedBy}
+                        busy={busy}
+                        writable={canWrite}
+                        download={versionDownload(detail, version.rev)}
+                        onUndo={() => askWrite('undo', version)}
+                        onRestore={() => askWrite('restore', version)}
+                      />
                     </VersionCard>
                   ))
                 )
@@ -600,7 +624,7 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
               </span>
             </div>
             <div className={classes.diff}>
-              {selected !== undefined && <VersionDiff state={detail} rev={selected.rev} mode={mode} layout={diffLayout} noun={noun} phone={false} />}
+              {selected !== undefined && <VersionDiff state={detail} rev={selected.rev} mode={mode} layout={diffLayout} noun={noun} />}
             </div>
           </section>
 
@@ -636,20 +660,23 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                   ) : (
                     data.entries.map((version) => {
                       const picked = version.rev === selected?.rev;
-                      const withActions = canWrite && picked;
+                      const download = picked ? versionDownload(detail, version.rev) : undefined;
+                      const withActions = picked && (canWrite || download !== undefined);
                       return (
                         <div key={version.rev} className={withActions ? classes.rowGroup : undefined}>
                           <VersionRow entry={version} path={path} selected={picked} onPick={() => setSelectedRev(version.rev)} />
                           {withActions && (
                             <div className={classes.rowActions}>
-                            <VersionChoices
-                              noun={noun}
-                              text={text}
-                              undoBlockedBy={undoBlockedBy}
-                              restore={restore}
-                              restoreBlockedBy={restoreBlockedBy}
-                              busy={busy}
-                              onUndo={() => askWrite('undo', version)}
+                              <VersionChoices
+                                noun={noun}
+                                text={text}
+                                undoBlockedBy={undoBlockedBy}
+                                restore={restore}
+                                restoreBlockedBy={restoreBlockedBy}
+                                busy={busy}
+                                writable={canWrite}
+                                download={download}
+                                onUndo={() => askWrite('undo', version)}
                                 onRestore={() => askWrite('restore', version)}
                               />
                             </div>

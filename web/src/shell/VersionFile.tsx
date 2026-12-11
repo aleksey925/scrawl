@@ -2,9 +2,7 @@ import type { JSX } from 'react';
 
 import { versionFileUrl } from '../api/client';
 import type { VersionSide } from '../api/types';
-import { Btn } from '../components/Btn';
 import { fileSize } from '../components/formats';
-import { IconDownload } from '../icons';
 
 import { basenameOf } from './naming';
 import classes from './VersionFile.module.css';
@@ -16,7 +14,6 @@ export interface VersionFileProps {
   beforeSize: number | undefined;
   afterSize: number | undefined;
   maxSize: number | undefined;
-  phone: boolean;
 }
 
 interface Shown {
@@ -25,7 +22,7 @@ interface Shown {
   size: number;
 }
 
-export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize, phone }: VersionFileProps): JSX.Element {
+export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize }: VersionFileProps): JSX.Element {
   const shown: Shown[] = [];
   if (beforeSize !== undefined) {
     shown.push({ side: 'before', label: 'Before', size: beforeSize });
@@ -57,12 +54,7 @@ export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize
                   Too large to show or download.
                 </p>
               ) : (
-                <>
-                  {picture && <img className={classes.picture} src={url} alt={`${name}, ${entry.label.toLowerCase()}`} />}
-                  <Btn variant="secondary" icon={IconDownload} testId="version-file-download" fullWidth={phone} href={url} download={name}>
-                    Download
-                  </Btn>
-                </>
+                picture && <img className={classes.picture} src={url} alt={`${name}, ${entry.label.toLowerCase()}`} />
               )}
             </figure>
           );

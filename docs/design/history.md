@@ -159,12 +159,12 @@ versions are compared.
   side from `git cat-file -s`, so a version never reads a large file to show
   it. A picture shows the file before the change and the file of the version,
   from `?raw=before` and `?raw=after` on the version, served with the headers
-  and the policy of `/raw/`. Any other file shows the size of each side and
-  offers each as a download from the same place. A side above the 64 MiB, which
-  the server sends as `max_size`, shows its size alone, as its raw read is a
-  `413`. The picture on a file's page carries the time of its last change in
-  its query, as `/raw/` is cached for minutes and a restore would show the old
-  picture.
+  and the policy of `/raw/`. Any other file shows the size of each side. The
+  file of the version is offered as a download from `?raw=after`, beside the
+  actions of the version. A side above the 64 MiB, which the server sends as
+  `max_size`, shows its size alone, as its raw read is a `413`. The picture on
+  a file's page carries the time of its last change in its query, as `/raw/` is
+  cached for minutes and a restore would show the old picture.
 - The editor's Changes compares the text in the editor with the text last
   saved, through `POST /api/compare`, which takes both and answers with the
   rows. Both sides are rendered as the preview is, under its size cap each and

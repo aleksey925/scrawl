@@ -5482,7 +5482,7 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(3);
     });
 
-    test('the Download of each side of a picture in the history sheet is a bordered button that fills the row', async ({page}) => {
+    test('the version of a picture in the history sheet has one Download, a bordered button as wide as the card, and the picture none', async ({page}) => {
         // arrange
         const stamp = Date.now();
         const picture = `${HISTORY_FOLDER}/dot-${stamp}.png`;
@@ -5500,21 +5500,18 @@ test.describe('mobile', () => {
         await page.goto(HISTORY.url.history(picture));
 
         // assert
-        const downloads = page.getByTestId('version-file-download');
-        await expect(downloads).toHaveCount(2);
-        for (const download of await downloads.all()) {
-            await expect(download).toHaveAttribute('data-variant', 'secondary');
-            await expect(download).toHaveCSS('background-color', rgb(lightTheme.palette.popover));
-            await expect(download).toHaveCSS('color', rgb(lightTheme.palette.text));
-            await expect(download).toHaveCSS('box-shadow', `${rgb(lightTheme.palette.border)} 0px 0px 0px 1px inset`);
-        }
-        expect(await tooSmall(page, '[data-testid=version-file-download]', MIN_TAP)).toEqual([]);
+        const download = page.getByTestId('version-download');
+        await expect(download).toHaveText(text.history.download);
+        await expect(page.getByTestId('version-file').locator('a, button')).toHaveCount(0);
+        await expect(download).toHaveAttribute('data-variant', 'secondary');
+        await expect(download).toHaveCSS('background-color', rgb(lightTheme.palette.popover));
+        await expect(download).toHaveCSS('color', rgb(lightTheme.palette.text));
+        await expect(download).toHaveCSS('box-shadow', `${rgb(lightTheme.palette.border)} 0px 0px 0px 1px inset`);
+        expect(await tooSmall(page, '[data-testid=version-download]', MIN_TAP)).toEqual([]);
         const change = await page.getByTestId('history-version').boundingBox();
-        for (const download of await downloads.all()) {
-            const box = await download.boundingBox();
-            expect(box.x, 'Download starts at the edge of the change').toBeCloseTo(change.x, 0);
-            expect(box.width, 'Download fills the row').toBeCloseTo(change.width, 0);
-        }
+        const box = await download.boundingBox();
+        expect(box.x, 'Download starts at the edge of the change').toBeCloseTo(change.x, 0);
+        expect(box.width, 'Download is as wide as the card').toBeCloseTo(change.width, 0);
     });
 
     test('the sheet of a file has History after Download, and it opens the versions of the file', async ({page}) => {

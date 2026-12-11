@@ -307,16 +307,16 @@ opens over them.
   has, and its texts say file where a note's say note. A text file shows the
   patch of a version, with no Rendered and no Split, and has Undo and Restore.
   A version whose patch is too large to show, of a note as well, shows the two
-  sizes and the two downloads as a file that is neither text nor a picture. A
-  picture shows the picture before the change and the one of the version side
-  by side, each with its size and a Download under it, and a file that is
-  neither shows the two sizes and the two downloads under one line that says it
-  cannot be shown here. A side above 64 MiB shows its size and "Too large to
-  show or download." in place of the picture and the Download. A Download is a
-  secondary button with an icon, 28px on a desktop, as the two sides stand side
-  by side, and on a phone 44px and as wide as the card, as everything else in
-  the card is. Neither has Undo, as only text is merged, and the line under the
-  actions gives no reason for that.
+  sizes as a file that is neither text nor a picture. A picture shows the
+  picture before the change and the one of the version side by side, each with
+  its size, and a file that is neither shows the two sizes under one line that
+  says it cannot be shown here. A side above 64 MiB shows its size and "Too
+  large to show or download." in place of the picture. The picked version has
+  one Download this version under Restore, a secondary button as wide as the
+  block, as Undo and Restore are, which downloads the file of that version. It
+  is there without the right to write as well, and is not there for a version
+  that deleted the file or one above 64 MiB. Neither has Undo, as only text is
+  merged, and the line under the actions gives no reason for that.
 
 ## An HTML app
 

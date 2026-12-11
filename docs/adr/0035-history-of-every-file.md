@@ -20,8 +20,8 @@ no way to its history.
   rule names it, as git does. A remote space adds an ignored file with `-f`, as
   what it holds is the copy it pushes.
 - A version is shown by its kind: a text file shows its patch, a picture shows
-  itself before and after, any other file shows the size of each side and
-  offers each as a download.
+  itself before and after, any other file shows the size of each side, and the
+  file of the version is offered as a download.
 - Restore writes any version back, the bytes of a file that is not text, under
   the upload cap. Undo stays for a text file alone, which narrows the two
   buttons of [ADR 34](0034-a-change-is-undone-on-its-own.md): a version of any

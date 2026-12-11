@@ -727,6 +727,18 @@ test.describe.serial('history', () => {
         await shot(page, 'history-readonly');
     });
 
+    test('read-only mode offers a version of a file as a download, and nothing to write', async ({page}) => {
+        // act
+        await signIn(page, {baseURL: READONLY.baseURL, from: routes.history('logo.png')});
+
+        // assert
+        await expect(page.getByTestId('version-download')).toHaveText(text.history.download);
+        await expect(page.getByTestId('version-restore')).toHaveCount(0);
+        await expect(page.getByTestId('version-undo')).toHaveCount(0);
+        const href = await page.getByTestId('version-download').getAttribute('href');
+        expect(await fetchBytes(page, href)).toEqual(Array.from(fs.readFileSync(fixtureFile('logo.png', READONLY))));
+    });
+
     test('a text file has its versions, its patch, and Undo and Restore, as a note does', async ({page}) => {
         // arrange
         const stamp = Date.now();
@@ -791,7 +803,10 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('version-file-note')).toHaveCount(0);
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        const download = page.getByTestId('version-file-after').getByTestId('version-file-download');
+        const download = page.getByTestId('version-download');
+        await expect(download).toHaveText(text.history.download);
+        await expect(download).toHaveAttribute('href', /[?&]raw=after(&|$)/);
+        await expect(page.getByTestId('version-file').locator('a, button')).toHaveCount(0);
         await expect(download).toHaveAttribute('data-variant', 'secondary');
         await expect(download).toHaveCSS('color', rgb(lightTheme.palette.text));
         await expect(download).toHaveCSS('background-color', rgb(lightTheme.palette.popover));
@@ -807,6 +822,13 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await expect(page.getByTestId('version-restore')).toHaveText(text.history.restore);
         await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
+        const picked = page.locator('[data-testid=version][data-selected=true]').locator('..');
+        expect(await picked.locator('a[data-testid^=version-], button[data-testid^=version-]').evaluateAll((els) => els.map((el) => el.dataset.testid)))
+            .toEqual(['version-restore', 'version-download']);
+        const restoreBox = await page.getByTestId('version-restore').boundingBox();
+        const downloadBox = await page.getByTestId('version-download').boundingBox();
+        expect(downloadBox.y).toBe(restoreBox.y + restoreBox.height + 8);
+        expect([downloadBox.x, downloadBox.width]).toEqual([restoreBox.x, restoreBox.width]);
         await page.getByTestId('version-restore').hover();
         await expect(page.getByRole('tooltip')).toHaveText(['Returns the whole file to this version']);
 
@@ -832,7 +854,7 @@ test.describe.serial('history', () => {
         expect(await fetchBytes(page, shown)).toEqual(Array.from(RED_DOT));
     });
 
-    test('a file that is neither text nor a picture offers each version as a download', async ({page}) => {
+    test('a file that is neither text nor a picture shows the size of each side and offers the version as a download', async ({page}) => {
         // arrange
         const filePath = `${FOLDER}/data-${Date.now()}.bin`;
         await writeOnDisk(page, filePath, [Buffer.from([0, 1, 2]), Buffer.from([0, 1, 2, 3])]);
@@ -844,14 +866,14 @@ test.describe.serial('history', () => {
         await expect(page.getByTestId('version-file-note')).toHaveText('This file cannot be shown here. Download a version to open it.');
         await expect(page.getByTestId('version-file-before').getByTestId('version-file-size')).toHaveText('3 B');
         await expect(page.getByTestId('version-file-after').getByTestId('version-file-size')).toHaveText('4 B');
-        const download = (side) => page.getByTestId(`version-file-${side}`).getByTestId('version-file-download').getAttribute('href');
-        expect(await fetchBytes(page, await download('before'))).toEqual([0, 1, 2]);
-        expect(await fetchBytes(page, await download('after'))).toEqual([0, 1, 2, 3]);
+        await expect(page.getByTestId('version-file').locator('a, button')).toHaveCount(0);
+        await expect(page.getByTestId('version-download')).toHaveText(text.history.download);
+        expect(await fetchBytes(page, await page.getByTestId('version-download').getAttribute('href'))).toEqual([0, 1, 2, 3]);
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
         await shot(page, 'history-other-file');
     });
 
-    test('a side above the size the server reads is offered neither as a picture nor as a download', async ({page}) => {
+    test('a side above the size the server reads is not shown, and a version above it is not offered as a download', async ({page}) => {
         // arrange
         const stamp = Date.now();
         const filePath = `${FOLDER}/dot-large-${stamp}.png`;
@@ -868,10 +890,31 @@ test.describe.serial('history', () => {
 
         // assert
         await expect(page.getByTestId('version-file-before').locator('img')).toHaveCount(1);
-        await expect(page.getByTestId('version-file-before').getByTestId('version-file-download')).toHaveCount(1);
         await expect(page.getByTestId('version-file-after').getByTestId('version-file-too-large')).toHaveText('Too large to show or download.');
         await expect(page.getByTestId('version-file-after').locator('img')).toHaveCount(0);
-        await expect(page.getByTestId('version-file-after').getByTestId('version-file-download')).toHaveCount(0);
+        await expect(page.getByTestId('version-download')).toHaveCount(0);
+    });
+
+    test('a version that deleted a file offers no download, and the version before it does', async ({page}) => {
+        // arrange
+        const filePath = `${FOLDER}/gone-${Date.now()}.bin`;
+        await writeOnDisk(page, filePath, [Buffer.from([7, 8])]);
+        removeFixture(filePath, HISTORY);
+        await expect.poll(() => versionCount(page, filePath), {timeout: 15_000}).toBe(2);
+
+        // act
+        await page.goto(HISTORY.url.history(filePath));
+
+        // assert
+        await expect(page.getByTestId('version-file-before').getByTestId('version-file-size')).toHaveText('2 B');
+        await expect(page.getByTestId('version-download')).toHaveCount(0);
+
+        // act
+        await page.getByTestId('version').nth(1).click();
+
+        // assert
+        await expect(page.getByTestId('version-download')).toHaveText(text.history.download);
+        expect(await fetchBytes(page, await page.getByTestId('version-download').getAttribute('href'))).toEqual([7, 8]);
     });
 
     test('a file leads to its history from the topbar and the menu, and from neither where history is off', async ({page}) => {

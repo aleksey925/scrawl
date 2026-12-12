@@ -88,7 +88,19 @@ test.describe('reading', () => {
         const index = page.locator('[data-testid=dir-row][data-path="index.md"]');
         await expect(index.getByTestId('dir-folder-page')).toBeVisible();
         await expect(page.getByTestId('dir-folder-page')).toHaveCount(1);
+        await expect(page.getByTestId('topbar-crumbs')).toBeEmpty();
+        await expect(page.getByRole('navigation', {name: 'Path', exact: true})).toHaveCount(0);
+        const height = (await page.getByTestId('topbar').boundingBox()).height;
         await shot(page, 'reading-root');
+
+        await page.goto(routes.dir(DOC.folder));
+        const crumbs = page.getByTestId('topbar-crumbs').getByTestId('crumb');
+        await expect(crumbs).toHaveText([MAIN.space, DOC.folder]);
+        expect((await page.getByTestId('topbar').boundingBox()).height).toBe(height);
+        await crumbs.first().click();
+        await expect(page).toHaveURL((url) => [routes.prefix(), routes.home()].includes(url.pathname));
+        await expect(page.getByTestId('topbar-crumbs')).toBeEmpty();
+        expect((await page.getByTestId('topbar').boundingBox()).height).toBe(height);
     });
 
     test('Home opens the root index note', async ({page}) => {

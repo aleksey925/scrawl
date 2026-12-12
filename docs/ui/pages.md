@@ -21,6 +21,9 @@ opens over them.
   takes the same width, as its editor takes the whole room: code has long lines
   and no reading line either. The page's left edge moves between a note and a
   folder or a text file, and that is accepted.
+- On the desktop root list the path is empty: the sidebar already names the
+  space. The topbar keeps its height and the sync control stays in place.
+  Inside a folder or file the full path returns.
 - The topbar heads the page's column: the path at its left, the space first and
   the page's file or folder name last, `notes / deep / nested.md`, and the
   page's actions at its right. The last crumb is the name and not a note's

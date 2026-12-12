@@ -41,21 +41,18 @@ export function TopbarCrumbs(): JSX.Element {
   const draftCommit = useRef<(() => void) | undefined>(undefined);
   const editing = renaming !== undefined || (naming && draft !== undefined);
   useEffect(() => setNaming(false), [location.pathname]);
+  if (atSpace) {
+    return <div data-testid="topbar-crumbs" className={classes.crumbs} />;
+  }
   const icon = (
     <EntryIcon name={draft?.path ?? current} isDir={isDir} size={layout.iconSizeSmall} className={classes.crumbIcon} />
   );
 
   return (
     <nav data-testid="topbar-crumbs" aria-label="Path" className={classes.crumbs}>
-      {atSpace ? (
-        <span data-testid="crumb" data-current="true" className={`${classes.crumb} ${classes.current}`}>
-          <span className={classes.crumbText}>{space}</span>
-        </span>
-      ) : (
-        <Link data-testid="crumb" data-current="false" to="/" className={classes.crumb}>
-          <span className={classes.crumbText}>{space}</span>
-        </Link>
-      )}
+      <Link data-testid="crumb" data-current="false" to="/" className={classes.crumb}>
+        <span className={classes.crumbText}>{space}</span>
+      </Link>
       {chrome.crumbs.map((link) => (
         <span key={link.url} className={classes.step}>
           <Separator />
@@ -65,63 +62,61 @@ export function TopbarCrumbs(): JSX.Element {
           </Link>
         </span>
       ))}
-      {!atSpace && (
-        <span className={`${classes.step} ${classes.last}`}>
-          <Separator />
-          <Popover
-            opened={editing}
-            position="bottom-start"
-            offset={renameOffset}
-            width={layout.popoverWidth}
-            floatingStrategy="fixed"
-            trapFocus={false}
-            returnFocus={false}
-            closeOnClickOutside={false}
-            closeOnEscape={false}
-            transitionProps={{ duration: 0 }}
-            withRoles={false}
-            radius="lg"
-            shadow="md"
-            classNames={{ dropdown: controls.menu }}
-          >
-            <Popover.Target>
-              {draft === undefined ? (
-                <span data-testid="crumb" data-current="true" className={`${classes.crumb} ${classes.current}`}>
-                  {icon}
-                  <span className={classes.crumbText}>{chrome.name}</span>
-                </span>
-              ) : (
-                <UnstyledButton
-                  data-testid="crumb"
-                  data-current="true"
-                  data-draft="true"
-                  className={`${classes.crumb} ${classes.draft}`}
-                  aria-label={`Name the new note, now ${chrome.name}`}
-                  onClick={() => setNaming(true)}
-                >
-                  {icon}
-                  <span className={classes.crumbText}>{chrome.name}</span>
-                </UnstyledButton>
-              )}
-            </Popover.Target>
-            <Popover.Dropdown data-testid={renaming === undefined ? 'draft-name' : 'page-rename'} p={0}>
-              {renaming !== undefined && (
-                <RenameField session={renaming} testId="page-rename" icon={icon} className={classes.field} />
-              )}
-              {renaming === undefined && naming && draft !== undefined && (
-                <DraftNameField
-                  draft={draft}
-                  icon={icon}
-                  className={classes.field}
-                  commitRef={draftCommit}
-                  onDone={() => setNaming(false)}
-                />
-              )}
-            </Popover.Dropdown>
-          </Popover>
-          <TapGuard active={editing} onClose={renaming !== undefined ? commit : () => draftCommit.current?.()} />
-        </span>
-      )}
+      <span className={`${classes.step} ${classes.last}`}>
+        <Separator />
+        <Popover
+          opened={editing}
+          position="bottom-start"
+          offset={renameOffset}
+          width={layout.popoverWidth}
+          floatingStrategy="fixed"
+          trapFocus={false}
+          returnFocus={false}
+          closeOnClickOutside={false}
+          closeOnEscape={false}
+          transitionProps={{ duration: 0 }}
+          withRoles={false}
+          radius="lg"
+          shadow="md"
+          classNames={{ dropdown: controls.menu }}
+        >
+          <Popover.Target>
+            {draft === undefined ? (
+              <span data-testid="crumb" data-current="true" className={`${classes.crumb} ${classes.current}`}>
+                {icon}
+                <span className={classes.crumbText}>{chrome.name}</span>
+              </span>
+            ) : (
+              <UnstyledButton
+                data-testid="crumb"
+                data-current="true"
+                data-draft="true"
+                className={`${classes.crumb} ${classes.draft}`}
+                aria-label={`Name the new note, now ${chrome.name}`}
+                onClick={() => setNaming(true)}
+              >
+                {icon}
+                <span className={classes.crumbText}>{chrome.name}</span>
+              </UnstyledButton>
+            )}
+          </Popover.Target>
+          <Popover.Dropdown data-testid={renaming === undefined ? 'draft-name' : 'page-rename'} p={0}>
+            {renaming !== undefined && (
+              <RenameField session={renaming} testId="page-rename" icon={icon} className={classes.field} />
+            )}
+            {renaming === undefined && naming && draft !== undefined && (
+              <DraftNameField
+                draft={draft}
+                icon={icon}
+                className={classes.field}
+                commitRef={draftCommit}
+                onDone={() => setNaming(false)}
+              />
+            )}
+          </Popover.Dropdown>
+        </Popover>
+        <TapGuard active={editing} onClose={renaming !== undefined ? commit : () => draftCommit.current?.()} />
+      </span>
     </nav>
   );
 }

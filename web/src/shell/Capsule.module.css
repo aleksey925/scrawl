@@ -7,6 +7,10 @@
   --scrawl-capsule-top: calc(var(--scrawl-action-bar-height) + var(--scrawl-capsule-bottom));
 }
 
+:global(:root):has(.capsule):has(.round) {
+  --scrawl-capsule-top: calc(var(--scrawl-capsule-bottom) + var(--scrawl-capsule-height) + 12px + var(--scrawl-capsule-height));
+}
+
 .capsule {
   position: fixed;
   right: calc(var(--scrawl-capsule-inset) + env(safe-area-inset-right, 0px));
@@ -24,11 +28,11 @@
 }
 
 .capsule[data-kind='tabs'] {
-  --scrawl-capsule-inset: 16px;
+  --scrawl-capsule-inset: 32px;
 }
 
-.capsule[data-kind='tabs'][data-with-new='true'] {
-  right: calc(16px + var(--scrawl-capsule-height) + 10px + env(safe-area-inset-right, 0px));
+:root:has(.round) .capsule[data-kind='tabs'] {
+  --scrawl-capsule-inset: 68px;
 }
 
 .capsule[data-kind='actions'] {
@@ -50,7 +54,7 @@
 .round {
   position: fixed;
   right: calc(16px + env(safe-area-inset-right, 0px));
-  bottom: var(--scrawl-capsule-bottom);
+  bottom: calc(var(--scrawl-capsule-bottom) + var(--scrawl-capsule-height) + 12px);
   z-index: 150;
   display: flex;
   align-items: center;

@@ -1,14 +1,13 @@
-import { ActionIcon, Button, Menu } from '@mantine/core';
+import { Menu } from '@mantine/core';
 import { useEffect, useRef, useState, type JSX, type MouseEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import type { FilePageResponse } from '../api/types';
+import { Btn } from '../components/Btn';
 import { EmptyState } from '../components/EmptyState';
-import { Hint } from '../components/Hint';
 import { absoluteTime, fileSize, shortTime } from '../components/formats';
 import { Page, PageTitle } from '../components/Page';
 import { FieldMenuItem, menuRectOf, PopupMenu } from '../components/PopupMenu';
-import { SheetRow } from '../components/Sheet';
 import {
   IconDots, IconDownload, IconEdit, IconFileOff, IconHistory, IconLink, IconMoveTo, IconPencil, IconPlay, IconTrash,
 } from '../icons';
@@ -16,10 +15,11 @@ import { historyUrl, runState } from '../paths';
 import { usePlatform } from '../platform';
 import { useDocumentControls } from '../reader/useDocumentControls';
 import { openViewer } from '../reader/viewer';
-import { layout, layoutBreakpoints, useAtLeast, useBelow } from '../theme';
+import { layout, layoutBreakpoints, useBelow } from '../theme';
 
 import { Capsule, CapsuleAction } from './Capsule';
 import { useFileActions } from './fileActionsContext';
+import { askHistoryAhead } from './historyAhead';
 import classes from './FileView.module.css';
 import { useAccount } from './NavContext';
 import { chromeOf, usePageChrome } from './PageChrome';
@@ -55,15 +55,15 @@ export function FileView({ file }: { file: FilePageResponse }): JSX.Element {
               icon={IconFileOff}
               title="This file cannot be shown here"
               actions={
-                <Button
-                  data-testid="file-other-download"
-                  component="a"
+                <Btn
+                  variant="primary"
+                  icon={IconDownload}
+                  testId="file-other-download"
                   href={raw}
                   download={file.name}
-                  leftSection={<IconDownload size={layout.iconSizeSmall} />}
                 >
                   Download
-                </Button>
+                </Btn>
               }
             >
               It is not a picture and not text this page can show.
@@ -154,10 +154,8 @@ function TextLines({ file }: { file: FilePageResponse }): JSX.Element {
 function FileActionsBar({ file, raw }: { file: FilePageResponse; raw: string }): JSX.Element {
   const { canWrite, me } = useAccount();
   const location = useLocation();
-  const navigate = useNavigate();
   const actions = useFileActions();
   const runInTab = useRunInTab();
-  const wide = useAtLeast(layoutBreakpoints.compactTopbar);
   const runHere =
     runInTab === undefined
       ? undefined
@@ -170,39 +168,15 @@ function FileActionsBar({ file, raw }: { file: FilePageResponse; raw: string }):
     <>
       {canWrite && file.edit_url !== undefined && <TopbarAction testId="file-edit" label="Edit" to={file.edit_url} />}
       {file.run_url !== undefined && <TopbarAction testId="file-run" label="Run" icon={IconPlay} to={file.run_url} state={runState(location)} onClick={runHere} />}
-      {wide && me?.history_on === true && (
-        <TopbarAction testId="file-history" label="History" icon={IconHistory} to={historyUrl(file.path)} />
+      {me?.history_on === true && (
+        <TopbarAction testId="file-history" label="History" icon={IconHistory} to={historyUrl(file.path)} onClick={() => askHistoryAhead(file.path)} />
       )}
-      <Hint label="Download">
-        <ActionIcon
-          data-testid="file-download"
-          component="a"
-          href={raw}
-          download={file.name}
-          variant="subtle"
-          color="gray"
-          size="lg"
-          aria-label="Download"
-        >
-          <IconDownload size={layout.iconSize} />
-        </ActionIcon>
-      </Hint>
+      <Btn variant="ghost" icon={IconDownload} label="Download" testId="file-download" href={raw} download={file.name} />
       <PopupMenu position="bottom-end" width={layout.menuWidth} withinPortal>
         <Menu.Target>
-          <ActionIcon data-testid="file-menu" variant="subtle" color="gray" size="lg" aria-label="More actions">
-            <IconDots size={layout.iconSize} />
-          </ActionIcon>
+          <Btn variant="ghost" icon={IconDots} label="More actions" testId="file-menu" />
         </Menu.Target>
         <Menu.Dropdown data-testid="file-menu-dropdown">
-          {me?.history_on === true && (
-            <Menu.Item
-              data-testid="file-menu-history"
-              leftSection={<IconHistory size={layout.iconSizeSmall} />}
-              onClick={() => void navigate(historyUrl(file.path))}
-            >
-              History
-            </Menu.Item>
-          )}
           <Menu.Item
             data-testid="file-menu-copy-link"
             leftSection={<IconLink size={layout.iconSizeSmall} />}
@@ -273,6 +247,10 @@ function FileBar({ file, raw }: { file: FilePageResponse; raw: string }): JSX.El
           {canWrite && file.edit_url !== undefined && (
             <CapsuleAction testId="file-bar-edit" label="Edit" icon={IconPencil} to={file.edit_url} />
           )}
+          {me?.history_on === true && (
+            <CapsuleAction testId="file-bar-history" label="History" icon={IconHistory} to={historyUrl(file.path)} onClick={() => askHistoryAhead(file.path)} />
+          )}
+          <CapsuleAction testId="file-download" label="Download" icon={IconDownload} href={raw} download={file.name} />
           <CapsuleAction
             testId="file-menu"
             label="More actions"
@@ -288,14 +266,6 @@ function FileBar({ file, raw }: { file: FilePageResponse; raw: string }): JSX.El
         testPrefix="file-menu"
         opened={menuOpened}
         onClose={closeMenu}
-        lead={
-          <>
-            <SheetRow testId="file-download" icon={IconDownload} label="Download" href={raw} download={file.name} onClick={closeMenu} />
-            {me?.history_on === true && (
-              <SheetRow testId="file-menu-history" icon={IconHistory} label="History" to={historyUrl(file.path)} onClick={closeMenu} />
-            )}
-          </>
-        }
       />
     </>
   );

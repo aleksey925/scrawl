@@ -10,9 +10,10 @@ scrawl is a Go binary, and `go install` and a fresh clone must build it.
 
 ## Decision
 
-Vite writes into `server/assets/app/` and `page/assets/`, which are committed
-and embedded with `//go:embed`. Nothing is fetched from a CDN at runtime.
-`make ui` rebuilds the output, and CI fails when what is committed is stale.
+Vite writes into `internal/server/assets/` and `internal/page/assets/`, which
+are committed and embedded with `//go:embed`. Nothing is fetched from a CDN at
+runtime. `make ui` rebuilds the output, and CI fails when what is committed is
+stale.
 
 ## Options turned down
 

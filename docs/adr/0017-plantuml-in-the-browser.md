@@ -1,8 +1,7 @@
 # 17. PlantUML is drawn in the browser, with Graphviz in wasm
 
-Status: accepted; the standard library and emoji are in
-[ADR 18](0018-plantuml-on-the-server-and-its-library.md). Where it applies:
-[server](../design/server.md#guards), [site](../design/site.md).
+Status: accepted. Where it applies: [server](../design/server.md#guards),
+[site](../design/site.md).
 
 ## Context
 
@@ -37,5 +36,6 @@ PlantUML's own port of dot.
 ## Consequences
 
 - A note with a PlantUML block loads a 4.9MB script, 1.7MB gzipped, once.
-- The standard library (`!include <C4/...>`) and emoji are not bundled; their
-  include shows PlantUML's error.
+- The standard library (`!include <C4/...>`) and emoji are not in the chunk:
+  the browser loads a file of the library when a diagram includes it
+  ([ADR 18](0018-plantuml-on-the-server-and-its-library.md)).

@@ -12,8 +12,8 @@ server spends nothing compressing them.
 ## Decision
 
 Under the `gzassets` build tag a release embeds gzip copies, which
-`go run ./gzassets/pack` writes into each package's `gzassets/` before the
-build. The copies are not committed. A build without the tag embeds the
+`go run ./internal/gzassets/pack` writes into each package's `gzassets/` before
+the build. The copies are not committed. A build without the tag embeds the
 committed files as they are, so `go install` and a fresh clone keep building.
 
 ## Options turned down

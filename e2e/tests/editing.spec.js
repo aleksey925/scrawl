@@ -3330,16 +3330,40 @@ test.describe('editing', () => {
         writeFixture(docPath, '# Заметка\n');
         await page.goto(routes.edit(docPath));
         const hint = page.getByRole('tooltip');
+        await expect(page.getByTestId('editor-toolbar-bold')).toBeVisible();
+        await page.evaluate(() => {
+            window.hints = {entered: {}, shown: {}};
+            document.addEventListener('pointerover', (event) => {
+                const id = event.target.closest('[data-testid]')?.dataset.testid;
+                if (id !== undefined && !(id in window.hints.entered)) {
+                    window.hints.entered[id] = event.timeStamp;
+                }
+            }, {capture: true});
+            new MutationObserver(() => {
+                for (const shown of document.querySelectorAll('[role=tooltip]')) {
+                    const name = shown.textContent.trim();
+                    if (name !== '' && !(name in window.hints.shown)) {
+                        window.hints.shown[name] = performance.now();
+                    }
+                }
+            }).observe(document.body, {childList: true, subtree: true, characterData: true});
+        });
+        const after = async (name, id) => {
+            const {entered, shown} = await page.evaluate(() => window.hints);
+            return shown[name] - entered[id];
+        };
 
         // act
         await page.getByTestId('editor-toolbar-bold').hover();
+        await expect(hint).toHaveText('Bold');
+        await page.getByTestId('editor-toolbar-italic').hover();
 
         // assert
-        await stays(() => hint.count(), 0, 250);
-        await expect(hint).toHaveText('Bold', {timeout: 1000});
-        await page.getByTestId('editor-toolbar-italic').hover();
-        await expect(page.getByRole('tooltip', {name: 'Italic'})).toBeVisible({timeout: 150});
+        await expect(page.getByRole('tooltip', {name: 'Italic'})).toBeVisible();
         await expect(hint).toHaveText(['Italic']);
+        expect(await after('Bold', 'editor-toolbar-bold')).toBeGreaterThanOrEqual(250);
+        expect(await after('Bold', 'editor-toolbar-bold')).toBeLessThan(1000);
+        expect(await after('Italic', 'editor-toolbar-italic')).toBeLessThan(150);
         await page.mouse.move(0, 0);
         await expect(hint).toHaveCount(0);
         removeFixture(docPath);

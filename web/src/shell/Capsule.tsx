@@ -10,17 +10,15 @@ export interface CapsuleProps {
   testId: string;
   label: string;
   kind: 'tabs' | 'actions';
-  withNew?: boolean;
   children: ReactNode;
 }
 
-export function Capsule({ testId, label, kind, withNew = false, children }: CapsuleProps): JSX.Element {
+export function Capsule({ testId, label, kind, children }: CapsuleProps): JSX.Element {
   return (
     <nav
       data-testid={testId}
       aria-label={label}
       data-kind={kind}
-      data-with-new={withNew ? 'true' : 'false'}
       className={classes.capsule}
       data-print="hide"
     >
@@ -38,12 +36,20 @@ interface CapsuleActionBody {
 export type CapsuleActionProps = CapsuleActionBody &
   (
     | { to: string; onClick?: () => void }
+    | { href: string; download: string; to?: undefined }
     | { to?: undefined; onClick: (event: MouseEvent<HTMLButtonElement>) => void; expanded?: boolean }
   );
 
 export function CapsuleAction(props: CapsuleActionProps): JSX.Element {
   const { testId, label, icon: ActionIcon } = props;
   const body = <ActionIcon size={layout.iconSizeLarge} aria-hidden />;
+  if ('href' in props) {
+    return (
+      <a data-testid={testId} href={props.href} download={props.download} aria-label={label} title={label} className={classes.action}>
+        {body}
+      </a>
+    );
+  }
   if (props.to !== undefined) {
     return (
       <Link data-testid={testId} to={props.to} onClick={props.onClick} aria-label={label} title={label} className={classes.action}>

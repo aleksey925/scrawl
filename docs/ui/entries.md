@@ -28,15 +28,15 @@ Creating, naming, moving and deleting files and folders.
   note.
 - A note is made in the folder on screen, or in the folder the action came
   from: the sidebar's compose icon, `+` on a folder of the tree, `N` where no
-  field has the focus outside the editor, the blue New of a folder's page, the
-  empty folder's New note, a right click on the free space of the tree, made in
-  the root, or of a folder's page, and on a phone the New note tile of the
-  sheet New opens. A folder is made from the arrow beside the blue New, whose
-  menu holds New folder alone, the empty folder's New folder, the right click
-  on free space, the phone's New folder tile and `Shift` + `N`, which works
-  where `N` does. Its name is typed in a row where it will stand: in the tree
-  for the tree's menu, and in a folder's list, on a desktop and on a phone, in
-  a row after the last folder, so a long list is not scrolled to its end. Enter
+  field has the focus outside the editor, the main part of a folder's split New
+  and New note in the menu of its caret, a right click on the free space of the
+  tree, made in the root, or of a folder's page, and on a phone the split New
+  of an empty folder and the New note tile of the sheet New opens. A folder is
+  made from New folder in the menu of the split New's caret, the right click on
+  free space, the phone's New folder tile and `Shift` + `N`, which works where
+  `N` does. Its name is typed in a row where it will stand: in the tree for the
+  tree's menu, and in a folder's list, on a desktop and on a phone, in a row
+  after the last folder, so a long list is not scrolled to its end. Enter
   creates it, and so does a click or a tap outside the tree's field, while the
   row of a list keeps a typed name and drops only an empty one, so a click on
   another row of the list does not make a folder with half a name; Escape, or

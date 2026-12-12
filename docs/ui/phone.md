@@ -17,35 +17,34 @@ How the app works on a phone.
   ID, and never under 8px; kept over the whole safe area it floated high above
   the indicator. In a tab of Safari it stands 8px over the bottom of the page,
   right over Safari's address bar: the safe area there put it about 23px over
-  the bar. New and the bar of a note or a file stand on the same line. It stays
-  put while the page scrolls, as an app's tab bar does: put away on a scroll
-  down, it read as the toolbar of a browser. A page ends 12px above it, so its
-  last line scrolls clear of the capsule, and a list that fits the screen does
-  not scroll. It is the same pill on every screen and only its buttons and its
-  width change. The editor has no capsule and keeps one strip of its own at the
-  bottom ([editor](editor.md)), and a site and the run screen have none. Nine
-  controls and the crumbs once shared one row on top, and the crumbs got 25px,
-  wrapped and fell over the note as a column.
+  the bar. The bar of a note or a file stands on the same line. It stays put
+  while the page scrolls, as an app's tab bar does: put away on a scroll down,
+  it read as the toolbar of a browser. A page ends 12px above the New button or
+  the capsule, so its last line scrolls clear of both, and a list that fits the
+  screen does not scroll. It is the same pill on every screen and only its
+  buttons and its width change. The editor has no capsule and keeps one strip
+  of its own at the bottom ([editor](editor.md)), and a site and the run screen
+  have none. Nine controls and the crumbs once shared one row on top, and the
+  crumbs got 25px, wrapped and fell over the note as a column.
 - In a folder's list, the root included, and on Profile the capsule is a tab
   bar of three places, Notes, Search and Profile, each an icon over an 11px
-  label, 16px from the sides of the screen. The current tab is a pill of the
-  accent's tint, `tabCurrent`, with its icon filled and its icon and label in
-  the accent, the label in the 600 weight: the segmented controls of a phone
-  draw the picked part as a pill too, and a current tab drawn only in the
-  accent did not match them. The icon of Profile is the initial of the person
-  signed in, or the user icon when nobody is, with no status dot. A tap on
-  Notes on the root, or on Profile on Profile, scrolls the page to the top, as
-  a tab of iOS does; elsewhere the tab opens its page with no move, and Search
-  opens the search over the page. A note and a file have no tab bar, as they
-  are left by the way back, and a tab bar beside the note's actions was five or
-  six buttons with labels that did not fit. Recent is not a tab: the search
-  screen opens on the same list. `/recent` still opens it, and Search is the
-  current tab there.
-- New is a round button beside the capsule at the right, 62px, with the
-  capsule's fill, line and shadow, 10px from it and 16px from the edge of the
+  label, centered on the screen. The current tab is a pill of the accent's
+  tint, `tabCurrent`, with its icon filled and its icon and label in the
+  accent, the label in the 600 weight: the segmented controls of a phone draw
+  the picked part as a pill too, and a current tab drawn only in the accent did
+  not match them. The icon of Profile is the initial of the person signed in,
+  or the user icon when nobody is, with no status dot. A tap on Notes on the
+  root, or on Profile on Profile, scrolls the page to the top, as a tab of iOS
+  does; elsewhere the tab opens its page with no move, and Search opens the
+  search over the page. A note and a file have no tab bar, as they are left by
+  the way back, and a tab bar beside the note's actions was five or six buttons
+  with labels that did not fit. Recent is not a tab: the search screen opens on
+  the same list. `/recent` still opens it, and Search is the current tab there.
+- New is a round button above the capsule at the right, 62px, with the
+  capsule's fill, line and shadow, 12px over it and 16px from the edge of the
   screen. It shows only with the right to write, and without it the tab bar
-  takes the whole width. New is not a tab: a tab bar of Apple's guidelines
-  moves between places and does not act. New opens a sheet, "Create in" and the
+  stays centered. New is not a tab: a tab bar of Apple's guidelines moves
+  between places and does not act. New opens a sheet, "Create in" and the
   folder's name, with two big tiles, New folder at the left and New note at the
   right, under the right thumb: two items fit two big tiles better than a list
   of rows. Both tiles are white, the ground of a group: a tile filled with the
@@ -81,22 +80,23 @@ How the app works on a phone.
   right of both. With the title under an empty bar, Profile's header stood
   about 60px lower than the root's, and a tab switch made it jump.
 - On a note the capsule is the note's actions, icons only: Outline, Find in
-  note, Edit and `⋯`. Each shows only where it can be used: Outline when the
-  note has headings, Edit with the right to write. The bar hugs its buttons and
-  stands in the middle of the screen: 52px high, each button 52px by 44px with
-  no gap between them and 4px of room inside the bar, so 216px wide with four
-  buttons and 164px with three. A bar as wide as the tab bar with three or four
-  icons spread over it looked too big for what it holds. Its bottom is on the
-  line of the tab bar's, and its 1px line is drawn inside it, so it takes no
-  room from the buttons. The tab bar of a list keeps its 62px. The note's bar
-  on top holds only the way back, the title and the sync status, while a tablet
-  and a desktop keep Edit and the menu there: on top they were out of the
-  thumb's reach, and Outline and Find in note were deep in the menu. While a
-  rename has its field in the bar on top, the note's capsule stays, and the
-  keyboard covers it. The page of any other file has Run for an HTML app, Edit
-  for a text file with the right to write, and `⋯`; its bar on top has no
-  Download and no `⋯`, and Download is the first row of its `⋯`, then History
-  when history is on, above Copy link.
+  note, Edit, History and `⋯`. Each shows only where it can be used: Outline
+  when the note has headings, Edit with the right to write, History where the
+  space records versions. The bar hugs its buttons and stands in the middle of
+  the screen: 52px high, each button 52px by 44px with no gap between them and
+  4px of room inside the bar, so 268px wide with five buttons, 216px with four
+  and 164px with three. A bar as wide as the tab bar with three or four icons
+  spread over it looked too big for what it holds. Its bottom is on the line of
+  the tab bar's, and its 1px line is drawn inside it, so it takes no room from
+  the buttons. The tab bar of a list keeps its 62px. The note's bar on top
+  holds only the way back, the title and the sync status, while a tablet and a
+  desktop keep Edit and the menu there: on top they were out of the thumb's
+  reach, and Outline and Find in note were deep in the menu. While a rename has
+  its field in the bar on top, the note's capsule stays, and the keyboard
+  covers it. The page of any other file has Run for an HTML app, Edit for a
+  text file with the right to write, History where the space records versions,
+  Download and `⋯`; its bar on top has no actions. History and Download are
+  only in the capsule, with no duplicate in `⋯`, as on a desktop.
 - Every menu on a phone is a sheet from the bottom in the grouped style of iOS
   ([ADR 28](../adr/0028-the-phone-controls-float-at-the-bottom.md)): a grabber,
   the title with a round ✕, groups of rows with 14px corners on the sheet's
@@ -116,16 +116,14 @@ How the app works on a phone.
   in the bar on top; from the capsule's buttons a sheet stands right by them.
   The `⋯` of a row in a list is still far from its sheet, and the sheet was
   kept for one menu style everywhere. The `⋯` of a note opens a sheet with the
-  note's title: three tiles, Markdown, HTML and PDF, then History, Copy link,
-  Rename and Move to..., then Delete, and at the foot the count of words and
-  the time of the last edit. History is there only where the space records
-  versions, a reader without the right to write sees no Rename, Move to or
+  note's title: three tiles, Markdown, HTML and PDF, then Copy link, Rename and
+  Move to..., then Delete, and at the foot the count of words and the time of
+  the last edit. A reader without the right to write sees no Rename, Move to or
   Delete, and the page width is not on a phone. Outline and Find in note are
-  not in it, as they are in the capsule. The `⋯` of a file holds Download,
-  History, Copy link, Rename, Move to... and Delete, History again only where
-  the space records versions. A row of a list has a sheet of its own
-  ([sidebar](sidebar.md)), and the outline is a sheet with the same grabber and
-  round ✕.
+  not in it, as they are in the capsule, and neither is History. The `⋯` of a
+  file holds Copy link, Rename, Move to... and Delete. A row of a list has a
+  sheet of its own ([sidebar](sidebar.md)), and the outline is a sheet with the
+  same grabber and round ✕.
 - The search and Find in note are light cards over the keyboard, as the capsule
   holds no field: a field in a bar of buttons squeezed both, and the keyboard
   covered the bar. The search fills the screen and covers the tab bar, with the
@@ -238,22 +236,22 @@ How the app works on a phone.
   height as room, so a row at the end of the list scrolls up too instead of
   Safari moving the whole screen and the bar on top under the status bar.
 - A toast on a phone follows one rule on every screen, the lists, the profile,
-  a note, a file and the editor: a pill 8px over the tab bar or the bar of a
-  note, or over the edge of the screen where there is none, in the middle and
-  as wide as its content, never wider than the screen less 16px at each side. A
-  toast across the whole row over the tab bar and one in the middle over a
-  note's bar were two shapes for one thing. It is at least 48px high with 24px
-  corners, on the fill of the capsule with the fainter line of a group,
-  `capsuleBorderGrouped`, and a shadow of its own, `toastPhone`. Left to right
-  it holds a check in `toastSuccess`, or a warning sign, of 18px, the text of
-  15px aligned left, and a button, Undo or the folder of a move, in the accent
-  and the 600 weight with no ground, 40px tall and centered on the pill's
-  height. A long text wraps to a second line and is cut with an ellipsis after
-  it, and the button stays at the right; there is no close button. A name in
-  the text stands in typographic quotes, as on a desktop. It comes up and fades
-  in and goes after 2.5 seconds, 6 with a button, or at a tap on it or a flick
-  down. At the top it stood far from the thumb and the controls that made it,
-  which all live at the bottom. With the keyboard up it stands over the
+  a note, a file and the editor: a pill 8px over the New button, the tab bar or
+  the bar of a note, or over the edge of the screen where there is none, in the
+  middle and as wide as its content, never wider than the screen less 16px at
+  each side. A toast across the whole row over the tab bar and one in the
+  middle over a note's bar were two shapes for one thing. It is at least 48px
+  high with 24px corners, on the fill of the capsule with the fainter line of a
+  group, `capsuleBorderGrouped`, and a shadow of its own, `toastPhone`. Left to
+  right it holds a check in `toastSuccess`, or a warning sign, of 18px, the
+  text of 15px aligned left, and a button, Undo or the folder of a move, in the
+  accent and the 600 weight with no ground, 40px tall and centered on the
+  pill's height. A long text wraps to a second line and is cut with an ellipsis
+  after it, and the button stays at the right; there is no close button. A name
+  in the text stands in typographic quotes, as on a desktop. It comes up and
+  fades in and goes after 2.5 seconds, 6 with a button, or at a tap on it or a
+  flick down. At the top it stood far from the thumb and the controls that made
+  it, which all live at the bottom. With the keyboard up it stands over the
   keyboard, placed by the visible area the way the editor is, as a toast fixed
   to the bottom of the page sat under the keys. Mantine's card slid in sideways
   from the edge and read as a web page. Only the pill takes a touch: the

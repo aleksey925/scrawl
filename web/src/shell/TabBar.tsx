@@ -119,7 +119,7 @@ export function TabBar(): JSX.Element | null {
 
   return (
     <>
-      <Capsule testId="tab-bar" label="Tabs" kind="tabs" withNew={canWrite}>
+      <Capsule testId="tab-bar" label="Tabs" kind="tabs">
         <Tab
           name="notes"
           label="Notes"

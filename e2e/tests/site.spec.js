@@ -10,8 +10,8 @@ const {expect, test} = require('@playwright/test');
 const {binary} = require('../support/env');
 const {chooseTheme, openSpaceMenu, rightClickPrevented, showOutline} = require('../support/helpers');
 
-const PIXEL = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+const PICTURE = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR4nGNoQAMMI1sAAAUMgAFaSOXNAAAAAElFTkSuQmCC',
     'base64',
 );
 
@@ -31,8 +31,8 @@ const NOTES = {
     'docs/long.md': ['# Long', filler('long'), '## End', filler('end')].join('\n\n'),
     'docs/README.md': '# Docs\n\nWhat the folder holds.\n',
     'pictures.md': '# Pictures\n\n![one](pics/one.png)\n\n![two](pics/two.png)\n\n```mermaid\ngraph TD;\n  A-->B;\n```\n',
-    'pics/one.png': PIXEL,
-    'pics/two.png': PIXEL,
+    'pics/one.png': PICTURE,
+    'pics/two.png': PICTURE,
     'math.md': '# Math\n\nA formula: $x^2 + 1$.\n',
     'plantuml.md': '# PlantUML\n\n```plantuml\nAlice -> Bob : hi\n```\n\n```puml\nclass Car\ninterface Engine\nCar *-- Engine\n```\n\n```plantuml\n!include <C4/C4_Context>\nPerson(reader, "Reader")\n```\n',
     'odd/100%.md': '# Percent\n',
@@ -548,7 +548,7 @@ test.describe('site from a host moves between notes without a page load', () => 
         // assert
         await expect(page.getByTestId('doc').locator('h1')).toHaveText('Pictures');
         await expect(page).toHaveURL(at('pictures.html'));
-        await expect(page.getByTestId('doc').locator('img').first()).toHaveJSProperty('naturalWidth', 1);
+        await expect(page.getByTestId('doc').locator('img').first()).toHaveJSProperty('naturalWidth', 16);
         expect(await marked(page)).toBe('still here');
     });
 
@@ -595,6 +595,7 @@ test.describe('site from a host moves between notes without a page load', () => 
         await page.goto(at('docs/guide.html'));
         await row(page, 'docs/long.md').getByTestId('tree-link').click();
         await expect(page.getByTestId('doc').locator('h1')).toHaveText('Long');
+        await page.keyboard.press('Shift');
         await page.evaluate(() => window.scrollTo({top: 1200, behavior: 'instant'}));
         await expect.poll(() => scrollY(page)).toBe(1200);
 

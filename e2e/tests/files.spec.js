@@ -21,6 +21,7 @@ const TYPED_FILE = 'E2E-Todo.txt';
 const DATED_PAGE = 'e2e-meeting-2024.10.21.md';
 const SLUG_PAGE = 'E2E-My-Notes.md';
 const BLANK_FOLDER = 'e2e-fm-blank';
+const BARE_FOLDER = 'e2e-fm-bare';
 const HOLLOW = 'e2e-fm-hollow';
 const BLANK_PAGE = 'e2e-blank-page.md';
 const FULL_FOLDER = 'e2e-fm-full';
@@ -135,7 +136,7 @@ test.describe.serial('file management', () => {
 
     test.afterAll(() => {
         for (const folder of [
-            FOLDER, OTHER, BLANK_FOLDER, FULL_FOLDER, JUNK_FOLDER, LISTED_FOLDER, NEST, UNDELETED, CONTEXT_FOLDER,
+            FOLDER, OTHER, BLANK_FOLDER, BARE_FOLDER, FULL_FOLDER, JUNK_FOLDER, LISTED_FOLDER, NEST, UNDELETED, CONTEXT_FOLDER,
             CONTEXT_ROOT_FOLDER, RENAME_FOLDER, UNDO_FOLDER, UNTITLED_FOLDER, KEYS_FOLDER, GAP_FOLDER, HOLLOW, SPLIT_FOLDER,
         ]) {
             fs.rmSync(fixtureFile(folder), {recursive: true, force: true});
@@ -1394,7 +1395,7 @@ test.describe.serial('file management', () => {
         await page.getByTestId('dir-draft-input').fill('Docs');
         await page.getByTestId('dir-draft-input').press('Enter');
         await expect(page).toHaveURL(MAIN.url.dir(`${FOLDER}/Docs`));
-        await page.getByTestId('dir-empty-new-note').click();
+        await page.getByTestId('dir-new').click();
         await nameDraft(page, 'Мой План Q3');
         await page.getByTestId('editor-save').click();
 
@@ -1437,6 +1438,30 @@ test.describe.serial('file management', () => {
         await expect(page.getByTestId('editor-lines')).toHaveText('1 line');
     });
 
+    test('an empty folder on a wide screen has no button of its own, and New in its head is the one to create', async ({page}) => {
+        // arrange
+        fs.mkdirSync(fixtureFile(BARE_FOLDER), {recursive: true});
+
+        // act
+        await page.goto(routes.dir(BARE_FOLDER));
+
+        // assert
+        await expect(page.getByTestId('dir-empty-title')).toHaveText(text.dir.empty);
+        await expect(page.getByTestId('dir-empty').locator('button, a')).toHaveCount(0);
+        await expect(page.locator('[data-testid^=dir-empty-new]')).toHaveCount(0);
+        await expect(page.getByTestId('dir-new')).toHaveText('New');
+        await expect(page.getByTestId('dir-new-more')).toBeVisible();
+    });
+
+    test('New in the head of a folder is 32px tall, its caret too', async ({page}) => {
+        // act
+        await page.goto(routes.dir(''));
+
+        // assert
+        const heights = await Promise.all(['dir-new', 'dir-new-more'].map(async (id) => (await page.getByTestId(id).boundingBox()).height));
+        expect(heights).toEqual([32, 32]);
+    });
+
     test('an empty folder says so on its page, has no arrow in the tree, and opens there with its first note', async ({page}) => {
         // arrange
         fs.mkdirSync(fixtureFile(BLANK_FOLDER), {recursive: true});
@@ -1452,10 +1477,9 @@ test.describe.serial('file management', () => {
         await expect(children).toHaveCount(0);
         await shot(page, 'files-empty-folder');
         await expect(page.getByTestId('dir-table').locator('th').first()).toBeVisible();
-        await expect(page.getByTestId('dir-empty-new-note')).toHaveText(text.create.note);
-        await expect(page.getByTestId('dir-empty-new-folder')).toHaveText(text.create.folder);
 
-        await page.getByTestId('dir-empty-new-folder').click();
+        await page.getByTestId('dir-new-more').click();
+        await page.getByTestId('dir-new-folder').click();
         await expect(page.getByTestId('dir-draft-input')).toBeFocused();
         await expect(page.getByTestId('dir-draft-input')).toHaveAttribute('placeholder', text.create.folderName);
         await expect(page.getByTestId('tree-draft')).toHaveCount(0);
@@ -1463,7 +1487,7 @@ test.describe.serial('file management', () => {
         await page.getByTestId('dir-draft-input').press('Escape');
         await expect(page.getByTestId('dir-empty')).toBeVisible();
 
-        await page.getByTestId('dir-empty-new-note').click();
+        await page.getByTestId('dir-new').click();
         await expect(page).toHaveURL(MAIN.url.draft(`${BLANK_FOLDER}/${text.create.untitled}`));
         await expect(children.getByTestId('tree-ghost')).toHaveText(text.create.untitled);
         await setSource(page, '# First\n');
@@ -1758,7 +1782,7 @@ test.describe.serial('file management', () => {
 
         // act & assert
         await page.getByTestId('dir-new-more').click();
-        await expect(page.getByTestId('dir-new-menu').getByRole('menuitem')).toHaveText([text.create.folder]);
+        await expect(page.getByTestId('dir-new-menu').getByRole('menuitem')).toHaveText([text.create.note, text.create.folder]);
         await page.getByTestId('dir-new-folder').click();
         await expect(draft).toHaveAttribute('data-entry', 'dir');
         await expect(page.getByTestId('dir-draft-input')).toBeFocused();
@@ -2072,7 +2096,8 @@ test.describe.serial('file management', () => {
         expect(await rightClickPrevented(page, page.getByTestId('dir-up').locator('a'))).toBe(false);
         await expect(appMenu).toHaveCount(0);
 
-        await page.getByTestId('dir-empty-new-folder').click();
+        await page.getByTestId('dir-new-more').click();
+        await page.getByTestId('dir-new-folder').click();
         expect(await rightClickPrevented(page, page.getByTestId('dir-draft-input'))).toBe(false);
         await expect(appMenu).toHaveCount(0);
         await page.getByTestId('dir-draft-input').press('Escape');

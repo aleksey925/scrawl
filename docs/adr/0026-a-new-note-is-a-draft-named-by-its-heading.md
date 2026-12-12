@@ -28,15 +28,16 @@ before a word of the note was written.
   and stops following, and a name with an extension of its own, `todo.txt`,
   turns the draft into that file. There is no other way to make a file that is
   not a note.
-- One action, New note, and the folder second. A folder's page has a blue New
-  that makes a note, with an arrow whose menu holds New folder; the sidebar's
-  compose icon, `+` on a folder of the tree and `N` make a note in the folder
-  on screen; the phone's New tab offers New note and New folder. A new folder's
-  name is typed in a row where folders are: the tree, or the row after the last
-  folder of a list.
-- The folder's `⋯` in the topbar goes, with its Copy link, Rename, Move to and
-  Delete, which stay in the row menu; a row's `⋯` creates nothing; the Files
-  pill and the item count go.
+- One action, New note, and the folder second. A folder's page has a primary
+  split New: its main part makes a note, and its caret opens a menu of New note
+  and New folder. The sidebar's compose icon, `+` on a folder of the tree and
+  `N` make a note in the folder on screen; the phone's round New offers New
+  note, the primary button, and New folder under it. A new folder's name is
+  typed in a row where folders are: the tree, or the row after the last folder
+  of a list.
+- A folder's topbar has no `⋯`: its Copy link, Rename, Move to and Delete are
+  in the row menu. A row's `⋯` creates nothing. A folder's page has no Files
+  pill and no item count.
 
 ## Options turned down
 
@@ -49,5 +50,6 @@ before a word of the note was written.
   who chose the design wanted file names in one case unless set by hand.
 - The menu of New with New note, New folder and New file: New file was a third
   way to make what a draft with an extension already makes.
-- A split button whose menu grows out of the button, or an icon beside New: the
-  menu of one item, sized to its label, read as the rest of scrawl's menus.
+- A menu that grows out of the split button, or an icon beside New in place of
+  the caret: the caret's menu, sized to its items, reads as the rest of
+  scrawl's menus.

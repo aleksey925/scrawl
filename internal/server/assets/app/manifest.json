@@ -18,6 +18,25 @@
       "assets/AsyncContent.css"
     ]
   },
+  "_Btn.css": {
+    "file": "assets/Btn.css",
+    "src": "_Btn.css"
+  },
+  "_Btn.js": {
+    "file": "assets/Btn.js",
+    "name": "Btn",
+    "imports": [
+      "_rolldown-runtime.js",
+      "_naming.js",
+      "_Hint.js",
+      "_useVisibleArea.js",
+      "_icons.js",
+      "index.html"
+    ],
+    "css": [
+      "assets/Btn.css"
+    ]
+  },
   "_DialogActions.js": {
     "file": "assets/DialogActions.js",
     "name": "DialogActions",
@@ -36,14 +55,14 @@
     "imports": [
       "_rolldown-runtime.js",
       "_naming.js",
-      "_Hint.js",
       "_AsyncContent.js",
       "_EmptyState.js",
       "_useVisibleArea.js",
       "_PressRow.module.js",
       "_icons.js",
       "_platform.js",
-      "index.html"
+      "index.html",
+      "_Btn.js"
     ],
     "css": [
       "assets/DirectoryView.css"
@@ -85,7 +104,6 @@
       "_naming.js",
       "_Segmented.js",
       "_anchor.js",
-      "_Hint.js",
       "_Text.js",
       "_AsyncContent.js",
       "_EmptyState.js",
@@ -94,7 +112,8 @@
       "_icons.js",
       "_platform.js",
       "index.html",
-      "_recentNotes.js"
+      "_recentNotes.js",
+      "_Btn.js"
     ],
     "css": [
       "assets/NoteExtensions.css"
@@ -2829,7 +2848,8 @@
       "_icons.js",
       "index.html",
       "_RenderedDiff.js",
-      "_DialogActions.js"
+      "_DialogActions.js",
+      "_Btn.js"
     ],
     "css": [
       "assets/HistoryPage.css"

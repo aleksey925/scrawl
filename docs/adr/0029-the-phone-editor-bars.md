@@ -14,9 +14,10 @@ from the thumb, and the toolbar was away from the keyboard the person typed on.
 ## Decision
 
 - The bar on top is the way back, the file's name with the state of the save
-  under it, and Save. Back does what Cancel did. Save is a word in the accent,
+  under it, and Save. Back leaves the editor
+  ([ADR 31](0031-leaving-keeps-the-draft.md)). Save is a word in the accent,
   always there: gray and disabled with nothing to save, the accent with a
-  change, so the bar does not jump. It still saves and opens the reader.
+  change, so the bar does not jump. It saves and opens the reader.
 - The sync control is not in the phone's editor. It tells about the whole
   space; a problem there is the banner, and Save leads to the reader, which has
   the control. The offline mark is not there either: the 64px cells beside the

@@ -27,8 +27,8 @@ paragraph are joined up to the width, apart from the line of an alert's marker,
 
 ## Consequences
 
-- A note saved before the change is rewrapped on its next save, and that save
-  shows in the history as a large change.
+- A note not wrapped yet, such as one written outside scrawl, is rewrapped on
+  its next save, and that save shows in the history as a large change.
 - A word, a link or code is never split, so such a line stays longer than 79.
 - Prettier joins an alert's marker to its text, which turns the alert into a
   plain quote, so both copies carry a small plugin that keeps the marker on its

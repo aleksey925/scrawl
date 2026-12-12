@@ -175,11 +175,12 @@ One kind of knowledge per place:
 - `docs/design/` - how a part works and the rules it keeps, with the reasons.
   Kept current: a change in behavior updates its doc in the same change.
 - `docs/ui/` - how a screen looks and behaves. Kept current the same way.
-- `docs/adr/` - one decision per file, with the options turned down. An ADR is
-  not rewritten: a new decision is a new file, and the old one's status names
-  the file that replaced it. An ADR whose decision is still open, such as a
-  design still being worked out, is proposed, and a proposed ADR is edited in
-  place.
+- `docs/adr/` - one decision per file, with the options turned down. An ADR
+  always states the current decision: a change edits it in place, and the old
+  decision goes to the options turned down. When the question is gone, its file
+  is deleted. Git keeps the history, so an ADR has no changelog and no
+  "replaced by" status. An ADR whose decision is still open, such as a design
+  still being worked out, is proposed.
 - `docs/quirks.md` - facts about browsers, libraries, git and the OS, found by
   hitting them. A rule cites a fact in a few words, and the fact is written
   there once.
@@ -197,6 +198,8 @@ Before changing a part, read its doc:
   `useApi`, the contexts, the one tree and its `ETag`, the route as the file on
   screen, ids of a note against the chrome, shortcuts, the clipboard, drawers:
   [frontend](docs/design/frontend.md)
+- `Btn`, the variants and sizes of a button, one primary on a screen:
+  [frontend](docs/design/frontend.md#buttons)
 - how the browser draws mermaid and PlantUML, the lazy engines, a diagram's
   ids, the viewer's copy: [frontend](docs/design/frontend.md#diagrams)
 - theme files, `data-scrawl-theme`, `--scrawl-*`, chroma styles:

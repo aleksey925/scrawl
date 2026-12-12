@@ -8,9 +8,8 @@ A draft left in the browser was offered in a yellow Mantine alert, "An unsaved
 draft was found", with the time as the browser's full date and seconds, a white
 Restore and a gray Discard. On a phone it took about 140px over the text, its
 yellow read as a fault, and Restore, the step most people take, looked the
-lesser one. The phone's editor had just got a bar with Save as a word in the
-accent and an orange dot for unsaved text
-([ADR 29](0029-the-phone-editor-bars.md)).
+lesser one. The phone's editor has a bar with Save as a word in the accent and
+an orange dot for unsaved text ([ADR 29](0029-the-phone-editor-bars.md)).
 
 ## Decision
 
@@ -33,4 +32,5 @@ accent and an orange dot for unsaved text
   that does not go away.
 - A card with a shadow and an icon over the text: about as tall as the alert,
   and a raised box in an editor drawn flat.
-- The yellow alert as it was.
+- The yellow Mantine alert: on a phone it took about 140px over the text, its
+  yellow read as a fault, and Restore looked the lesser step.

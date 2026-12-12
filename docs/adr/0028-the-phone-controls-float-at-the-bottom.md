@@ -21,13 +21,15 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   status, and Save in the editor.
 - One floating bar, the capsule, is at the bottom of every screen but the
   editor. It is the same pill everywhere, with its buttons changing by screen:
-  - in a list and on Profile it is a tab bar of places, Notes, Search and
-    Profile, icons over labels, and a round New button stands apart beside it,
-    as a tab bar holds places and not actions;
-  - on a note it is the note's actions, icons only: Outline, Find in note, Edit
-    and the menu; on any other file Run, Edit and the menu. This bar hugs its
-    icons in the middle of the screen, as a bar as wide as the tab bar looked
-    too big for three or four icons.
+  - in a list and on Profile it is a centered tab bar of places, Notes, Search
+    and Profile, icons over labels, and a round New button floats above it at
+    the right, as a tab bar holds places and not actions;
+  - on a note it is the note's actions, icons only: Outline, Find in note,
+    Edit, History and the menu; on any other file Run, Edit, History, Download
+    and the menu, each where it applies. History and a file's Download are only
+    in the bar on either platform; a note's export formats stay in its menu.
+    This bar hugs its icons in the middle of the screen, as a bar as wide as
+    the tab bar looked too big for three or four icons.
 - The capsule holds no field. Search and Find in note are light cards over the
   keyboard, and the capsule is hidden while one is open.
 - The current tab is an accent-tint pill with the accent icon and label. The
@@ -37,14 +39,14 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   a grabber, a title with a close button, groups of rows, and a destructive row
   in a group of its own. A sheet is dragged down by a finger to close it, as a
   sheet of iOS is, and the grabber is the sign of it. New opens a sheet of two
-  big tiles, New folder at the left and New note at the right, under the right
-  thumb. A long press on a row opens the same sheet as its `⋯`.
-- Recent is no longer a tab: the search screen opens on the recent notes, with
-  Clear in their header, and `/recent` stays an address. With no network the
-  search tab stays and shows only those notes.
+  buttons as wide as the sheet, New note on top, the primary one, and New
+  folder under it. A long press on a row opens the same sheet as its `⋯`.
+- Recent is not a tab: the search screen opens on the recent notes, with Clear
+  in their header, and `/recent` stays an address. With no network the search
+  tab stays and shows only those notes.
 - Profile is a place: a tab with a page of its own at `/profile`, which also
-  holds the sync details. The sync control at the top right stays as it was,
-  with its popover, on every screen.
+  holds the sync details. The sync control at the top right, with its popover,
+  is on every screen.
 - Lists use the grouped style of iOS: a gray page and one white card per list,
   rows split by a line that starts at the text. A note, a file and the editor
   stay on the plain page ground. The root and Profile, the first screens of the
@@ -63,12 +65,15 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   reach at the top.
 - New inside the tab bar: a tab bar of Apple's guidelines moves between places
   and does not act.
+- New beside the tab bar: the button stole the bar's line and pushed it left of
+  center; floating it above the bar kept the bar centered and the button under
+  the right thumb, as a compose button does.
 - The note's actions in the tab bar beside the tabs: five or six icons with
   labels did not fit, and the tabs are not needed on a note, which is left by
   the way back.
 - Search and find inside the capsule: a field in a bar of buttons squeezed
   both, and the keyboard covered the capsule.
-- Menus beside their button: drawn from the bottom they now sit next to the
+- Menus beside their button: drawn from the bottom they sit next to the
   capsule's buttons. The `⋯` of a row in a list is still far from its sheet,
   and the sheet was kept for one menu style everywhere.
 - The sync control as a link to Profile, with no popover: the status at the top

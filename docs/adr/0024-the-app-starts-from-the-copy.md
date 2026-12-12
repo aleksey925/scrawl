@@ -1,9 +1,7 @@
 # 24. With offline access on, the app starts from the copy
 
 Status: accepted. Where it applies: [offline copy](../design/offline.md),
-[pages](../ui/pages.md). It replaces the network-first navigation of
-[ADR 23](0023-offline-copy-by-a-worker-and-the-reader.md). Its logo drawn while
-the app loads is replaced by [ADR 33](0033-no-logo-while-the-app-loads.md).
+[pages](../ui/pages.md).
 
 ## Context
 
@@ -24,10 +22,8 @@ again, with its own 3 seconds.
   3 seconds.
 - A navigation while `scrawl_signin` is set, or of a space whose `me` the copy
   does not hold, still goes to the network first.
-- The server draws the logo on the theme's ground inside the mount node, and
-  the router's `HydrateFallback` draws the same, so the screen is never empty.
-  The offline shell knows no theme and draws the system's ground until the
-  bundle runs.
+- What the screen shows while the app loads is
+  [ADR 33](0033-no-logo-while-the-app-loads.md).
 
 ## Options turned down
 

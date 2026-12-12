@@ -10,17 +10,15 @@ export interface CapsuleProps {
   testId: string;
   label: string;
   kind: 'tabs' | 'actions';
-  withNew?: boolean;
   children: ReactNode;
 }
 
-export function Capsule({ testId, label, kind, withNew = false, children }: CapsuleProps): JSX.Element {
+export function Capsule({ testId, label, kind, children }: CapsuleProps): JSX.Element {
   return (
     <nav
       data-testid={testId}
       aria-label={label}
       data-kind={kind}
-      data-with-new={withNew ? 'true' : 'false'}
       className={classes.capsule}
       data-print="hide"
     >

@@ -82,7 +82,7 @@ opens over them.
   the folder's title, where Notion puts New page: a click on its main part
   opens a note's draft, and the caret joined to it opens a menu of New note and
   New folder. New folder puts a row with the field after the last folder. Its
-  hint names the key `N`. On a phone the head has no New; the round New beside
+  hint names the key `N`. On a phone the head has no New; the round New above
   the capsule makes a note or a folder ([phone](phone.md)). The page has no `⋯`
   in the topbar: its Copy link, Rename, Move to and Delete are the row menu's,
   in the tree and in the list of the folder above, and a menu of a folder on

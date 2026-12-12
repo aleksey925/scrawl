@@ -21,9 +21,9 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   status, and Save in the editor.
 - One floating bar, the capsule, is at the bottom of every screen but the
   editor. It is the same pill everywhere, with its buttons changing by screen:
-  - in a list and on Profile it is a tab bar of places, Notes, Search and
-    Profile, icons over labels, and a round New button stands apart beside it,
-    as a tab bar holds places and not actions;
+  - in a list and on Profile it is a centered tab bar of places, Notes, Search
+    and Profile, icons over labels, and a round New button floats above it at
+    the right, as a tab bar holds places and not actions;
   - on a note it is the note's actions, icons only: Outline, Find in note, Edit
     and the menu; on any other file Run, Edit and the menu. This bar hugs its
     icons in the middle of the screen, as a bar as wide as the tab bar looked
@@ -63,6 +63,9 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   reach at the top.
 - New inside the tab bar: a tab bar of Apple's guidelines moves between places
   and does not act.
+- New beside the tab bar: the button stole the bar's line and pushed it left of
+  center; floating it above the bar kept the bar centered and the button under
+  the right thumb, as a compose button does.
 - The note's actions in the tab bar beside the tabs: five or six icons with
   labels did not fit, and the tabs are not needed on a note, which is left by
   the way back.

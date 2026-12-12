@@ -251,7 +251,7 @@ test.describe('mobile', () => {
         removeFixture(DIAGRAM_NOTE);
     });
 
-    test('the tab bar floats at the bottom with Notes, Search and Profile, and the round New beside it', async ({page}) => {
+    test('the tab bar is centered without the New button, which floats above it at the right', async ({page}) => {
         // act
         await page.goto(routes.home());
 
@@ -261,18 +261,46 @@ test.describe('mobile', () => {
         const {width, height} = page.viewportSize();
         const box = await bar.boundingBox();
         const plus = await page.getByTestId('tab-new').boundingBox();
-        expect([Math.round(box.x), Math.round(plus.x + plus.width)]).toEqual([16, width - 16]);
-        expect(Math.round(box.x + box.width)).toBeLessThan(Math.round(plus.x));
-        expect([Math.round(box.y + box.height), Math.round(plus.y + plus.height)]).toEqual([height - 8, height - 8]);
+        expect(Math.round(box.width)).toBe(width - 136);
+        expect([Math.round(box.x), Math.round(box.x + box.width)]).toEqual([Math.round((width - box.width) / 2), Math.round((width + box.width) / 2)]);
+        expect(Math.round(plus.x + plus.width)).toBe(width - 16);
+        expect(Math.round(box.y + box.height)).toBe(height - 8);
+        expect(Math.round(plus.y + plus.height)).toBe(Math.round(box.y - 12));
         expect([Math.round(plus.width), Math.round(plus.height)]).toEqual([Math.round(box.height), Math.round(box.height)]);
         await expect(page.getByTestId('tab-new')).toHaveAttribute('aria-label', 'New');
         await expect(bar).toHaveCSS('border-radius', `${box.height / 2}px`);
-        await expect(page.locator('[data-screen]')).toHaveCSS('padding-bottom', `${Math.round(height - box.y) + 12 + 16}px`);
+        await expect(page.locator('[data-screen]')).toHaveCSS('padding-bottom', `${Math.round(height - plus.y) + 12 + 16}px`);
         await expect(page.getByTestId('sidebar')).toHaveCount(0);
         await expect(page.getByTestId('topbar-burger')).toHaveCount(0);
         expect(await tooSmall(page, ':is([data-testid=tab-bar] button, [data-testid=tab-new])')).toEqual([]);
         await shot(page, 'mobile-tab-bar');
     });
+
+    for (const readOnly of [false, true]) {
+        test(`the tab bar respects side safe areas ${readOnly ? 'without' : 'with'} New`, async ({page}) => {
+            // arrange
+            await mockMe(page, {}, {read_only: readOnly});
+            await page.setViewportSize({width: 740, height: 375});
+            const cdp = await page.context().newCDPSession(page);
+            await page.goto(routes.home());
+            const bar = page.getByTestId('tab-bar');
+            await expect(bar).toBeVisible();
+            await expect(page.getByTestId('tab-new')).toHaveCount(readOnly ? 0 : 1);
+
+            for (const [left, right] of [[44, 44], [44, 0], [0, 44]]) {
+                // act
+                await cdp.send('Emulation.setSafeAreaInsetsOverride', {insets: {left, right, top: 0, bottom: 0}});
+
+                // assert
+                const inset = readOnly ? 32 : 68;
+                await expect.poll(async () => {
+                    const box = await bar.boundingBox();
+                    return [Math.round(box.x), Math.round(box.x + box.width)];
+                }).toEqual([left + inset, 740 - right - inset]);
+                await expectNoHorizontalScroll(page);
+            }
+        });
+    }
 
     test('the current tab is an accent pill with a filled icon and a bold label, the others plain', async ({page}) => {
         // arrange
@@ -488,7 +516,7 @@ test.describe('mobile', () => {
             removeFixture('e2e-mobile/reader');
         });
 
-        test('New is gone in a read-only space, and the tab bar takes the whole width', async ({page}) => {
+        test('New is gone in a read-only space, and the tab bar is centered', async ({page}) => {
             // arrange
             await mockMe(page, {}, {read_only: true});
 
@@ -500,7 +528,8 @@ test.describe('mobile', () => {
             await expect(page.getByTestId('tab-new')).toHaveCount(0);
             const width = page.viewportSize().width;
             const bar = await page.getByTestId('tab-bar').boundingBox();
-            expect([Math.round(bar.x), Math.round(bar.x + bar.width)]).toEqual([16, width - 16]);
+            expect(Math.round(bar.width)).toBe(width - 64);
+            expect([Math.round(bar.x), Math.round(bar.x + bar.width)]).toEqual([Math.round((width - bar.width) / 2), Math.round((width + bar.width) / 2)]);
             const boxes = await cells(page).evaluateAll((items) => items.map((el) => Math.round(el.getBoundingClientRect().width)));
             expect(new Set(boxes).size).toBe(1);
         });
@@ -5033,10 +5062,10 @@ test.describe('mobile', () => {
         }).toEqual({centered: true, hugs: true, height: 48});
         await expect(page.getByTestId('toast-box')).toHaveCSS('background-color', rgb(lightTheme.palette.capsule));
         await expect(page.getByTestId('toast-box')).toHaveCSS('border-radius', '24px');
-        const bar = await page.getByTestId('tab-bar').boundingBox();
+        const plus = await page.getByTestId('tab-new').boundingBox();
         await expect.poll(async () => {
             const pill = await page.getByTestId('toast-box').boundingBox();
-            return Math.round(bar.y - (pill.y + pill.height));
+            return Math.round(plus.y - (pill.y + pill.height));
         }).toBe(8);
         expect(toast.y).toBeGreaterThan(page.viewportSize().height / 2);
         await expect(page.getByTestId('toast').locator('.mantine-Notification-closeButton')).toHaveCount(0);

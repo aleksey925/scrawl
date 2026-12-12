@@ -7,10 +7,9 @@ Sizes and feedback on a touch screen, phone or tablet.
   and a labelled mantine `Button` not yet moved to `Btn`, 40px; and a choice of
   a few, a segmented control or a chip beside one, 36px. `Btn` grows to 44px on
   touch by itself, so the actions of the history, on a phone and on a tablet,
-  are 44px
-  ([frontend](../design/frontend.md#buttons)). The layouts at the bottom of a
-  phone's editor are the one choice drawn at 40px: they fill the strip under
-  the thumb alone, with no chip beside them, as the mockup has it
+  are 44px ([frontend](../design/frontend.md#buttons)). The layouts at the
+  bottom of a phone's editor are the one choice drawn at 40px: they fill the
+  strip under the thumb alone, with no chip beside them, as the mockup has it
   ([ADR 29](../adr/0029-the-phone-editor-bars.md)). Two more leave the scale:
   Discard and Restore of a draft's row, plain words with no frame, take the
   44px of an icon button ([editor](editor.md)), and the gray field of a rename

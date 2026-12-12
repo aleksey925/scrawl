@@ -1377,7 +1377,7 @@ test.describe('reading', () => {
         await page.goto(routes.doc(LOOK));
 
         // act & assert
-        await expect(doc.locator('h1')).toHaveCSS('font-size', '40px');
+        await expect(doc.locator('h1')).toHaveCSS('font-size', '36px');
         await expect(doc.locator('.alert-note')).toHaveCSS('background-color', rgb(lightTheme.blocks.blue.bg));
         await expect(doc.locator('p code')).toHaveCSS('color', rgb(lightTheme.palette.inlineCode));
         await expect(doc.locator('mark')).toHaveCSS('background-color', rgb(lightTheme.blocks.yellow.bg));

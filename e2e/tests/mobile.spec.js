@@ -425,16 +425,16 @@ test.describe('mobile', () => {
 
             await page.goto(routes.doc(textFile));
             await expect(page.getByTestId('file')).toBeVisible();
-            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-bar-edit', 'file-menu']);
+            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-bar-edit', 'file-download', 'file-menu']);
             await expect(page.getByTestId('file-bar-edit')).toHaveAttribute('href', routes.edit(textFile));
             await expect(topActions).toHaveCount(0);
 
             await page.goto(routes.doc(app));
-            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-bar-run', 'file-bar-edit', 'file-menu']);
+            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-bar-run', 'file-bar-edit', 'file-download', 'file-menu']);
 
             await page.goto(routes.doc(picture));
             await expect(page.getByTestId('file')).toHaveAttribute('data-type', 'image');
-            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-menu']);
+            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-download', 'file-menu']);
             await expect(page.getByTestId('tab-bar')).toHaveCount(0);
             removeFixture('e2e-mobile/action');
         });
@@ -469,15 +469,72 @@ test.describe('mobile', () => {
                 buttons: [[52, 44], [52, 44], [52, 44], [52, 44]],
             });
             expect(file).toEqual({
-                left: (width - 164) / 2, right: (width + 164) / 2, height: 52, bottom: tabs.y + tabs.height,
-                buttons: [[52, 44], [52, 44], [52, 44]],
+                left: (width - 216) / 2, right: (width + 216) / 2, height: 52, bottom: tabs.y + tabs.height,
+                buttons: [[52, 44], [52, 44], [52, 44], [52, 44]],
             });
             removeFixture('e2e-mobile/hug');
         });
 
+        test('History and Download are direct actions, and five buttons fit a 320px phone', async ({page}) => {
+            // arrange
+            const app = 'e2e-mobile/direct/index.html';
+            writeFixture(app, '<!doctype html><h1>App</h1>\n');
+            await mockMe(page, {}, {history_on: true});
+            await page.setViewportSize({width: 320, height: 568});
+
+            // act & assert
+            await page.goto(routes.doc(DOC));
+            const noteBar = page.getByTestId('note-bar');
+            await expect(noteBar.locator(':scope > :is(button, a)')).toHaveCount(5);
+            await expect(noteBar.getByTestId('note-bar-history')).toHaveAttribute('href', routes.history(DOC));
+            expect((await noteBar.boundingBox()).width).toBe(268);
+            expect(await tooSmall(page, '[data-testid=note-bar] > *')).toEqual([]);
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+            await expect(page.getByTestId('note-menu-history')).toHaveCount(0);
+            await page.keyboard.press('Escape');
+
+            await page.goto(routes.doc(app));
+            const fileBar = page.getByTestId('file-bar');
+            await expect(fileBar.locator(':scope > :is(button, a)')).toHaveCount(5);
+            await expect(fileBar.getByTestId('file-bar-history')).toHaveAttribute('href', routes.history(app));
+            expect((await fileBar.boundingBox()).width).toBe(268);
+            expect(await tooSmall(page, '[data-testid=file-bar] > *')).toEqual([]);
+            await expectNoHorizontalScroll(page);
+            const download = page.waitForEvent('download');
+            await fileBar.getByTestId('file-download').tap();
+            expect((await download).suggestedFilename()).toBe('index.html');
+            await expect(page).toHaveURL(MAIN.url.doc(app));
+            removeFixture('e2e-mobile/direct');
+        });
+
+        test('History and Download stay available across the desktop breakpoint', async ({page}) => {
+            // arrange
+            const file = 'e2e-mobile/breakpoint/plain.txt';
+            writeFixture(file, 'just text\n');
+            await mockMe(page, {}, {history_on: true});
+
+            for (const [path, phoneId, desktopId] of [[DOC, 'note-bar-history', 'doc-history'], [file, 'file-bar-history', 'file-history']]) {
+                await page.goto(routes.doc(path));
+                for (const width of [767, 768, 1024, 390]) {
+                    // act
+                    await page.setViewportSize({width, height: 844});
+
+                    // assert
+                    await expect(page.getByTestId(width < 768 ? phoneId : desktopId)).toBeVisible();
+                    await expect(page.getByTestId(width < 768 ? desktopId : phoneId)).toHaveCount(0);
+                    if (path === file) {
+                        await expect(page.getByTestId('file-download')).toBeVisible();
+                        await expect(page.getByTestId('file-download')).toHaveAttribute('download', 'plain.txt');
+                    }
+                }
+            }
+            removeFixture('e2e-mobile/breakpoint');
+        });
+
         test('a reader of a read-only space sees no Edit in the bar of a note and no write in its sheet', async ({page}) => {
             // arrange
-            await mockMe(page, {}, {read_only: true});
+            await mockMe(page, {}, {read_only: true, history_on: true});
             await page.goto(routes.doc(DOC));
 
             // act
@@ -487,7 +544,8 @@ test.describe('mobile', () => {
             await openedMenu(page, 'note-menu-dropdown');
             const actionsOf = page.getByTestId('note-bar').locator(':scope > :is(button, a)');
             expect(await actionsOf.evaluateAll((items) => items.map((el) => el.dataset.testid)))
-                .toEqual(['note-bar-outline', 'note-bar-find', 'note-menu']);
+                .toEqual(['note-bar-outline', 'note-bar-find', 'note-bar-history', 'note-menu']);
+            await expect(page.getByTestId('note-menu-history')).toHaveCount(0);
             for (const testId of ['note-menu-rename', 'note-menu-move', 'note-menu-delete']) {
                 await expect(page.getByTestId(testId)).toHaveCount(0);
             }
@@ -498,7 +556,7 @@ test.describe('mobile', () => {
             // arrange
             const textFile = 'e2e-mobile/reader/plain.txt';
             writeFixture(textFile, 'just text\n');
-            await mockMe(page, {}, {read_only: true});
+            await mockMe(page, {}, {read_only: true, history_on: true});
             await page.goto(routes.doc(textFile));
             await expect(page.getByTestId('file')).toBeVisible();
 
@@ -508,7 +566,9 @@ test.describe('mobile', () => {
             // assert
             await openedMenu(page, 'file-menu-dropdown');
             const actionsOf = page.getByTestId('file-bar').locator(':scope > :is(button, a)');
-            expect(await actionsOf.evaluateAll((items) => items.map((el) => el.dataset.testid))).toEqual(['file-menu']);
+            expect(await actionsOf.evaluateAll((items) => items.map((el) => el.dataset.testid)))
+                .toEqual(['file-bar-history', 'file-download', 'file-menu']);
+            await expect(page.getByTestId('file-menu-history')).toHaveCount(0);
             for (const testId of ['file-menu-rename', 'file-menu-move', 'file-menu-delete']) {
                 await expect(page.getByTestId(testId)).toHaveCount(0);
             }
@@ -965,7 +1025,7 @@ test.describe('mobile', () => {
             held.release();
         });
 
-        test('the menu of a note asks for its history and the version it opens on, and History takes both', async ({page}) => {
+        test('the History button asks for its history and first version without duplicate requests', async ({page}) => {
             // arrange
             await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
             await expect(page.getByTestId('doc')).toBeVisible();
@@ -976,16 +1036,17 @@ test.describe('mobile', () => {
                 }
                 return url.searchParams.has('rev') ? 'version' : 'history';
             });
-
-            // act
             await page.getByTestId('note-menu').tap();
             await openedMenu(page, 'note-menu-dropdown');
-            await expect.poll(() => asked).toEqual(['history ahead', 'version ahead']);
-            await page.getByTestId('note-menu-history').tap();
+            expect(asked).toEqual([]);
+            await page.keyboard.press('Escape');
+            await expect(page.getByTestId('note-menu-dropdown')).toHaveCount(0);
+
+            // act
+            await page.getByTestId('note-bar-history').tap();
 
             // assert
             await expect(page.getByTestId('history-version')).toBeVisible();
-            await expect(page.getByTestId('history-detail-loading')).toHaveCount(0);
             await page.waitForLoadState('networkidle');
             expect(asked).toEqual(['history ahead', 'version ahead']);
         });
@@ -1036,11 +1097,9 @@ test.describe('mobile', () => {
             const slides = await watchSlides(page);
             await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
             await expect(page.getByTestId('doc')).toBeVisible();
-            await page.getByTestId('note-menu').tap();
-            await openedMenu(page, 'note-menu-dropdown');
 
             // act & assert
-            await page.getByTestId('note-menu-history').tap();
+            await page.getByTestId('note-bar-history').tap();
             await expect(page.getByTestId('version').first()).toBeVisible();
             await openedMenu(page, 'history-dialog');
             await stays(slides, [], 300);
@@ -1062,11 +1121,9 @@ test.describe('mobile', () => {
             expect(saved.status).toBe(200);
             await page.goto(HISTORY.url.doc(note).replace('(1)', '%281%29'));
             await expect(page.getByTestId('doc')).toBeVisible();
-            await page.getByTestId('note-menu').tap();
-            await openedMenu(page, 'note-menu-dropdown');
 
             // act
-            await page.getByTestId('note-menu-history').tap();
+            await page.getByTestId('note-bar-history').tap();
 
             // assert
             await expect(page).toHaveURL(HISTORY.url.history(note));
@@ -1080,9 +1137,7 @@ test.describe('mobile', () => {
             const slides = await watchSlides(page);
             await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
             await expect(page.getByTestId('doc')).toBeVisible();
-            await page.getByTestId('note-menu').tap();
-            await openedMenu(page, 'note-menu-dropdown');
-            await page.getByTestId('note-menu-history').tap();
+            await page.getByTestId('note-bar-history').tap();
             await expect(page.getByTestId('version').first()).toBeVisible();
 
             // act
@@ -1226,9 +1281,7 @@ test.describe('mobile', () => {
             const folderEntry = await page.evaluate(() => window.history.state.idx);
             await page.locator(`[data-screen] [data-testid=dir-row][data-path="${note}"]`).tap();
             await expect(page.locator('[data-screen] [data-testid=doc]')).toBeVisible();
-            await page.getByTestId('note-menu').tap();
-            await openedMenu(page, 'note-menu-dropdown');
-            await page.getByTestId('note-menu-history').tap();
+            await page.getByTestId('note-bar-history').tap();
             await expect(page.getByTestId('version')).toHaveCount(2);
             await openedMenu(page, 'history-dialog');
             await page.getByTestId('version').nth(1).getByTestId('version-when').tap();
@@ -5537,7 +5590,7 @@ test.describe('mobile', () => {
         expect(box.width, 'Download is as wide as the card').toBeCloseTo(change.width, 0);
     });
 
-    test('the sheet of a file has History after Download, and it opens the versions of the file', async ({page}) => {
+    test('the file bar has History and Download without duplicates in its sheet, and History opens the versions', async ({page}) => {
         // arrange
         const file = `${HISTORY_FOLDER}/plain-${Date.now()}.txt`;
         await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
@@ -5552,11 +5605,15 @@ test.describe('mobile', () => {
         await openedMenu(page, 'file-menu-dropdown');
         expect(await page.getByTestId('file-menu-dropdown').locator('[data-testid^=file-]')
             .evaluateAll((items) => items.map((el) => el.dataset.testid))).toEqual([
-            'file-download', 'file-menu-history', 'file-menu-copy-link', 'file-menu-rename', 'file-menu-move', 'file-menu-delete',
+            'file-menu-copy-link', 'file-menu-rename', 'file-menu-move', 'file-menu-delete',
         ]);
+        await expect(page.getByTestId('file-menu-history')).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(page.getByTestId('file-menu-dropdown')).toHaveCount(0);
+        await expect(page.getByTestId('file-bar').getByTestId('file-download')).toHaveAttribute('download', nameOf(file));
 
         // act
-        await page.getByTestId('file-menu-history').tap();
+        await page.getByTestId('file-bar-history').tap();
 
         // assert
         await expect(page).toHaveURL(HISTORY.url.history(file));
@@ -5956,7 +6013,7 @@ test.describe('mobile', () => {
         }
     });
 
-    test('the menu of a file is a sheet with Download, and the top bar of the file keeps no action', async ({page}) => {
+    test('the menu of a file is a sheet without Download, and the top bar of the file keeps no action', async ({page}) => {
         // arrange
         const file = 'e2e-mobile/file-sheet/plain.txt';
         writeFixture(file, 'just text\n');
@@ -5970,7 +6027,7 @@ test.describe('mobile', () => {
         await openedMenu(page, 'file-menu-dropdown');
         expect(await page.getByTestId('file-menu-dropdown').locator('[data-testid^=file-]')
             .evaluateAll((items) => items.map((el) => el.dataset.testid))).toEqual([
-            'file-download', 'file-menu-copy-link', 'file-menu-rename', 'file-menu-move', 'file-menu-delete',
+            'file-menu-copy-link', 'file-menu-rename', 'file-menu-move', 'file-menu-delete',
         ]);
         await expect(page.getByTestId('file-download')).toHaveAttribute('download', nameOf(file));
         await expect(page.getByTestId('topbar-actions').locator('a, button')).toHaveCount(0);
@@ -6013,12 +6070,10 @@ test.describe('mobile', () => {
         // arrange
         await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
         await expect(page.getByTestId('doc')).toBeVisible();
-        await page.getByTestId('note-menu').tap();
-        await openedMenu(page, 'note-menu-dropdown');
         const slid = await watchTop(page, '[data-testid=history-dialog]');
 
         // act
-        await page.getByTestId('note-menu-history').tap();
+        await page.getByTestId('note-bar-history').tap();
         await openedMenu(page, 'history-dialog');
 
         // assert

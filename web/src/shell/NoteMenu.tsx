@@ -1,21 +1,18 @@
 import { ActionIcon, Menu, Text } from '@mantine/core';
-import { useEffect, useState, type JSX } from 'react';
-import { useNavigate } from 'react-router';
+import { useState, type JSX } from 'react';
 
 import type { DocumentResponse } from '../api/types';
 import { absoluteTime } from '../components/formats';
 import { FieldMenuItem, menuRectOf, PopupMenu } from '../components/PopupMenu';
-import { SheetNote, SheetRow } from '../components/Sheet';
+import { SheetNote } from '../components/Sheet';
 import {
-  IconDots, IconEdit, IconHistory, IconLink, IconListSearch, IconMoveTo, IconSearch, IconTrash,
+  IconDots, IconEdit, IconLink, IconListSearch, IconMoveTo, IconSearch, IconTrash,
 } from '../icons';
-import { historyUrl } from '../paths';
 import { useFindControl } from '../reader/findControl';
 import { layout } from '../theme';
 
 import { ExportItems, ExportTiles, useNoteExport } from './ExportMenu';
 import { useFileActions } from './fileActionsContext';
-import { askHistoryAhead } from './historyAhead';
 import { useAccount } from './NavContext';
 import classes from './NoteMenu.module.css';
 import { PageSheet } from './PageSheet';
@@ -38,19 +35,8 @@ function shownWords(html: string, opened: boolean): number {
   return opened || counted?.html === html ? wordsOf(html) : 0;
 }
 
-function useHistoryAhead(path: string, opened: boolean): void {
-  const { me } = useAccount();
-  const history = me?.history_on === true;
-  useEffect(() => {
-    if (opened && history) {
-      askHistoryAhead(path);
-    }
-  }, [opened, history, path]);
-}
-
 export function NoteMenu({ doc }: { doc: DocumentResponse }): JSX.Element {
-  const navigate = useNavigate();
-  const { canWrite, me } = useAccount();
+  const { canWrite } = useAccount();
   const actions = useFileActions();
   const path = doc.path;
   const exporter = useNoteExport(path);
@@ -59,7 +45,6 @@ export function NoteMenu({ doc }: { doc: DocumentResponse }): JSX.Element {
   const keyboard = useKeyboardPlace();
   const [opened, setOpened] = useState(false);
   const words = shownWords(doc.html, opened);
-  useHistoryAhead(path, opened);
 
   return (
     <PopupMenu position="bottom-end" width={260} withinPortal opened={opened} onChange={setOpened}>
@@ -92,15 +77,6 @@ export function NoteMenu({ doc }: { doc: DocumentResponse }): JSX.Element {
         <Menu.Divider />
         <ExportItems {...exporter} />
         <Menu.Divider />
-        {me?.history_on === true && (
-          <Menu.Item
-            data-testid="note-menu-history"
-            leftSection={<IconHistory size={layout.iconSizeSmall} />}
-            onClick={() => void navigate(historyUrl(path))}
-          >
-            History
-          </Menu.Item>
-        )}
         <Menu.Item
           data-testid="note-menu-copy-link"
           leftSection={<IconLink size={layout.iconSizeSmall} />}
@@ -157,9 +133,7 @@ export interface NoteSheetProps {
 }
 
 export function NoteSheet({ doc, opened, onClose }: NoteSheetProps): JSX.Element {
-  const { me } = useAccount();
   const exporter = useNoteExport(doc.path);
-  useHistoryAhead(doc.path, opened);
   const words = shownWords(doc.html, opened);
   const pick = (action: () => void): void => {
     onClose();
@@ -174,11 +148,6 @@ export function NoteSheet({ doc, opened, onClose }: NoteSheetProps): JSX.Element
       opened={opened}
       onClose={onClose}
       tiles={<ExportTiles print={() => pick(exporter.print)} download={(format) => pick(() => exporter.download(format))} />}
-      lead={
-        me?.history_on === true && (
-          <SheetRow testId="note-menu-history" icon={IconHistory} label="History" to={historyUrl(doc.path)} onClick={onClose} />
-        )
-      }
       about={
         <SheetNote data-testid="note-menu-about">
           {words.toLocaleString()} {words === 1 ? 'word' : 'words'}

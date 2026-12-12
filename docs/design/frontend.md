@@ -120,7 +120,7 @@ How the react app in `web/` is built, shipped and wired.
   pages of a note and, with the right to write, of the editor are loaded on
   idle the same way, in `web/src/pagePreloads.ts`, so the first tap on a note
   or on Edit does not wait for its code. The page of the history is loaded the
-  same quiet way when the menu of a note opens. A load on idle that fails does
+  same quiet way on History, on a note or file. A load on idle that fails does
   nothing on its own (`loadQuietly` in `staleBundle.ts`): it reloaded the page
   under a person who was only reading. The load is marked failed instead, and
   the way to that page, or the dialog opened, then loads the app again as a
@@ -247,8 +247,9 @@ How the react app in `web/` is built, shipped and wired.
   round trip is most of the wait after a tap: a press on a row of a folder's
   list, by a finger or a mouse, asks for its folder or file (`prefetchDir`,
   `prefetchPage`), the way up and a swipe from the edge ask for the folder
-  above, and the menu of a note, where the history is on, asks for its history
-  and the version the history opens on, and loads the history's code. A finger
+  above. A tap on History, on a note or file and on either screen size, asks
+  for its history and the version the history opens on, and loads the history's
+  code before navigating. Opening `⋯` no longer asks for history. A finger
   rests some 100ms before the click. A question is kept by its key with its
   source, and a key already asked is not asked again while its question is
   kept. The next screen that asks the same key of the same source takes the

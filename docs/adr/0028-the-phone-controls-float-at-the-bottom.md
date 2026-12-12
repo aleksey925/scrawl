@@ -24,10 +24,12 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   - in a list and on Profile it is a centered tab bar of places, Notes, Search
     and Profile, icons over labels, and a round New button floats above it at
     the right, as a tab bar holds places and not actions;
-  - on a note it is the note's actions, icons only: Outline, Find in note, Edit
-    and the menu; on any other file Run, Edit and the menu. This bar hugs its
-    icons in the middle of the screen, as a bar as wide as the tab bar looked
-    too big for three or four icons.
+  - on a note it is the note's actions, icons only: Outline, Find in note,
+    Edit, History and the menu; on any other file Run, Edit, History, Download
+    and the menu, each where it applies. History and a file's Download are only
+    in the bar on either platform; a note's export formats stay in its menu.
+    This bar hugs its icons in the middle of the screen, as a bar as wide as
+    the tab bar looked too big for three or four icons.
 - The capsule holds no field. Search and Find in note are light cards over the
   keyboard, and the capsule is hidden while one is open.
 - The current tab is an accent-tint pill with the accent icon and label. The

@@ -917,7 +917,7 @@ test.describe.serial('history', () => {
         expect(await fetchBytes(page, await page.getByTestId('version-download').getAttribute('href'))).toEqual([7, 8]);
     });
 
-    test('a file leads to its history from the topbar and the menu, and from neither where history is off', async ({page}) => {
+    test('a file leads to its history from the topbar without a menu duplicate, and hides it where history is off', async ({page}) => {
         // arrange
         const filePath = `${FOLDER}/menu-${Date.now()}.txt`;
         const saved = await jsonRequest(page, 'PUT', HISTORY.url.api(`/file/${filePath}`), {content: 'menu\n', rev: ''});
@@ -927,7 +927,10 @@ test.describe.serial('history', () => {
 
         // act
         await page.getByTestId('file-menu').click();
-        await page.getByTestId('file-menu-history').click();
+        await expect(page.getByTestId('file-menu-copy-link')).toBeVisible();
+        await expect(page.getByTestId('file-menu-history')).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await page.getByTestId('file-history').click();
 
         // assert
         await expect(page).toHaveURL(HISTORY.url.history(filePath));
@@ -945,6 +948,10 @@ test.describe.serial('history', () => {
 
     test('the History action leads to the page, and is gone where history is off', async ({page}) => {
         await page.goto(HISTORY.url.doc(docs.doc.path));
+        await page.getByTestId('note-menu').click();
+        await expect(page.getByTestId('note-menu-copy-link')).toBeVisible();
+        await expect(page.getByTestId('note-menu-history')).toHaveCount(0);
+        await page.keyboard.press('Escape');
         await page.getByTestId('doc-history').click();
         await expect(page).toHaveURL(HISTORY.url.history(docs.doc.path));
         await expect(page.getByTestId('doc')).toBeVisible();

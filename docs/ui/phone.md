@@ -80,22 +80,23 @@ How the app works on a phone.
   right of both. With the title under an empty bar, Profile's header stood
   about 60px lower than the root's, and a tab switch made it jump.
 - On a note the capsule is the note's actions, icons only: Outline, Find in
-  note, Edit and `⋯`. Each shows only where it can be used: Outline when the
-  note has headings, Edit with the right to write. The bar hugs its buttons and
-  stands in the middle of the screen: 52px high, each button 52px by 44px with
-  no gap between them and 4px of room inside the bar, so 216px wide with four
-  buttons and 164px with three. A bar as wide as the tab bar with three or four
-  icons spread over it looked too big for what it holds. Its bottom is on the
-  line of the tab bar's, and its 1px line is drawn inside it, so it takes no
-  room from the buttons. The tab bar of a list keeps its 62px. The note's bar
-  on top holds only the way back, the title and the sync status, while a tablet
-  and a desktop keep Edit and the menu there: on top they were out of the
-  thumb's reach, and Outline and Find in note were deep in the menu. While a
-  rename has its field in the bar on top, the note's capsule stays, and the
-  keyboard covers it. The page of any other file has Run for an HTML app, Edit
-  for a text file with the right to write, and `⋯`; its bar on top has no
-  Download and no `⋯`, and Download is the first row of its `⋯`, then History
-  when history is on, above Copy link.
+  note, Edit, History and `⋯`. Each shows only where it can be used: Outline
+  when the note has headings, Edit with the right to write, History where the
+  space records versions. The bar hugs its buttons and stands in the middle of
+  the screen: 52px high, each button 52px by 44px with no gap between them and
+  4px of room inside the bar, so 268px wide with five buttons, 216px with four
+  and 164px with three. A bar as wide as the tab bar with three or four icons
+  spread over it looked too big for what it holds. Its bottom is on the line of
+  the tab bar's, and its 1px line is drawn inside it, so it takes no room from
+  the buttons. The tab bar of a list keeps its 62px. The note's bar on top
+  holds only the way back, the title and the sync status, while a tablet and a
+  desktop keep Edit and the menu there: on top they were out of the thumb's
+  reach, and Outline and Find in note were deep in the menu. While a rename has
+  its field in the bar on top, the note's capsule stays, and the keyboard
+  covers it. The page of any other file has Run for an HTML app, Edit for a
+  text file with the right to write, History where the space records versions,
+  Download and `⋯`; its bar on top has no actions. History and Download are
+  only in the capsule, with no duplicate in `⋯`, as on a desktop.
 - Every menu on a phone is a sheet from the bottom in the grouped style of iOS
   ([ADR 28](../adr/0028-the-phone-controls-float-at-the-bottom.md)): a grabber,
   the title with a round ✕, groups of rows with 14px corners on the sheet's
@@ -115,16 +116,14 @@ How the app works on a phone.
   in the bar on top; from the capsule's buttons a sheet stands right by them.
   The `⋯` of a row in a list is still far from its sheet, and the sheet was
   kept for one menu style everywhere. The `⋯` of a note opens a sheet with the
-  note's title: three tiles, Markdown, HTML and PDF, then History, Copy link,
-  Rename and Move to..., then Delete, and at the foot the count of words and
-  the time of the last edit. History is there only where the space records
-  versions, a reader without the right to write sees no Rename, Move to or
+  note's title: three tiles, Markdown, HTML and PDF, then Copy link, Rename and
+  Move to..., then Delete, and at the foot the count of words and the time of
+  the last edit. A reader without the right to write sees no Rename, Move to or
   Delete, and the page width is not on a phone. Outline and Find in note are
-  not in it, as they are in the capsule. The `⋯` of a file holds Download,
-  History, Copy link, Rename, Move to... and Delete, History again only where
-  the space records versions. A row of a list has a sheet of its own
-  ([sidebar](sidebar.md)), and the outline is a sheet with the same grabber and
-  round ✕.
+  not in it, as they are in the capsule, and neither is History. The `⋯` of a
+  file holds Copy link, Rename, Move to... and Delete. A row of a list has a
+  sheet of its own ([sidebar](sidebar.md)), and the outline is a sheet with the
+  same grabber and round ✕.
 - The search and Find in note are light cards over the keyboard, as the capsule
   holds no field: a field in a bar of buttons squeezed both, and the keyboard
   covered the bar. The search fills the screen and covers the tab bar, with the

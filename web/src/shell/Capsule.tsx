@@ -36,12 +36,20 @@ interface CapsuleActionBody {
 export type CapsuleActionProps = CapsuleActionBody &
   (
     | { to: string; onClick?: () => void }
+    | { href: string; download: string; to?: undefined }
     | { to?: undefined; onClick: (event: MouseEvent<HTMLButtonElement>) => void; expanded?: boolean }
   );
 
 export function CapsuleAction(props: CapsuleActionProps): JSX.Element {
   const { testId, label, icon: ActionIcon } = props;
   const body = <ActionIcon size={layout.iconSizeLarge} aria-hidden />;
+  if ('href' in props) {
+    return (
+      <a data-testid={testId} href={props.href} download={props.download} aria-label={label} title={label} className={classes.action}>
+        {body}
+      </a>
+    );
+  }
   if (props.to !== undefined) {
     return (
       <Link data-testid={testId} to={props.to} onClick={props.onClick} aria-label={label} title={label} className={classes.action}>

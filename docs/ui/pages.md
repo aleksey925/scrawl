@@ -303,20 +303,23 @@ opens over them.
   next to them, were changed again later is refused in a toast. Each asks
   first, the address stays `/history/<path>`, and the ✕ goes back to the note.
 - A file that is not a note has the same history, from History among the
-  actions of its page, the icon in the topbar and the row of its `⋯`, as a note
-  has, and its texts say file where a note's say note. A text file shows the
-  patch of a version, with no Rendered and no Split, and has Undo and Restore.
-  A version whose patch is too large to show, of a note as well, shows the two
-  sizes as a file that is neither text nor a picture. A picture shows the
-  picture before the change and the one of the version side by side, each with
-  its size, and a file that is neither shows the two sizes under one line that
-  says it cannot be shown here. A side above 64 MiB shows its size and "Too
-  large to show or download." in place of the picture. The picked version has
-  one Download this version under Restore, a secondary button as wide as the
-  block, as Undo and Restore are, which downloads the file of that version. It
-  is there without the right to write as well, and is not there for a version
-  that deleted the file or one above 64 MiB. Neither has Undo, as only text is
-  merged, and the line under the actions gives no reason for that.
+  actions of its page, the icon in the topbar or the phone's capsule, as a note
+  has, with no duplicate in `⋯`. A file's Download is among those actions, with
+  no duplicate in `⋯`; a file that cannot be shown also offers Download in its
+  empty state. A note's export formats stay in `⋯`. Its texts say file where a
+  note's say note. A text file shows the patch of a version, with no Rendered
+  and no Split, and has Undo and Restore. A version whose patch is too large to
+  show, of a note as well, shows the two sizes as a file that is neither text
+  nor a picture. A picture shows the picture before the change and the one of
+  the version side by side, each with its size, and a file that is neither
+  shows the two sizes under one line that says it cannot be shown here. A side
+  above 64 MiB shows its size and "Too large to show or download." in place of
+  the picture. The picked version has one Download this version under Restore,
+  a secondary button as wide as the block, as Undo and Restore are, which
+  downloads the file of that version. It is there without the right to write as
+  well, and is not there for a version that deleted the file or one above 64
+  MiB. Neither has Undo, as only text is merged, and the line under the actions
+  gives no reason for that.
 
 ## An HTML app
 

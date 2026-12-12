@@ -296,10 +296,35 @@ test.describe('offline access', () => {
         await expect(page.getByTestId('doc-export-html')).toHaveCount(0);
         await page.keyboard.press('Escape');
         await openSpaceMenu(page);
-        await expect(status(page)).toContainText(/No network, data from \d\d:\d\d/);
+        await expect(status(page)).toContainText(/^\d+(\.\d)? (B|KB|MB|GB), updated at \d\d:\d\d/);
         await expect(page.getByTestId('space-menu-signout')).toHaveCount(0);
         await expect(page.getByTestId('space-menu-readonly')).toHaveCount(0);
         await shot(page, 'offline-menu');
+    });
+
+    test('the profile keeps the downloaded size without a network, including after reload', async ({page, context}) => {
+        // arrange
+        await copyOn(page);
+        const {stored} = await copiedSizes(page);
+        await page.goto(routes.profile());
+        const profileStatus = page.getByTestId('profile-offline-status');
+        await expect(profileStatus).toContainText(`${sizeText(total(stored))}, updated at`);
+        const saved = await profileStatus.textContent();
+
+        // act
+        await context.setOffline(true);
+
+        // assert
+        await expect(page.getByTestId('offline-mark')).toBeVisible();
+        await expect(profileStatus).toHaveText(saved);
+
+        // act
+        await page.reload();
+
+        // assert
+        await expect(profileStatus).toHaveText(saved);
+        await openSpaceMenu(page);
+        await expect(status(page)).toHaveText(saved);
     });
 
     test('the size under the switch is the sum of the files of the spaces, a file added counted with its own size', async ({page}) => {

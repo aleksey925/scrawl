@@ -71,12 +71,12 @@ Colors, controls and type: how a note and the chrome are drawn.
   Phosphor's regular weight at 20px, 16px in menus. The other sizes are named
   in `layout` of `web/src/theme.ts`, each for its own place: 22px in the
   capsule of a phone, in the rows of a sheet and in the 44px tools over a
-  phone's keyboard ([ADR 29](../adr/0029-the-phone-editor-bars.md)), 26px on a
-  phone's round New, 17px on the clear button of a name field in a phone's
-  list, 18px in the desktop's formatting toolbar, 15px in the heads of a
-  folder's list and 14px in small marks such as the sync badge; an empty state
-  draws 32px. A `Btn` sets its own: 16px, and 18px on a ghost button with no
-  text, such as the topbar's History, 22px on touch
+  phone's keyboard ([ADR 29](../adr/0029-the-phone-editor-bars.md)), 26px on
+  New and on the big tiles of its sheet, 17px on the clear button of a name
+  field in a phone's list, 18px in the desktop's formatting toolbar, 15px in
+  the heads of a folder's list and 14px in small marks such as the sync badge;
+  an empty state draws 32px. A `Btn` sets its own: 16px, and 18px on a ghost
+  button with no text, such as the topbar's History, 22px on touch
   ([frontend](../design/frontend.md#buttons)). The current tab of a phone's tab
   bar draws its icon filled, on a pill of the accent's tint, `tabCurrent`
   ([ADR 28](../adr/0028-the-phone-controls-float-at-the-bottom.md)).
@@ -115,11 +115,11 @@ Colors, controls and type: how a note and the chrome are drawn.
   right, a switch, a check, a time or a chevron, sit in the middle of the row's
   height, never on its first line of text, and a longer explanation is a footer
   under the group, 13px in the secondary text color with 6px over it and 16px
-  at the sides, as in the Settings of iOS. A tile is 72px tall, on the ground
-  of a group. The note at the foot is 13px in the tertiary text color. The
-  capsule's colors are `capsule` for the fill, `capsuleBorder` for its 1px line
-  and the `capsule` shadow: white with a faint line in the light theme, the
-  popover's gray with the dark border in the dark one.
+  at the sides, as in the Settings of iOS. A tile is 72px tall and a big one
+  104px, on the ground of a group. The note at the foot is 13px in the tertiary
+  text color. The capsule's colors are `capsule` for the fill, `capsuleBorder`
+  for its 1px line and the `capsule` shadow: white with a faint line in the
+  light theme, the popover's gray with the dark border in the dark one.
 - A status the topbar shows with no facts behind it, a calm sync state or the
   offline mark, opens a small dark tip under its button rather than a popover:
   `StatusTip`, Notion's tooltip: 6px by 10px of padding, the medium radius and

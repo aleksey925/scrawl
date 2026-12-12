@@ -161,18 +161,20 @@ export interface SheetTileProps {
   icon: Icon;
   label: string;
   testId?: string;
+  big?: boolean;
   onClick: () => void;
 }
 
-export function SheetTile({ icon: TileIcon, label, testId, onClick }: SheetTileProps): JSX.Element {
+export function SheetTile({ icon: TileIcon, label, testId, big = false, onClick }: SheetTileProps): JSX.Element {
   return (
     <button
       type="button"
       data-testid={testId}
+      data-big={big ? 'true' : 'false'}
       className={classes.tile}
       onClick={onClick}
     >
-      <TileIcon size={layout.iconSize} aria-hidden />
+      <TileIcon size={big ? layout.iconSizeTile : layout.iconSize} aria-hidden />
       <span>{label}</span>
     </button>
   );

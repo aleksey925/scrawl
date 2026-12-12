@@ -505,7 +505,7 @@ test.describe('mobile', () => {
             expect(new Set(boxes).size).toBe(1);
         });
 
-        test('New opens the create sheet with New note over New folder, a tap on the scrim only closes it, and so does Escape', async ({page}) => {
+        test('New opens the create sheet with two tiles, a tap on the scrim only closes it, and so does Escape', async ({page}) => {
             // arrange
             const folder = 'e2e-mobile/tiles';
             writeFixture(`${folder}/under.md`, '# Under\n');
@@ -516,23 +516,17 @@ test.describe('mobile', () => {
             await page.getByTestId('tab-new').tap();
             await openedMenu(page, 'new-menu');
             await expect(sheet.getByRole('heading')).toHaveText(`Create in ${nameOf(folder)}`);
-            await expect(sheet.locator('[data-testid^=new-menu-]')).toHaveText([text.create.note, text.create.folder]);
+            await expect(sheet.locator('[data-testid^=new-menu-]')).toHaveText([text.create.folder, text.create.note]);
             await expect(sheet.locator(':focus')).toHaveCount(1);
             const width = page.viewportSize().width;
-            const noteButton = await page.getByTestId('new-menu-note').boundingBox();
-            const folderButton = await page.getByTestId('new-menu-folder').boundingBox();
-            expect([Math.round(noteButton.x), Math.round(noteButton.x + noteButton.width)]).toEqual([16, width - 16]);
-            expect([folderButton.x, folderButton.width]).toEqual([noteButton.x, noteButton.width]);
-            expect([noteButton.height, folderButton.height]).toEqual([44, 44]);
-            expect(folderButton.y, 'New folder is under New note, 10px apart').toBeCloseTo(noteButton.y + noteButton.height + 10, 0);
-            await expect(page.getByTestId('new-menu-note')).toHaveAttribute('data-variant', 'primary');
-            await expect(page.getByTestId('new-menu-note')).toHaveCSS('background-color', rgb(lightTheme.palette.accent));
-            await expect(page.getByTestId('new-menu-note')).toHaveCSS('color', rgb(lightTheme.palette.onAccent));
-            await expect(page.getByTestId('new-menu-folder')).toHaveAttribute('data-variant', 'secondary');
-            await expect(page.getByTestId('new-menu-folder')).toHaveCSS('background-color', rgb(lightTheme.palette.popover));
-            await expect(page.getByTestId('new-menu-folder')).toHaveCSS('color', rgb(lightTheme.palette.text));
+            const noteTile = await page.getByTestId('new-menu-note').boundingBox();
+            const folderTile = await page.getByTestId('new-menu-folder').boundingBox();
+            expect([Math.round(folderTile.x), Math.round(noteTile.x + noteTile.width)]).toEqual([16, width - 16]);
+            expect([folderTile.y, folderTile.height]).toEqual([noteTile.y, noteTile.height]);
+            await expect(page.getByTestId('new-menu-note')).toHaveCSS('background-color', rgb(lightTheme.palette.groupedCard));
+            await expect(page.getByTestId('new-menu-folder')).toHaveCSS('background-color', rgb(lightTheme.palette.groupedCard));
             const icon = await page.getByTestId('new-menu-note').locator('svg').boundingBox();
-            expect([icon.width, icon.height]).toEqual([18, 18]);
+            expect([icon.width, icon.height]).toEqual([26, 26]);
             await shot(page, 'mobile-new-sheet');
 
             await page.getByTestId('new-scrim').tap({position: {x: 40, y: 40}});
@@ -3535,7 +3529,7 @@ test.describe('mobile', () => {
         // act & assert
         await page.getByTestId('tab-new').tap();
         await openedMenu(page, 'new-menu');
-        await expect(page.getByTestId('new-menu').locator('[data-testid^=new-menu-]')).toHaveText([text.create.note, text.create.folder]);
+        await expect(page.getByTestId('new-menu').locator('[data-testid^=new-menu-]')).toHaveText([text.create.folder, text.create.note]);
         await page.getByTestId('new-menu-note').tap();
         await expect(page).toHaveURL(MAIN.url.draft(`${folder}/${text.create.untitled}`));
         await expect(page.locator('[data-testid=editor-source] .cm-content')).toBeFocused();

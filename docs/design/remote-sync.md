@@ -94,10 +94,10 @@ local remote; its head says how.
   it: before, they went until a fetch worked, which is when "diverged" and "not
   sent" were mixed up most.
 - What a reset loses is answered by a trial merge (`merge-tree`), not by a
-  commit count ([ADR 10](../adr/0010-reset-loss-by-trial-merge.md)). A conflict
-  means "something is lost" by itself, whatever the merged tree shows: a file
-  deleted here and edited there merges to the remote version, so the tree has
-  no difference and the deletion is exactly what is lost. Anything not proved
+  commit count ([ADR 10](../adr/0010-what-a-reset-loses.md)). A conflict means
+  "something is lost" by itself, whatever the merged tree shows: a file deleted
+  here and edited there merges to the remote version, so the tree has no
+  difference and the deletion is exactly what is lost. Anything not proved
   clean keeps a backup branch.
 - The check and the reset each run one whole `Sync` first, under the network
   lock, and work on the two commit ids from then on. The reset takes the pair
@@ -113,10 +113,11 @@ local remote; its head says how.
   what it just committed from disk is not taken for a save. The backup it made
   stays, and the log names it, since the `412` does not.
 - The reset is `reset --keep` plus a check of our own, never `--hard`
-  ([ADR 11](../adr/0011-reset-keep.md)): every path the remote adds is looked
-  up on disk first, and one that is there and untracked refuses the reset. A
-  writable space commits what is on disk before the backup is taken; a
-  pull-only one never commits, so there the refusal is the whole protection.
+  ([ADR 11](../adr/0011-how-a-reset-moves-the-copy.md)): every path the remote
+  adds is looked up on disk first, and one that is there and untracked refuses
+  the reset. A writable space commits what is on disk before the backup is
+  taken; a pull-only one never commits, so there the refusal is the whole
+  protection.
 - A backup reaches the remote before anything is reset, and its box is ticked
   by default: a backup on the remote outlives this copy and can be opened on
   the git host. The reader unticks it when a force-push was how a secret was
@@ -327,7 +328,7 @@ local remote; its head says how.
   knows nothing about it. A verified POST is a trigger and never a payload: no
   JSON is parsed, no event type is read, no branch is filtered. It answers
   `202` and never runs git, and deliveries coalesce through one channel of
-  capacity one ([ADR 12](../adr/0012-webhook-is-a-trigger.md)). A delivery body
+  capacity one ([ADR 12](../adr/0012-webhook-deliveries.md)). A delivery body
   may be up to 25 MB, the limit GitHub documents: with a smaller cap a busy
   repository's deliveries fail with a 413 the operator never sees. The body
   streams through the cap into the hash, so the cap costs no memory.

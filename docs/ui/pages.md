@@ -27,72 +27,73 @@ opens over them.
 - The topbar heads the page's column: the path at its left, the space first and
   the page's file or folder name last, `notes / deep / nested.md`, and the
   page's actions at its right. The last crumb is the name and not a note's
-  title, so the editor shows the same crumb as the reader, and a rename's
-  popover opens under the text it edits. The path comes from the page's own
-  answer through one page chrome context, never from the URL alone, which holds
-  no title for the phone's bar. The topbar stays at the top while the note
-  scrolls, and beside the sidebar the page has no rubber band at its ends,
-  which pulled the note away from the fixed sidebar; a phone has no sidebar and
-  keeps the rubber band its own apps end a scroll with. The reader's top edge,
-  where a heading lands and where the editor takes its position from, is the
-  bottom of the topbar. History is among the actions only where the space
-  records versions. Edit, History and Run are ghost buttons of 28px, 44px on
-  touch, with an 18px icon, and Edit is a word, as a short verb is
-  ([frontend](../design/frontend.md#buttons)). A file's Download and `⋯` are
-  ghost icon buttons too. In a writable remote space the sync control is always
-  first in the topbar's group at the right, in the reader and the editor, just
-  before the page's "Edited" date or the editor's save state, as Google Docs
-  keeps its saved cloud by the document: when the note last changed and whether
-  that change reached the remote read as one status. The control says where the
-  person's changes are: a gray spinner while they are on their way, a gray
-  cloud with a check once all is sent, an orange crossed cloud when something
-  is not sent or not synced, and an orange warning sign when a person must act,
-  because of a conflict with the remote or the remote refused its token. A
-  read-only or local space shows the control only when something is wrong. The
-  calm states have no word, so a save does not make the bar jump, and the
-  problem states add one on a wide screen: Not synced, No connection, Conflict,
-  Access refused. The editor of a phone has no sync control: the bar there is
-  the way back, the name with the save state and Save, a problem of the space
-  is the banner over the text, and Save leads to the reader, where the control
-  is ([editor](editor.md)). No connection is a failed fetch, so it is not
-  mistaken for a change that was not sent. "Synced" is the check that stays,
-  with no toast and no timer, the way Notion keeps a small quiet state in its
-  bar. A click on a calm state shows its word, Syncing or Synced, in a small
-  dark tip centered under the button, as Notion draws one, with a gray line
-  "This note is not sent yet" under it when the open note is not sent, and the
-  offline mark shows its tip the same way; the button stays gray while its tip
-  is open. A click on a problem state opens the facts behind it, in a popover
-  as wide as its text and no wider than 320px, so a short state is not a
-  half-empty box; a phone opens the same popover. In a conflict it lists the
-  files under "Conflicting files:" and has no button: Replace local copy is in
-  the banner, which every screen shows. Its dialog is the prototype's alert: a
-  bold title ending in a question, gray text, the files on a gray ground with
-  their icons, no colored callout and no close button, and a blue Replace,
-  since nothing is lost. Under reduced motion the spinner is a still cloud with
-  an arrow. A folder is always its list, the root included: a Notion database
-  of Name, Size and Modified led by a `..` row, and a click anywhere on a row
-  opens it. A right click on a row opens the menu the tree row has, at the
-  pointer as a desktop has it, over the row's name and its selected text too,
-  as a tree row does. It creates nothing: from a row a new entry was named in
-  the tree, away from the list. On the free space of the page a right click
-  opens a menu of New note and New folder, a note's draft and a row of the
-  table for the folder; there a link, a button and selected text keep the
-  browser's own menu, so text is still copied from there. The free space is the
-  page, which grows to the bottom of the window. A row keeps the hover gray
-  while its menu is up. A rename draws the field in the name cell of the row,
-  on the gray a new row has, and the row then takes no click, no right click
-  and no hover. On a desktop New is a 32px primary split button at the right of
-  the folder's title, where Notion puts New page: a click on its main part
-  opens a note's draft, and the caret joined to it opens a menu of New note and
-  New folder. New folder puts a row with the field after the last folder. Its
-  hint names the key `N`. On a phone the head has no New; the round New above
-  the capsule makes a note or a folder ([phone](phone.md)). The page has no `⋯`
-  in the topbar: its Copy link, Rename, Move to and Delete are the row menu's,
-  in the tree and in the list of the folder above, and a menu of a folder on
-  its own page was a second place for them. There is no gray pill of the one
-  view and no count of the items over the table: the pill switched nothing, and
-  the count said what the rows show. The table is Notion's too: no line between
-  the columns, which read as a spreadsheet, and columns of their own width, the
+  title ([ADR 22](../adr/0022-names-and-renames.md)), so the editor shows the
+  same crumb as the reader, and a rename's popover opens under the text it
+  edits. The path comes from the page's own answer through one page chrome
+  context, never from the URL alone, which holds no title for the phone's bar.
+  The topbar stays at the top while the note scrolls, and beside the sidebar
+  the page has no rubber band at its ends, which pulled the note away from the
+  fixed sidebar; a phone has no sidebar and keeps the rubber band its own apps
+  end a scroll with. The reader's top edge, where a heading lands and where the
+  editor takes its position from, is the bottom of the topbar. History is among
+  the actions only where the space records versions. Edit, History and Run are
+  ghost buttons of 28px, 44px on touch, with an 18px icon, and Edit is a word,
+  as a short verb is ([frontend](../design/frontend.md#buttons)). A file's
+  Download and `⋯` are ghost icon buttons too. In a writable remote space the
+  sync control is always first in the topbar's group at the right, in the
+  reader and the editor, just before the page's "Edited" date or the editor's
+  save state, as Google Docs keeps its saved cloud by the document: when the
+  note last changed and whether that change reached the remote read as one
+  status. The control says where the person's changes are: a gray spinner while
+  they are on their way, a gray cloud with a check once all is sent, an orange
+  crossed cloud when something is not sent or not synced, and an orange warning
+  sign when a person must act, because of a conflict with the remote or the
+  remote refused its token. A read-only or local space shows the control only
+  when something is wrong. The calm states have no word, so a save does not
+  make the bar jump, and the problem states add one on a wide screen: Not
+  synced, No connection, Conflict, Access refused. The editor of a phone has no
+  sync control: the bar there is the way back, the name with the save state and
+  Save, a problem of the space is the banner over the text, and Save leads to
+  the reader, where the control is ([editor](editor.md)). No connection is a
+  failed fetch, so it is not mistaken for a change that was not sent. "Synced"
+  is the check that stays, with no toast and no timer, the way Notion keeps a
+  small quiet state in its bar. A click on a calm state shows its word, Syncing
+  or Synced, in a small dark tip centered under the button, as Notion draws
+  one, with a gray line "This note is not sent yet" under it when the open note
+  is not sent, and the offline mark shows its tip the same way; the button
+  stays gray while its tip is open. A click on a problem state opens the facts
+  behind it, in a popover as wide as its text and no wider than 320px, so a
+  short state is not a half-empty box; a phone opens the same popover. In a
+  conflict it lists the files under "Conflicting files:" and has no button:
+  Replace local copy is in the banner, which every screen shows. Its dialog is
+  the prototype's alert: a bold title ending in a question, gray text, the
+  files on a gray ground with their icons, no colored callout and no close
+  button, and a blue Replace, since nothing is lost. Under reduced motion the
+  spinner is a still cloud with an arrow. A folder is always its list, the root
+  included: a Notion database of Name, Size and Modified led by a `..` row, and
+  a click anywhere on a row opens it. A right click on a row opens the menu the
+  tree row has, at the pointer as a desktop has it, over the row's name and its
+  selected text too, as a tree row does. It creates nothing: from a row a new
+  entry was named in the tree, away from the list. On the free space of the
+  page a right click opens a menu of New note and New folder, a note's draft
+  and a row of the table for the folder; there a link, a button and selected
+  text keep the browser's own menu, so text is still copied from there. The
+  free space is the page, which grows to the bottom of the window. A row keeps
+  the hover gray while its menu is up. A rename draws the field in the name
+  cell of the row, on the gray a new row has, and the row then takes no click,
+  no right click and no hover. On a desktop New is a 32px primary split button
+  at the right of the folder's title, where Notion puts New page: a click on
+  its main part opens a note's draft ([ADR 26](../adr/0026-creating-notes.md)),
+  and the caret joined to it opens a menu of New note and New folder. New
+  folder puts a row with the field after the last folder. Its hint names the
+  key `N`. On a phone the head has no New; the round New above the capsule
+  makes a note or a folder ([phone](phone.md)). The page has no `⋯` in the
+  topbar: its Copy link, Rename, Move to and Delete are the row menu's, in the
+  tree and in the list of the folder above, and a menu of a folder on its own
+  page was a second place for them. There is no gray pill of the one view and
+  no count of the items over the table: the pill switched nothing, and the
+  count said what the rows show. The table is Notion's too: no line between the
+  columns, which read as a spreadsheet, and columns of their own width, the
   name 530px and the others 150px, as a file name carries its extension, with
   an empty one at the end taking the rest and the row lines running across it,
   so a date is not a screen away from its name. Every column starts at its left
@@ -290,39 +291,39 @@ opens over them.
   primary and first, as it touches one change and keeps every later one;
   "Restore this version" is secondary, and primary only when Undo is not
   offered, as it rewinds the whole note
-  ([ADR 34](../adr/0034-a-change-is-undone-on-its-own.md)). What each does is
-  its hover hint, "Keeps every later change" and "Returns the whole note to
-  this version", not a gray line under it. An action that cannot run is not
-  drawn at all, as a disabled button would be the loudest thing there while
-  doing nothing, and while a write runs, or the note or its history is still
-  loading, the actions stay, dimmed. Under them a line says why each missing
-  action is missing, once when both have the same reason, and none when the
-  reason is that the version is the text the note has now. Each is a line of
-  its own, as two put in one paragraph broke in the middle of a sentence and
-  read as one. Undo takes out only the change the version made and keeps the
-  later ones, and Restore brings the whole note back to the version. Both are
-  hidden without the right to write. Undo cannot run while the note is deleted,
-  as there is no text to take the change out of. An undo whose lines, or lines
-  next to them, were changed again later is refused in a toast. Each asks
-  first, the address stays `/history/<path>`, and the ✕ goes back to the note.
+  ([ADR 34](../adr/0034-undoing-a-change.md)). What each does is its hover
+  hint, "Keeps every later change" and "Returns the whole note to this
+  version", not a gray line under it. An action that cannot run is not drawn at
+  all, as a disabled button would be the loudest thing there while doing
+  nothing, and while a write runs, or the note or its history is still loading,
+  the actions stay, dimmed. Under them a line says why each missing action is
+  missing, once when both have the same reason, and none when the reason is
+  that the version is the text the note has now. Each is a line of its own, as
+  two put in one paragraph broke in the middle of a sentence and read as one.
+  Undo takes out only the change the version made and keeps the later ones, and
+  Restore brings the whole note back to the version. Both are hidden without
+  the right to write. Undo cannot run while the note is deleted, as there is no
+  text to take the change out of. An undo whose lines, or lines next to them,
+  were changed again later is refused in a toast. Each asks first, the address
+  stays `/history/<path>`, and the ✕ goes back to the note.
 - A file that is not a note has the same history, from History among the
   actions of its page, the icon in the topbar or the phone's capsule, as a note
-  has, with no duplicate in `⋯`. A file's Download is among those actions, with
-  no duplicate in `⋯`; a file that cannot be shown also offers Download in its
-  empty state. A note's export formats stay in `⋯`. Its texts say file where a
-  note's say note. A text file shows the patch of a version, with no Rendered
-  and no Split, and has Undo and Restore. A version whose patch is too large to
-  show, of a note as well, shows the two sizes as a file that is neither text
-  nor a picture. A picture shows the picture before the change and the one of
-  the version side by side, each with its size, and a file that is neither
-  shows the two sizes under one line that says it cannot be shown here. A side
-  above 64 MiB shows its size and "Too large to show or download." in place of
-  the picture. The picked version has one Download this version under Restore,
-  a secondary button as wide as the block, as Undo and Restore are, which
-  downloads the file of that version. It is there without the right to write as
-  well, and is not there for a version that deleted the file or one above 64
-  MiB. Neither has Undo, as only text is merged, and the line under the actions
-  gives no reason for that.
+  has, with no duplicate in `⋯` ([ADR 35](../adr/0035-files-with-history.md)).
+  A file's Download is among those actions, with no duplicate in `⋯`; a file
+  that cannot be shown also offers Download in its empty state. A note's export
+  formats stay in `⋯`. Its texts say file where a note's say note. A text file
+  shows the patch of a version, with no Rendered and no Split, and has Undo and
+  Restore. A version whose patch is too large to show, of a note as well, shows
+  the two sizes as a file that is neither text nor a picture. A picture shows
+  the picture before the change and the one of the version side by side, each
+  with its size, and a file that is neither shows the two sizes under one line
+  that says it cannot be shown here. A side above 64 MiB shows its size and
+  "Too large to show or download." in place of the picture. The picked version
+  has one Download this version under Restore, a secondary button as wide as
+  the block, as Undo and Restore are, which downloads the file of that version.
+  It is there without the right to write as well, and is not there for a
+  version that deleted the file or one above 64 MiB. Neither has Undo, as only
+  text is merged, and the line under the actions gives no reason for that.
 
 ## An HTML app
 
@@ -347,19 +348,20 @@ opens over them.
   the menu acts on the folder. `index.htm`, another case, a folder or a symlink
   with that name, and an `index.html` deeper down give no Run. The tree of the
   sidebar has no Run on a folder.
-- Run opens the run screen, `/run/<path>`, outside the layout: no sidebar, no
-  topbar, no tab bar and no banner, since the app wants the whole screen. One
-  bar on top holds Back, the file name with an ellipsis, and Open in a new tab.
-  Back is the arrow alone, drawn as the way up of the reader is, 20px in the
-  secondary color and dim while pressed. On a phone the bar is as tall as the
-  other bars there, 48px, with the name at 16px. The name of an `index.html`
-  below the root is its folder's: `todo-app`, not `index.html`, whether the
-  file's Run or the folder's started it. The frame fills the rest with no
-  border. Back goes to the screen Run was tapped on, the file's page or the
-  folder's list, kept in the state of the run screen's entry in the history; a
-  run screen opened by its address goes back to the file's page. Back never
-  steps back in the history: the frame's own pages go into the tab's history,
-  and a step back could land on an earlier page of the app.
+- Run opens the run screen, `/run/<path>`, outside the layout
+  ([ADR 25](../adr/0025-running-html-apps.md)): no sidebar, no topbar, no tab
+  bar and no banner, since the app wants the whole screen. One bar on top holds
+  Back, the file name with an ellipsis, and Open in a new tab. Back is the
+  arrow alone, drawn as the way up of the reader is, 20px in the secondary
+  color and dim while pressed. On a phone the bar is as tall as the other bars
+  there, 48px, with the name at 16px. The name of an `index.html` below the
+  root is its folder's: `todo-app`, not `index.html`, whether the file's Run or
+  the folder's started it. The frame fills the rest with no border. Back goes
+  to the screen Run was tapped on, the file's page or the folder's list, kept
+  in the state of the run screen's entry in the history; a run screen opened by
+  its address goes back to the file's page. Back never steps back in the
+  history: the frame's own pages go into the tab's history, and a step back
+  could land on an earlier page of the app.
 - In Safari, on a Mac and on an iPhone, every Run opens the app as Open in a
   new tab does, and the screen Run was tapped on stays under it; in an app from
   the home screen the tab is a browser view over scrawl, whose close goes back.
@@ -390,9 +392,10 @@ opens over them.
   nothing on it, both before the bundle runs and while the first page's chunk
   loads. Opened from the offline copy, the page has the system's ground until
   the bundle runs, since that shell knows no theme
-  ([ADR 33](../adr/0033-no-logo-while-the-app-loads.md)).
+  ([ADR 33](../adr/0033-loading-screen.md)).
 - With offline access on, the app opens on the copy at once and turns writable
-  when the server answers. See [offline copy](../design/offline.md).
+  when the server answers ([ADR 24](../adr/0024-app-start.md)). See
+  [offline copy](../design/offline.md).
 
 ## With no network
 

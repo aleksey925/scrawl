@@ -4,7 +4,7 @@ How the app keeps every note, picture and file of a user on the device, and
 reads them with no network. The word in the code and the docs is "offline
 copy", never "sync": sync is the git remote of a space
 ([remote sync](remote-sync.md)). Why it is built this way:
-[ADR 23](../adr/0023-offline-copy-by-a-worker-and-the-reader.md).
+[ADR 23](../adr/0023-reading-offline.md).
 
 ## On and off
 
@@ -59,7 +59,10 @@ copy", never "sync": sync is the git remote of a space
   picture's url with Go's `url.PathEscape`, which leaves `$&+,:;=@` as they
   are, and `encodeURIComponent` escapes them. The copy asks and keeps the nav
   under `/api/nav?path=`, though the sidebar asks `/api/nav`: older releases
-  used the query, so a tab of one still open writes the same entry.
+  used the query, so a tab of one still open writes the same entry. The tree
+  under `/api/nav`, with the versions list asked in full when it was missing,
+  was tried: a tab of an older release wrote its own entry and the shared ETag,
+  and the newer tab then got a 304 and read an old tree.
 
 ## The worker
 
@@ -103,7 +106,7 @@ The fetch rules, GET only; what no rule names is not touched:
    of the space, it goes to the network first, then to the offline shell. `/`
    answers a redirect to the first stored space on the same terms. A session
    that ended shows the copy until `/api/me` answers 401, then the sign-in
-   page. Why: [ADR 24](../adr/0024-the-app-starts-from-the-copy.md).
+   page. Why: [ADR 24](../adr/0024-app-start.md).
 
 The 3 seconds are for the headers, not the body, and apply only when the copy
 has the answer; without one the worker waits for the network. While a page has
@@ -319,8 +322,9 @@ switch, inside the tap.
 ## HTML apps
 
 An HTML app is kept offline by a worker of its own host, never by this copy
-([HTML apps](html-apps.md#offline)). The copy holds only what the run screen
-needs.
+([HTML apps](html-apps.md#offline),
+[ADR 25](../adr/0025-running-html-apps.md)). The copy holds only what the run
+screen needs.
 
 - Rule 4 of the worker answers `/s/<name>/run/...` with the offline shell, as
   any page, and a stored `/api/page/` keeps its `run_url`, so Run on a file's

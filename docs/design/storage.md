@@ -43,7 +43,7 @@ How the notes on disk are read, written and watched.
   every minute; a new store empties what a past run left, because the ids that
   named it lived in memory. Undo is the only way back, it shows for 6 seconds,
   and a longer keep would only hold deleted files on disk that nobody can
-  reach. [ADR 20](../adr/0020-delete-to-a-trash-with-undo.md)
+  reach. [ADR 20](../adr/0020-deleting-notes.md)
 - `Restore` puts nothing over an entry that took the place in the meantime and
   makes the folders above it again when they went. It checks the path again as
   any write does, so a folder above that became a symlink or a hidden name

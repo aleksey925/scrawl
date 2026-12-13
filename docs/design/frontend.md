@@ -47,24 +47,29 @@ How the react app in `web/` is built, shipped and wired.
 - Nothing is fetched from a CDN at runtime, and the build stays out of the
   release path: vite writes into `internal/server/assets/app/` and
   `internal/page/assets/`, which are committed and picked up by `//go:embed`
-  ([ADR 1](../adr/0001-committed-frontend-build.md)). `make ui` rebuilds it and
-  CI fails when what is committed is stale.
+  ([ADR 1](../adr/0001-frontend-build-in-git.md)). `make ui` rebuilds it and CI
+  fails when what is committed is stale.
 - The bundle's file names carry no hash, so a rebuild changes in git only the
-  files that changed ([ADR 2](../adr/0002-bundle-names-without-hash.md)). The
-  release is told apart by the address instead: `/static/<digest>/app/`, the
-  digest of the embedded bundle, which the server takes at startup and vite's
-  relative base passes on to every chunk a page imports later. The server
-  answers that digest only, and lets a browser keep the files a year. A page
-  left open across an upgrade finds its next chunk, or the find's worker, gone
-  and loads again, at the address it was going to or else at its own, unless
-  the editor holds unsaved text: a reload that the browser's prompt refused
-  left every chunk waiting for a page that never came. The editor tells the
-  reload so through `holdReload` in `staleBundle.ts`, not through a
-  `beforeunload` event: it holds the reload whenever its text is unsaved, kept
-  as a draft or not, as a reload in the middle of typing loses the place and
-  the undo, and lets go once the person has left the editor. Its `beforeunload`
-  listener answers only the browser, and asks only when the draft could not be
-  kept or a picture is still uploading.
+  files that changed ([ADR 2](../adr/0002-bundle-file-names.md)). The release
+  is told apart by the address instead: `/static/<digest>/app/`, the digest of
+  the embedded bundle, which the server takes at startup and vite's relative
+  base passes on to every chunk a page imports later. The server answers that
+  digest only, and lets a browser keep the files a year. A page left open
+  across an upgrade finds its next chunk, or the find's worker, gone and loads
+  again, at the address it was going to or else at its own, unless the editor
+  holds unsaved text: a reload that the browser's prompt refused left every
+  chunk waiting for a page that never came. The editor tells the reload so
+  through `holdReload` in `staleBundle.ts`, not through a `beforeunload` event:
+  one the app sent itself was tried, and the editor was the only one to hear
+  it, so a direct hold is simpler. The editor holds the reload whenever its
+  text is unsaved, kept as a draft or not, as a reload in the middle of typing
+  loses the place and the undo, and lets go once the person has left the
+  editor. Its `beforeunload` listener answers only the browser, and asks only
+  when the draft could not be kept or a picture is still uploading.
+- `web/src/motion.ts` imports nothing, and the picture viewer takes its motion
+  from there, not from `screenMotion.ts`: the viewer also runs on a page of the
+  command line, and through `screenMotion.ts`, which imports react and
+  react-router, that page's script grew from 22 KB to 213 KB.
 - A chunk made of a package's index is named after the package: rolldown names
   it after the file, and the index of every codemirror language came out as
   `dist`, `dist2` and on in the order met, so one language more renamed the
@@ -73,7 +78,7 @@ How the react app in `web/` is built, shipped and wired.
   server's PlantUML engine gzip-compressed, under the `gzassets` build tag:
   `make build`, the image and goreleaser run `go run ./internal/gzassets/pack`
   first, which writes the copies into each package's `gzassets/`, kept out of
-  git ([ADR 3](../adr/0003-gzip-assets-out-of-git.md)). A build without the tag
+  git ([ADR 3](../adr/0003-compressed-assets.md)). A build without the tag
   embeds the committed files as they are, so `go install` and a fresh clone
   keep building. A file stored compressed is read through `gzassets` and goes
   out as stored to a client that accepts gzip, so the server spends nothing
@@ -209,8 +214,7 @@ How the react app in `web/` is built, shipped and wired.
   `script-src` is `'self'`. On `auto` and on the dev server the client sets the
   scheme from the cookie and the system before React mounts. The shell has to
   contain an empty `<div id="scrawl-app-root">`, the one id the app reads, once
-  before any note exists
-  ([ADR 33](../adr/0033-no-logo-while-the-app-loads.md)).
+  before any note exists ([ADR 33](../adr/0033-loading-screen.md)).
 - Html from the server is injected in three components only:
   `components/DocumentHtml.tsx` for a note, `diff/RenderedDiff.tsx` for the two
   sides of a version and `shell/FileView.tsx` for a highlighted text file. It
@@ -398,10 +402,12 @@ How the react app in `web/` is built, shipped and wired.
 - A menu item that puts a name field on the page, New folder or Rename, is a
   `FieldMenuItem`, which tells its `PopupMenu` not to give the focus back to
   its button, or the field would lose it
-  ([quirks](../quirks.md#react-mantine-and-the-editor)). A Rename row of a
-  sheet, and a tile of New, turn off the sheet's `returnFocus` for the same
-  reason, through `useKeptFocus` beside `Sheet`. Every name field in place, in
-  the tree, a folder's list or the bar on top, is `NameField`, in
+  ([quirks](../quirks.md#react-mantine-and-the-editor)). A timer in the field
+  that ignored the early blurs was tried: it lost a quick click outside and
+  took the focus back from where it had gone. A Rename row of a sheet, and a
+  tile of New, turn off the sheet's `returnFocus` for the same reason, through
+  `useKeptFocus` beside `Sheet`. Every name field in place, in the tree, a
+  folder's list or the bar on top, is `NameField`, in
   `web/src/components/NameField.tsx`, the name of a note's draft too. A draft
   is no rename: the editor owns its name and hands the crumb and the phone's
   bar a `rename` through the page chrome (`useDraftChrome`), and the tree draws
@@ -414,7 +420,9 @@ How the react app in `web/` is built, shipped and wired.
 - `Btn` in `web/src/components/Btn.tsx` is the one button of the app, and
   `BtnSplit` beside it the one split button. A new button is always a `Btn`.
   The rest of the app is still being moved over: some screens still draw
-  mantine's `Button` and `ActionIcon`, or a button made by hand.
+  mantine's `Button` and `ActionIcon`, or a button made by hand. What opens on
+  a phone's New is not a `Btn` and stays so: two big tiles, as buttons there
+  looked worse ([ADR 28](../adr/0028-phone-controls.md)).
 - A `Btn` has four variants. Primary is filled with the accent and takes the
   theme's `accentStrong` under the pointer
   (`--mantine-color-accent-filled-hover`). Secondary is the popover's ground
@@ -446,7 +454,7 @@ How the react app in `web/` is built, shipped and wired.
 - Undo is the main action of the history, primary and first: it touches one
   change and keeps every later one. Restore rewinds the whole note, so it is
   secondary, and primary only when Undo is not offered
-  ([ADR 34](../adr/0034-a-change-is-undone-on-its-own.md)).
+  ([ADR 34](../adr/0034-undoing-a-change.md)).
 
 ## Diagrams
 

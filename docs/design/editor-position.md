@@ -61,7 +61,6 @@ other.
   has cleared it.
 - The follower is placed by interpolating between measured pixel pairs, the top
   and bottom of every rendered block with the document ends around them, and
-  never by way of a source line
-  ([ADR 16](../adr/0016-scroll-sync-by-pixel-pairs.md)). The pairs are measured
-  once per layout, because a wheel sends an event a frame and a long note has
-  hundreds of blocks.
+  never by way of a source line ([ADR 16](../adr/0016-split-panes-scroll.md)).
+  The pairs are measured once per layout, because a wheel sends an event a
+  frame and a long note has hundreds of blocks.

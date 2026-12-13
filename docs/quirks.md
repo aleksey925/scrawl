@@ -145,7 +145,7 @@ words; the fact itself is written here.
   [Touch](ui/touch.md)
 - The pictures of a View Transition are drawn in the top layer, above every
   fixed bar of the page, and the page is not drawn again until the promise of
-  its update settles. [ADR 32](adr/0032-a-swiped-page-leaves-as-a-copy.md)
+  its update settles. [ADR 32](adr/0032-swipe-back-on-a-phone.md)
 - A word joiner (U+2060) keeps a letter with the next letter, but Chromium and
   WebKit still break a line between it and an inline box, an icon say, unless
   the joiner and the box share a `white-space: nowrap` element.
@@ -300,7 +300,7 @@ words; the fact itself is written here.
 ## Mermaid, PlantUML and KaTeX
 
 - Mermaid takes no nonce and measures its labels in a scratch svg under a
-  `<style>` of its own. [ADR 7](adr/0007-inline-styles-allowed.md)
+  `<style>` of its own. [ADR 7](adr/0007-csp-for-styles.md)
 - Mermaid finds its scratch element by id, so every pass renders under fresh
   ids, or the svg already on the page answers for it, and a failed parse leaves
   that element on the body, where it is removed.
@@ -382,7 +382,7 @@ words; the fact itself is written here.
 ## Git and git hosts
 
 - `reset --keep` replaces an _ignored_ untracked file without a word.
-  [ADR 11](adr/0011-reset-keep.md)
+  [ADR 11](adr/0011-how-a-reset-moves-the-copy.md)
 - A trial merge runs a merge driver the repository config names, and a driver's
   name is looked up in the config first, where even `text` can be a command.
   [Remote sync](design/remote-sync.md#conflicts-and-reset)
@@ -413,7 +413,7 @@ words; the fact itself is written here.
 - A push with no credential fails as "could not read Username, terminal prompts
   disabled". [Remote sync](design/remote-sync.md#sync-state)
 - Git keeps no delta between two gzip files.
-  [ADR 3](adr/0003-gzip-assets-out-of-git.md)
+  [ADR 3](adr/0003-compressed-assets.md)
 - The git endpoint of github.com takes only `Basic`, Bitbucket only `Bearer`,
   and a host answers a header it cannot parse with a bare `400`, half a minute
   into a clone. [Remote sync](design/remote-sync.md#credentials)
@@ -452,4 +452,4 @@ words; the fact itself is written here.
   [Server](design/server.md#lifecycle)
 - wazero watches a context only when every branch of the compiled code checks
   it, which made a prettier run five times slower.
-  [ADR 6](adr/0006-prettier-in-worker-processes.md)
+  [ADR 6](adr/0006-stopping-a-prettier-run.md)

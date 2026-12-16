@@ -227,10 +227,14 @@ How the app works on a phone.
   when nobody is signed in, each a group of its own 14px apart; with the
   reading copy there is neither, and no Read-only mode.
 - It closes as every sheet does, and the focus goes back to the profile button.
-  What does not fit scrolls inside the sheet.
+  It also closes when the page behind it changes, as by the back of the browser
+  or of Android, and when the screen grows past a phone's width, and it does
+  not come back when the screen is narrow again: kept open above the pages, it
+  stayed over the page gone back to. What does not fit scrolls inside the
+  sheet.
 - A row that leads to another screen or opens a dialog, a file not synced,
   "Replace local copy...", a space, Sign in and Sign out, closes the sheet
-  first.
+  first, and the focus stays with what the row opened.
 - `/profile` on a phone opens the root with the sheet open, in the place of the
   address in the history, so the root stays once the sheet closes. A wider
   screen keeps the page at `/profile`, with its large title. A desktop has no

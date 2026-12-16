@@ -1,28 +1,65 @@
-import { createContext, useCallback, useContext, useState, type JSX, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type JSX, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 
-import { Sheet } from '../components/Sheet';
+import { Sheet, useKeptFocus } from '../components/Sheet';
 import { layoutBreakpoints, useBelow } from '../theme';
 
 import { ProfileGroups } from './ProfileGroups';
 
-const OpenProfileContext = createContext<() => void>(() => {});
-
-export function useProfileSheet(): () => void {
-  return useContext(OpenProfileContext);
+export interface ProfileOpener {
+  open: () => void;
+  openOnNext: () => void;
 }
+
+const noOpener: ProfileOpener = { open: () => {}, openOnNext: () => {} };
+
+const ProfileOpenerContext = createContext<ProfileOpener>(noOpener);
+
+export function useProfileSheet(): ProfileOpener {
+  return useContext(ProfileOpenerContext);
+}
+
+const nextEntry = Symbol('next entry');
 
 export function ProfileSheetProvider({ children }: { children: ReactNode }): JSX.Element {
   const phone = useBelow(layoutBreakpoints.phone);
-  const [opened, setOpened] = useState(false);
-  const open = useCallback(() => setOpened(true), []);
-  const close = useCallback(() => setOpened(false), []);
+  const { key } = useLocation();
+  const [openedOn, setOpenedOn] = useState<string | typeof nextEntry | undefined>(undefined);
+  const [seenKey, setSeenKey] = useState(key);
+  if (seenKey !== key) {
+    setSeenKey(key);
+    if (openedOn === nextEntry) {
+      setOpenedOn(key);
+    }
+  }
+  if (!phone && openedOn !== undefined) {
+    setOpenedOn(undefined);
+  }
+  const opened = phone && openedOn === key;
+  const { returnFocus, keepFocus } = useKeptFocus(opened);
+  const close = useCallback(() => setOpenedOn(undefined), []);
+  const leave = (): void => {
+    keepFocus();
+    close();
+  };
+  const opener = useMemo<ProfileOpener>(
+    () => ({ open: () => setOpenedOn(key), openOnNext: () => setOpenedOn(nextEntry) }),
+    [key],
+  );
 
   return (
-    <OpenProfileContext.Provider value={open}>
+    <ProfileOpenerContext.Provider value={opener}>
       {children}
-      <Sheet opened={opened && phone} onClose={close} testId="profile-sheet" overlayTestId="profile-scrim" title="Profile">
-        <ProfileGroups onLeave={close} />
+      <Sheet
+        opened={opened}
+        onClose={close}
+        returnFocus={returnFocus}
+        testId="profile-sheet"
+        overlayTestId="profile-scrim"
+        title="Profile"
+      >
+        <ProfileGroups onLeave={leave} />
       </Sheet>
-    </OpenProfileContext.Provider>
+    </ProfileOpenerContext.Provider>
   );
 }

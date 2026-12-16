@@ -3860,6 +3860,38 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('bottom-bar')).toHaveCount(0);
     });
 
+    test('the profile sheet closes when the page behind it changes, as by the back of the browser', async ({page}) => {
+        // arrange
+        await page.goto(routes.home());
+        await page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`).tap();
+        await expect(page).toHaveURL(MAIN.url.dir(docs.folder.path));
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+
+        // act
+        await page.goBack();
+
+        // assert
+        await expect(page).toHaveURL(atHome());
+        await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
+    });
+
+    test('a profile sheet put away by a wider screen does not come back on a phone', async ({page}) => {
+        // arrange
+        await page.goto(routes.home());
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+        await page.setViewportSize({width: 1024, height: 768});
+        await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
+
+        // act
+        await page.setViewportSize({width: 390, height: 844});
+
+        // assert
+        await expect(page.getByTestId('bottom-bar')).toBeVisible();
+        await stays(() => page.getByTestId('profile-sheet').count(), 0, MOVE_WAIT_MS);
+    });
+
     test('Sign out on the profile page leads to the sign-in screen', async ({page}) => {
         // arrange
         await openProfile(page);
@@ -6872,6 +6904,9 @@ test.describe('mobile sync state', () => {
         await details.getByTestId('sync-reset').tap();
         await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
         await expect(page.locator('[data-testid=modal][data-variant=reset]').getByRole('dialog')).toBeVisible();
+        const inDialog = () => page.evaluate(() => document.activeElement?.closest('[data-testid=modal][data-variant=reset]') !== null);
+        await expect.poll(inDialog).toBe(true);
+        await stays(inDialog, true, MOVE_WAIT_MS);
     });
 
     test('a narrow phone with a long title still fits the control', async ({page}) => {

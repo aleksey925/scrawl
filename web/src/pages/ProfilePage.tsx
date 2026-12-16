@@ -29,12 +29,12 @@ function ProfileScreen(): JSX.Element {
 
 function ProfileOnPhone(): null {
   const navigate = useNavigate();
-  const openProfile = useProfileSheet();
+  const { openOnNext } = useProfileSheet();
   useLayoutEffect(() => {
     const root = directoryUrl('');
-    openProfile();
+    openOnNext();
     planMotion(root, 'none');
     void navigate(root, { replace: true });
-  }, [navigate, openProfile]);
+  }, [navigate, openOnNext]);
   return null;
 }

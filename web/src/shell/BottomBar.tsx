@@ -82,7 +82,7 @@ export function BottomBar(): JSX.Element | null {
   const { me } = useAccount();
   const { currentPath } = useTree();
   const claimed = usePageBarClaimed();
-  const openProfile = useProfileSheet();
+  const profile = useProfileSheet();
   const writeRight = useContext(WriteRightContext);
 
   if (claimed || isEditPath(location.pathname)) {
@@ -99,7 +99,7 @@ export function BottomBar(): JSX.Element | null {
         aria-label="Profile"
         aria-haspopup="dialog"
         className={classes.round}
-        onClick={openProfile}
+        onClick={profile.open}
       >
         <Avatar name={me?.user ?? ''} size={layout.iconSizeAvatar} className={classes.avatar} />
       </button>

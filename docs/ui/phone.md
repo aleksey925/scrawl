@@ -17,7 +17,7 @@ How the app works on a phone.
   and the contrast changed with the page.
 - In an app opened from the home screen the bar at the bottom sits just over
   the home indicator, as the tab bar of iOS 26 does: its bottom is the bottom
-  safe area less 14px, about 20px on an iPhone with Face ID, and never under
+  safe area less 6px, about 28px on an iPhone with Face ID, and never under
   8px; kept over the whole safe area it floated high above the indicator. In a
   tab of Safari it stands 8px over the bottom of the page, right over Safari's
   address bar: the safe area there put it about 23px over the bar. The bar of a
@@ -39,9 +39,9 @@ How the app works on a phone.
   right: a round profile button, the search drawn as a field, and a round New
   button. Each is 52px high, 10px apart, the round ones 52px by 52px, and only
   the search grows with the width.
-- The row keeps 16px and the side safe areas from the edges of the screen. It
+- The row keeps 28px and the side safe areas from the edges of the screen. It
   is never wider than 420px: on a wider screen it stops growing and stays at
-  the right edge, 16px from it, with the same order and gaps, and the empty
+  the right edge, 28px from it, with the same order and gaps, and the empty
   room at its left takes no tap, so a row of the list there opens as usual.
   Stretched across a wide screen, its controls stood far apart.
 - Each control is drawn on its own, with the capsule's fill, line and shadow;

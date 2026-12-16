@@ -261,8 +261,8 @@ test.describe('mobile', () => {
         removeFixture(DIAGRAM_NOTE);
     });
 
-    for (const width of [320, 393, 700]) {
-        test(`at ${width}px the bottom bar is the profile, the search and New in one row ${width > 452 ? '420px wide at the right' : 'from margin to margin'}`, async ({page}) => {
+    for (const width of [320, 393, 430, 700]) {
+        test(`at ${width}px the bottom bar is the profile, the search and New in one row ${width > 476 ? '420px wide at the right' : 'from margin to margin'}`, async ({page}) => {
             // arrange
             await page.setViewportSize({width, height: 844});
 
@@ -271,8 +271,8 @@ test.describe('mobile', () => {
             await expect(page.getByTestId('bar-new')).toBeVisible();
 
             // assert
-            const right = width - 16;
-            const left = Math.max(16, right - 420);
+            const right = width - 28;
+            const left = Math.max(28, right - 420);
             const [top, bottom] = [844 - 8 - 52, 844 - 8];
             expect(await bottomBar(page)).toEqual({
                 bar: [left, right, top, bottom],
@@ -331,9 +331,9 @@ test.describe('mobile', () => {
                     await cdp.send('Emulation.setSafeAreaInsetsOverride', {insets: {left, right, top: 0, bottom: 0}});
 
                     // assert
-                    const end = width - right - 16;
+                    const end = width - right - 28;
                     await expect.poll(async () => (await bottomBar(page)).bar.slice(0, 2))
-                        .toEqual([Math.max(left + 16, end - 420), end]);
+                        .toEqual([Math.max(left + 28, end - 420), end]);
                     await expectNoHorizontalScroll(page);
                 }
             }
@@ -621,10 +621,10 @@ test.describe('mobile', () => {
             const {width, height} = page.viewportSize();
             const [top, bottom] = [height - 8 - 52, height - 8];
             await expect.poll(() => bottomBar(page)).toEqual({
-                bar: [16, width - 16, top, bottom],
+                bar: [28, width - 28, top, bottom],
                 items: [
-                    ['bar-profile', 16, 68, top, bottom],
-                    ['bar-search', 78, width - 16, top, bottom],
+                    ['bar-profile', 28, 80, top, bottom],
+                    ['bar-search', 90, width - 28, top, bottom],
                 ],
             });
             await shot(page, 'mobile-bottom-bar-read-only');
@@ -4101,6 +4101,37 @@ test.describe('mobile', () => {
         expect([inTab, inApp]).toEqual(['auto', ['pan-x pan-y']]);
     });
 
+    test('in an app from the home screen the bars stand at the bottom safe area less 6px, never under 8px', async ({page}) => {
+        // arrange
+        await page.goto(routes.home());
+        await expect(page.getByTestId('bottom-bar')).toBeVisible();
+        const cdp = await page.context().newCDPSession(page);
+        const inApp = await page.evaluate(() => Array.from(document.styleSheets)
+            .flatMap((sheet) => Array.from(sheet.cssRules))
+            .filter((rule) => rule instanceof CSSMediaRule && rule.conditionText === '(display-mode: standalone)')
+            .flatMap((rule) => Array.from(rule.cssRules))
+            .filter((rule) => rule.selectorText === ':root')
+            .map((rule) => rule.style.getPropertyValue('--scrawl-capsule-bottom')));
+        expect(inApp).toHaveLength(1);
+        const heights = {};
+
+        for (const inset of [34, 10, 0]) {
+            // act
+            await cdp.send('Emulation.setSafeAreaInsetsOverride', {insets: {bottom: inset}});
+            heights[inset] = await page.evaluate((value) => {
+                const probe = document.createElement('div');
+                probe.style.height = value;
+                document.body.append(probe);
+                const height = probe.getBoundingClientRect().height;
+                probe.remove();
+                return height;
+            }, inApp[0]);
+        }
+
+        // assert
+        expect(heights).toEqual({34: 28, 10: 8, 0: 8});
+    });
+
     test('a folder list that fits the screen does not scroll', async ({page}) => {
         // arrange
         const folder = 'e2e-mobile/short';
@@ -7064,7 +7095,7 @@ test.describe('mobile offline access', () => {
         await expect(page.getByTestId('bar-new-room')).toHaveCount(0);
         const width = page.viewportSize().width;
         const search = await page.getByTestId('bar-search').boundingBox();
-        expect([Math.round(search.x), Math.round(search.x + search.width)]).toEqual([78, width - 16]);
+        expect([Math.round(search.x), Math.round(search.x + search.width)]).toEqual([90, width - 28]);
     });
 
     test('started from the copy, the search keeps its width while the network goes and comes back, and New is plain online', async ({page, context}) => {
@@ -7095,7 +7126,7 @@ test.describe('mobile offline access', () => {
         await create.tap();
         await openedMenu(page, 'new-menu');
         const widths = await page.evaluate(() => [...new Set(window.searchWidths)]);
-        expect(widths).toEqual([page.viewportSize().width - 2 * 16 - 2 * 52 - 2 * 10]);
+        expect(widths).toEqual([page.viewportSize().width - 2 * 28 - 2 * 52 - 2 * 10]);
     });
 
     test('the create sheet closes when the network goes', async ({page, context}) => {

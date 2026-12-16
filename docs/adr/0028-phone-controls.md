@@ -23,7 +23,7 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   - in a list and on every screen with no bar of its own it is one row of three
     controls, each 52px high and 10px apart: a round profile button with the
     initial of the person signed in, a search button drawn as a field, and a
-    round New button. Only the search grows with the width. The row ends 16px
+    round New button. Only the search grows with the width. The row ends 28px
     from the sides of the screen and stops growing at 420px, and on a wider
     screen it stays at the right edge, under the right thumb, with nothing to
     its left that takes a tap. Without the right to write there is no New, and

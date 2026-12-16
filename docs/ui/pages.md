@@ -125,13 +125,13 @@ opens over them.
   its popover, as on a desktop, and Profile shows the same facts in its Sync
   group ([phone](phone.md)). The root has no way up, and the app's logo and the
   space's name stand there instead, with no large title under the bar, which
-  said the space's name a second time. Recent and Profile, the first screens of
-  a tab, have no way up and no swipe either, as the first screen of a tab of
-  iOS has none. Every screen has the bar as a row of its own: a root drawn
-  another way made the page jump on the way to a folder. A folder has its title
-  on one line under the bar. A folder there is a list and not a table: a row is
-  the icon and the name on one line, with no size, date or count, no chevron,
-  and no `..` row.
+  said the space's name a second time. Recent has the way up to the root and
+  the swipe back, and a phone has no page of Profile, which is a sheet there
+  ([phone](phone.md#profile)). Every screen has the bar as a row of its own: a
+  root drawn another way made the page jump on the way to a folder. A folder
+  has its title on one line under the bar. A folder there is a list and not a
+  table: a row is the icon and the name on one line, with no size, date or
+  count, no chevron, and no `..` row.
 
 ## Note
 
@@ -412,6 +412,9 @@ opens over them.
   note's menu loses Export as Markdown and as HTML; Export as PDF, which is a
   print, and what reads only the page stay. A note or a file the copy does not
   hold says `This is not on this device`.
+- A phone keeps New in its bar, blocked: a tap on it shows the warning toast
+  "No network. Creating needs the server." instead of its sheet
+  ([phone](phone.md#new)).
 - `/edit/`, `/history/` and `/search` opened with no network show
   `Needs a network`, with a link back to the note, or to all notes from
   `/search`. The link goes back in the history when the page before is that

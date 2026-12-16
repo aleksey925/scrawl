@@ -18,47 +18,69 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
 - Primary actions live at the bottom, under the thumb. The top of a screen
   keeps what is read and seldom tapped: the way back, the title, the sync
   status, and Save in the editor.
-- One floating bar, the capsule, is at the bottom of every screen but the
-  editor. It is the same pill everywhere, with its buttons changing by screen:
-  - in a list and on Profile it is a centered tab bar of places, Notes, Search
-    and Profile, icons over labels, and a round New button floats above it at
-    the right, as a tab bar holds places and not actions;
+- A floating bar is at the bottom of every screen but the editor, and its
+  buttons change by screen:
+  - in a list and on every screen with no bar of its own it is one row of three
+    controls, each 52px high and 10px apart: a round profile button with the
+    initial of the person signed in, a search button drawn as a field, and a
+    round New button. Only the search grows with the width. The row ends 16px
+    from the sides of the screen and stops growing at 420px, and on a wider
+    screen it stays at the right edge, under the right thumb, with nothing to
+    its left that takes a tap. Without the right to write there is no New, and
+    the search takes its place;
   - on a note it is the note's actions, icons only: Outline, Find in note,
     Edit, History and the menu; on any other file Run, Edit, History, Download
     and the menu, each where it applies. History and a file's Download are only
     in the bar on either platform; a note's export formats stay in its menu.
     This bar hugs its icons in the middle of the screen, as a bar as wide as
-    the tab bar looked too big for three or four icons.
-- The capsule holds no field. Search and Find in note are light cards over the
-  keyboard, and the capsule is hidden while one is open.
-- The current tab is an accent-tint pill with the accent icon and label. The
-  segmented controls and chips of a phone are fully rounded, with the picked
-  segment a raised fill on a tinted track, so a phone speaks one pill shape.
+    the screen looked too big for three or four icons.
+- The bar holds no field. The search in the bar is a button drawn as a field,
+  which opens the search; the field itself and Find in note are light cards
+  over the keyboard, and the bar is hidden while one is open.
+- The segmented controls and chips of a phone are fully rounded, with the
+  picked segment a raised fill on a tinted track, so a phone speaks one pill
+  shape.
 - Every menu on a phone is a sheet from the bottom in the grouped style of iOS:
   a grabber, a title with a close button, groups of rows, and a destructive row
   in a group of its own. A sheet is dragged down by a finger to close it, as a
   sheet of iOS is, and the grabber is the sign of it. New opens a sheet of two
   big tiles, New folder at the left and New note at the right, under the right
   thumb. A long press on a row opens the same sheet as its `⋯`.
-- Recent is not a tab: the search screen opens on the recent notes, with Clear
-  in their header, and `/recent` stays an address. With no network the search
-  tab stays and shows only those notes.
-- Profile is a place: a tab with a page of its own at `/profile`, which also
-  holds the sync details. The sync control at the top right, with its popover,
-  is on every screen.
+- With no network and the copy on the device, New stays in its place but is
+  blocked: drawn faint, it shows a toast that creating needs the server instead
+  of its sheet, and an open sheet closes when the network goes. So the search
+  keeps its width, and the person learns why nothing can be made.
+- Recent is not a place of the bar: the search opens on the recent notes, with
+  Clear in their header, and `/recent` stays an address with a way back to the
+  root. With no network the search stays and shows only those notes.
+- Profile is a sheet over the screen, opened by the profile button: the
+  account, the spaces, the theme, the offline copy and the sync details.
+  `/profile` opens the root with that sheet on a phone. The sync control at the
+  top right, with its popover, is on every screen.
 - Lists use the grouped style of iOS: a gray page and one white card per list,
   rows split by a line that starts at the text. A note, a file and the editor
-  stay on the plain page ground. The root and Profile, the first screens of the
-  tabs, start their header on the same line, the row of the bar on top.
+  stay on the plain page ground.
 - Back is at the top left of every screen, with the swipe back, and is not
-  repeated in the capsule.
+  repeated in the bar at the bottom.
 - Nothing is translucent or blurred: the bars and sheets are drawn solid, as
   iOS draws them with Reduce Transparency on.
 - The colors are tokens of the theme files: the sheet ground and its groups,
-  the capsule's fill, line and shadow, and the current tab's tint.
+  and the capsule's fill, line and shadow, which every control of the bars
+  takes.
 
 ## Rejected options
 
+- A centered tab bar of three places, Notes, Search and Profile, with a round
+  New button floating above it at the right (tried, the decision before this
+  one): the tab bar worked well by itself, but it did not go with the button.
+  With the bar narrower than the screen, the two looked bad together: the
+  button hung apart from the bar, on a line of its own.
+- That tab bar stretched to the full width of the screen: its outer tabs went
+  too far from the thumb to reach comfortably.
+- The new bar stretched without a limit on a wide screen: its controls ended up
+  far apart, so it stops at 420px and stays at the right edge.
+- New hidden with no network: the search field would change its width each time
+  the network came and went, and nothing said why the button was gone.
 - A drawer with the tree and one row of icons on top (tried): nine controls and
   the crumbs shared the row, the crumbs got 25px, wrapped and fell over the
   note, and every control was out of the thumb's reach.
@@ -74,8 +96,7 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   looked like a fifth tab cut off; before Profile two buttons that open
   something stood side by side, and a tap meant for one hit the other.
 - New beside the tab bar (tried): the button stole the bar's line and pushed it
-  left of center; floating it above the bar kept the bar centered and the
-  button under the right thumb, as a compose button does.
+  left of center.
 - The note's actions in the tab bar beside the tabs: five or six icons with
   labels did not fit, and the tabs are not needed on a note, which is left by
   the way back.

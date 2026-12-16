@@ -19,9 +19,9 @@ The tree, its head and its foot.
   240px rail the full height of the screen that stays where it was put: the
   sidebar icon at the left of its head hides it, the menu icon the topbar shows
   then brings it back, and `Cmd+B` does both.
-- A phone has no tree: the Notes tab opens the root's list and a folder opens
-  the next list, the way the Files app on iOS has it, because deep folders ran
-  off a narrow screen as an indented tree.
+- A phone has no tree: the root is a list and a folder opens the next list, the
+  way the Files app on iOS has it, because deep folders ran off a narrow screen
+  as an indented tree.
 - A hidden rail holds nothing: mantine only moves it out of sight, and the rows
   left in it would still answer the tab key.
 

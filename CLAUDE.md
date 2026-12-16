@@ -244,9 +244,9 @@ Before changing a part, read its doc:
   [editor](docs/ui/editor.md)
 - palettes, controls, the focus ring, menus, icons, dates and times:
   [look](docs/ui/look.md)
-- the capsule, its tab bar and New, the note and file bars, the grouped lists,
-  the sheets, Profile, the search and find cards, a rename in a row, dialogs,
-  toasts, screen moves, swipe back: [phone](docs/ui/phone.md)
+- the capsule, the bottom bar and New, the note and file bars, the grouped
+  lists, the sheets, the Profile sheet, the search and find cards, a rename in
+  a row, dialogs, toasts, screen moves, swipe back: [phone](docs/ui/phone.md)
 - tap sizes, `TapGuard`, the pressed state, a long press:
   [touch](docs/ui/touch.md)
 - why something is built the way it is: [`docs/adr/`](docs/adr/)

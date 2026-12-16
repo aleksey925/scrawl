@@ -74,6 +74,10 @@ export function useTreeQuery(): string {
   return useContext(TreeQueryContext);
 }
 
+export function writableBy(me: MeResponse | undefined): boolean {
+  return me !== undefined && !me.read_only && (!me.auth_on || me.user !== '');
+}
+
 export function spaceLabel(me: MeResponse | undefined): string {
   return me?.space.label ?? me?.site_title ?? 'Notes';
 }
@@ -228,7 +232,7 @@ export function NavProvider({ status, children }: NavProviderProps): JSX.Element
   const account = useMemo<AccountState>(
     () => ({
       me,
-      canWrite: me !== undefined && !me.read_only && (!me.auth_on || me.user !== ''),
+      canWrite: writableBy(me),
       sync,
       syncStatus,
       isUnsynced,

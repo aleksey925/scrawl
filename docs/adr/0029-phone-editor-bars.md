@@ -23,7 +23,7 @@ from the thumb, and the toolbar was away from the keyboard the person typed on.
   name have no room for it without moving the name off the middle, the draft
   keeps the text on the device, and a save with no network shows its toast.
 - The phone's editor is the one below the phone width, the width the phone's
-  bar on top and its tab bar start at. Between that and a wide screen the
+  bar on top and its bottom bar start at. Between that and a wide screen the
   editor keeps the desktop's bar and toolbar, and its layouts leave out Split,
   which needs a wide screen.
 - The state of unsaved changes is Draft on device once the browser's storage

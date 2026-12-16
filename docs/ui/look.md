@@ -59,17 +59,16 @@ Colors, controls and type: how a note and the chrome are drawn.
   the list's group ([phone](phone.md)). The keyboard's focus on a grid of the
   editor lifts the same way too.
 - The accent is spent the way Notion spends it, read off its own pages: the one
-  primary button of a screen and a toggle that is on, and on a phone the
-  current tab of the bar ([ADR 28](../adr/0028-phone-controls.md)); the search
-  field has no ring, the back link and Cancel are plain text, and a main button
-  that cannot be pressed yet fades in its color. The Save of a phone's editor
-  is the exception: a word and not a filled button, it is the faint gray of a
-  disabled tab while there is nothing to save, so the accent appears only with
-  a change ([ADR 29](../adr/0029-phone-editor-bars.md)). The light theme spends
-  it the way macOS does on two more things: a link in a note, which the dark
-  theme draws in the text's color, and the menu row under the pointer, filled
-  with the accent and lettered white, which in the dark is the hover tint. A
-  tap latches the hover, so a touch screen keeps the tint in both.
+  primary button of a screen and a toggle that is on; the search field has no
+  ring, the back link and Cancel are plain text, and a main button that cannot
+  be pressed yet fades in its color. The Save of a phone's editor is the
+  exception: a word and not a filled button, it is the faint gray of a disabled
+  tab while there is nothing to save, so the accent appears only with a change
+  ([ADR 29](../adr/0029-phone-editor-bars.md)). The light theme spends it the
+  way macOS does on two more things: a link in a note, which the dark theme
+  draws in the text's color, and the menu row under the pointer, filled with
+  the accent and lettered white, which in the dark is the hover tint. A tap
+  latches the hover, so a touch screen keeps the tint in both.
 - The focus of the keyboard is one ring on the chrome, 2px of the accent 2px
   off the edge, as Mantine draws it: a plain button or link of the chrome takes
   it from one rule in `global.css`, where the browser drew a ring of its own
@@ -88,10 +87,11 @@ Colors, controls and type: how a note and the chrome are drawn.
 - On a phone every segmented control and the chip of the search are fully
   round: the picked part is a raised pill of the page's ground on a tinted
   track, `borderLight`, with its label in the 600 weight, so a phone speaks one
-  pill shape with the current tab ([ADR 28](../adr/0028-phone-controls.md)). A
-  desktop keeps the 6px corners. A screen on the ground of a sheet sets
-  `--scrawl-segment-track` to `sheetClose`, as the track of `borderLight` did
-  not show on a group in the dark theme.
+  pill shape with the round controls of its bars
+  ([ADR 28](../adr/0028-phone-controls.md)). A desktop keeps the 6px corners. A
+  screen on the ground of a sheet sets `--scrawl-segment-track` to
+  `sheetClose`, as the track of `borderLight` did not show on a group in the
+  dark theme.
 
 ## Menus
 
@@ -104,16 +104,16 @@ Colors, controls and type: how a note and the chrome are drawn.
 
 - Icons are Phosphor's regular weight at 20px, 16px in menus. The other sizes
   are named in `layout` of `web/src/theme.ts`, each for its own place: 22px in
-  the capsule of a phone, in the rows of a sheet and in the 44px tools over a
-  phone's keyboard ([ADR 29](../adr/0029-phone-editor-bars.md)), 26px on New
-  and on the big tiles of its sheet, 17px on the clear button of a name field
-  in a phone's list, 18px in the desktop's formatting toolbar, 15px in the
-  heads of a folder's list and 14px in small marks such as the sync badge; an
-  empty state draws 32px. A `Btn` sets its own: 16px, and 18px on a ghost
-  button with no text, such as the topbar's History, 22px on touch
+  the capsule of a phone and on the search of its bottom bar, in the rows of a
+  sheet and in the 44px tools over a phone's keyboard
+  ([ADR 29](../adr/0029-phone-editor-bars.md)), 28px on the initial of the
+  profile button of a phone's bottom bar, 24px on its New, 26px on the big
+  tiles of New's sheet, 17px on the clear button of a name field in a phone's
+  list, 18px in the desktop's formatting toolbar, 15px in the heads of a
+  folder's list and 14px in small marks such as the sync badge; an empty state
+  draws 32px. A `Btn` sets its own: 16px, and 18px on a ghost button with no
+  text, such as the topbar's History, 22px on touch
   ([frontend](../design/frontend.md#buttons)).
-- The current tab of a phone's tab bar draws its icon filled, on a pill of the
-  accent's tint, `tabCurrent` ([ADR 28](../adr/0028-phone-controls.md)).
 - `web/src/icons.ts` is the one place that says which drawing each one is:
   Notion's own set cannot be taken, and Phosphor is the open one closest to it.
   A build keeps only the weights the app draws

@@ -487,7 +487,7 @@ for (const [target, at] of Object.entries(TARGETS)) {
             await page.goto(at('index.html'));
 
             // act & assert
-            await expect(page.getByTestId('tab-bar')).toHaveCount(0);
+            await expect(page.getByTestId('bottom-bar')).toHaveCount(0);
             await page.locator('[data-testid=dir-row][data-path="docs"]').click();
             await expect(page).toHaveURL(at('docs/index.html'));
             await page.getByTestId('topbar-up').click();

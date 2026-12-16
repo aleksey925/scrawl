@@ -29,9 +29,10 @@ it slides in from the left.
 
 - View Transitions: the browser takes a picture of the old page and moves it
   over the new one. The pictures sit above everything else on the page, so the
-  bar on top and the tab bar would slide off with the page, and the browser
-  draws nothing new until the next page is ready, so on a slow answer the swipe
-  would freeze ([quirks](../quirks.md#browsers)). Not every browser has them.
+  bar on top and the bar at the bottom would slide off with the page, and the
+  browser draws nothing new until the next page is ready, so on a slow answer
+  the swipe would freeze ([quirks](../quirks.md#browsers)). Not every browser
+  has them.
 - The page let go held off the edge until the next page enters, with the way
   back after its move (tried): the screen is empty while the next page is
   drawn, and the next page comes in after the leave, not under it.

@@ -102,7 +102,7 @@
     "imports": [
       "_rolldown-runtime.js",
       "_naming.js",
-      "_Segmented.js",
+      "_findControl.js",
       "_anchor.js",
       "_Text.js",
       "_AsyncContent.js",
@@ -182,16 +182,6 @@
       "assets/SearchResults.css"
     ]
   },
-  "_Segmented.js": {
-    "file": "assets/Segmented.js",
-    "name": "Segmented",
-    "imports": [
-      "_rolldown-runtime.js",
-      "_naming.js",
-      "_Hint.js",
-      "_icons.js"
-    ]
-  },
   "_Stack.js": {
     "file": "assets/Stack.js",
     "name": "Stack",
@@ -217,7 +207,7 @@
     "imports": [
       "_rolldown-runtime.js",
       "_naming.js",
-      "_Segmented.js",
+      "_findControl.js",
       "_Stack.js",
       "_Text.js",
       "_useVisibleArea.js",
@@ -542,6 +532,16 @@
     "file": "assets/errors.js",
     "name": "errors"
   },
+  "_findControl.js": {
+    "file": "assets/findControl.js",
+    "name": "findControl",
+    "imports": [
+      "_rolldown-runtime.js",
+      "_naming.js",
+      "_Hint.js",
+      "_icons.js"
+    ]
+  },
   "_graphlib.js": {
     "file": "assets/graphlib.js",
     "name": "graphlib",
@@ -770,7 +770,7 @@
     "imports": [
       "_rolldown-runtime.js",
       "_naming.js",
-      "_Segmented.js",
+      "_findControl.js",
       "_Hint.js",
       "_Stack.js",
       "_Text.js",
@@ -2673,7 +2673,7 @@
     "imports": [
       "_rolldown-runtime.js",
       "_naming.js",
-      "_Segmented.js",
+      "_findControl.js",
       "_use-debounced-value.js",
       "_anchor.js",
       "_Hint.js",
@@ -2836,7 +2836,7 @@
     "imports": [
       "_rolldown-runtime.js",
       "_naming.js",
-      "_Segmented.js",
+      "_findControl.js",
       "_anchor.js",
       "_Hint.js",
       "_Stack.js",
@@ -2894,10 +2894,9 @@
     "src": "src/pages/ProfilePage.tsx",
     "isDynamicEntry": true,
     "imports": [
+      "_rolldown-runtime.js",
       "_naming.js",
-      "_Segmented.js",
-      "_client.js",
-      "_icons.js",
+      "_screenMotion.js",
       "index.html"
     ],
     "css": [

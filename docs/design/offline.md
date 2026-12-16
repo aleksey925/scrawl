@@ -10,7 +10,7 @@ copy", never "sync": sync is the git remote of a space
 
 - An installed app (`display-mode: standalone`, or `navigator.standalone` on an
   iPhone) has it on by default. A plain browser has it off, and the switch
-  "Offline access" in the space menu, or on Profile on a phone, turns it on. A
+  "Offline access" in the space menu, or in Profile on a phone, turns it on. A
   choice made with the switch is kept per device in local storage,
   `scrawl.offline` (`on` or `off`), and wins over the default.
 - The service worker is registered only while it is on, so a browser where it
@@ -277,6 +277,13 @@ switch, inside the tap.
   ([search](search.md)). The space menu and Profile read the stored spaces and
   leave out their `Read-only mode` row, export to a file is hidden (print
   stays), and so is "Sign out".
+- The one exception is New in a phone's bottom bar, which stays in its place,
+  blocked, with no network ([phone](../ui/phone.md#new)). Its right to write is
+  read from `me` before the read-only copy of it, the live one or else the
+  stored one, by the rule of `canWrite` (`writableBy` in `NavContext`), and is
+  passed down beside `NavProvider` in `SpaceNavProvider`. While no `me` is
+  known the right is unknown, and New's place is kept empty. `canWrite` itself
+  stays false while the app reads the copy.
 - `/edit/`, `/history/` and `/search` opened offline show `Needs a network`. An
   editor already open stays open, so no typed text is lost.
 

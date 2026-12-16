@@ -5,61 +5,73 @@ How the app works on a phone.
 ## The capsule
 
 - On a phone the main controls sit at the bottom, under the thumb, in one
-  floating bar, the capsule. The top of a screen keeps what is read and seldom
-  tapped: the way back, the title, the sync status, and Save in the editor
-  ([ADR 28](../adr/0028-phone-controls.md)). The way back is at the top left of
-  every screen, with the swipe back, and is not repeated in the capsule.
-- The capsule is 62px high with round ends, a solid fill of the theme's
-  `capsule` with a 1px line and a shadow.
+  floating bar: the [bottom bar](#the-bottom-bar) of a list, or the capsule of
+  the actions of a note or a file. The top of a screen keeps what is read and
+  seldom tapped: the way back, the title, the sync status, and Save in the
+  editor ([ADR 28](../adr/0028-phone-controls.md)). The way back is at the top
+  left of every screen, with the swipe back, and is not repeated at the bottom.
+- Every control of the bars at the bottom has round ends and a solid fill of
+  the theme's `capsule` with a 1px line and a shadow.
 - Nothing on a phone's bars and sheets is translucent or blurred, as iOS draws
   them with Reduce Transparency on: under a blurred bar the text showed through
   and the contrast changed with the page.
-- In an app opened from the home screen the capsule sits just over the home
-  indicator, as the tab bar of iOS 26 does: its bottom is the bottom safe area
-  less 14px, about 20px on an iPhone with Face ID, and never under 8px; kept
-  over the whole safe area it floated high above the indicator. In a tab of
-  Safari it stands 8px over the bottom of the page, right over Safari's address
-  bar: the safe area there put it about 23px over the bar. The bar of a note or
-  a file stands on the same line. It stays put while the page scrolls, as an
-  app's tab bar does: put away on a scroll down, it read as the toolbar of a
-  browser.
-- A page ends 12px above the New button or the capsule, so its last line
-  scrolls clear of both, and a list that fits the screen does not scroll. The
-  capsule is the same pill on every screen and only its buttons and its width
-  change.
-- The editor has no capsule and keeps one strip of its own at the bottom
+- In an app opened from the home screen the bar at the bottom sits just over
+  the home indicator, as the tab bar of iOS 26 does: its bottom is the bottom
+  safe area less 14px, about 20px on an iPhone with Face ID, and never under
+  8px; kept over the whole safe area it floated high above the indicator. In a
+  tab of Safari it stands 8px over the bottom of the page, right over Safari's
+  address bar: the safe area there put it about 23px over the bar. The bar of a
+  note or a file stands on the same line. It stays put while the page scrolls,
+  as an app's tab bar does: put away on a scroll down, it read as the toolbar
+  of a browser.
+- A page ends 12px above the bar at the bottom, so its last line scrolls clear
+  of it, and a list that fits the screen does not scroll.
+- The editor has no such bar and keeps one strip of its own at the bottom
   ([editor](editor.md), [ADR 29](../adr/0029-phone-editor-bars.md)), and a site
   and the run screen have none.
 - Nine controls and the crumbs once shared one row on top, and the crumbs got
   25px, wrapped and fell over the note as a column.
 
-## The tab bar
+## The bottom bar
 
-- In a folder's list, the root included, and on Profile the capsule is a tab
-  bar of three places, Notes, Search and Profile, each an icon over an 11px
-  label, centered on the screen.
-- The current tab is a pill of the accent's tint, `tabCurrent`, with its icon
-  filled and its icon and label in the accent, the label in the 600 weight: the
-  segmented controls of a phone draw the picked part as a pill too, and a
-  current tab drawn only in the accent did not match them.
-- The icon of Profile is the initial of the person signed in, or the user icon
-  when nobody is, with no status dot.
-- A tap on Notes on the root, or on Profile on Profile, scrolls the page to the
-  top, as a tab of iOS does; elsewhere the tab opens its page with no move, and
-  Search opens the search over the page.
-- A note and a file have no tab bar, as they are left by the way back, and a
-  tab bar beside the note's actions was five or six buttons with labels that
-  did not fit.
-- Recent is not a tab: the search screen opens on the same list. `/recent`
-  still opens it, and Search is the current tab there.
+- In a folder's list, the root included, and on every other screen that has no
+  bar of its own, such as Recent, the bar at the bottom is one row, left to
+  right: a round profile button, the search drawn as a field, and a round New
+  button. Each is 52px high, 10px apart, the round ones 52px by 52px, and only
+  the search grows with the width.
+- The row keeps 16px and the side safe areas from the edges of the screen. It
+  is never wider than 420px: on a wider screen it stops growing and stays at
+  the right edge, 16px from it, with the same order and gaps, and the empty
+  room at its left takes no tap, so a row of the list there opens as usual.
+  Stretched across a wide screen, its controls stood far apart.
+- Each control is drawn on its own, with the capsule's fill, line and shadow;
+  there is no tab, label or current tab.
+- The profile button holds the initial of the person signed in in a circle of
+  28px, or the user icon when nobody is, and opens [Profile](#profile).
+- The search is a button drawn as a field, not a field: the 22px search icon
+  and "Search" in 17px in `textSecondary`. A tap opens the search
+  ([search and find](#search-and-find)). It has no microphone.
+- A note and a file have no such bar, as they are left by the way back, and
+  their own actions take its place ([a note and a file](#a-note-and-a-file)).
+- Recent is not in the bar: the search screen opens on the same list. `/recent`
+  still opens it, with the way back to the root and the swipe back.
 
 ## New
 
-- New is a round button above the capsule at the right, 62px, with the
-  capsule's fill, line and shadow, 12px over it and 16px from the edge of the
-  screen. It shows only with the right to write, and without it the tab bar
-  stays centered. New is not a tab: a tab bar of Apple's guidelines moves
-  between places and does not act.
+- New is the round button at the right end of the bar, with the 24px compose
+  icon. It shows only with the right to write, and without it the search takes
+  its place.
+- With the copy on the device and no network ([offline](../design/offline.md))
+  New stays where it is, its icon in `textFaint`. It is `aria-disabled` but not
+  disabled, so it still takes a tap and the focus: a tap shows the warning
+  toast "No network. Creating needs the server." and opens no sheet, and a
+  sheet open when the network goes closes. Hidden, it made the search change
+  its width each time the network came and went, and nothing said why New was
+  gone. While a start from the copy checks the network, New is as usual, and it
+  is as usual again as soon as the app is online.
+- The right to write behind New is read from the account before the copy makes
+  it read-only, and until it is known New's place is kept empty, so the search
+  does not jump at a start from the copy.
 - New opens a sheet, "Create in" and the folder's name, with two big tiles, New
   folder at the left and New note at the right, under the right thumb: two
   items fit two big tiles better than a list of rows. Both tiles are white, the
@@ -91,14 +103,9 @@ How the app works on a phone.
   editor, stays on the plain page ground.
 - On a list the bar on top, the page and the color the browser draws its own
   bars in, `theme-color`, all take `groupedBg`, so Safari's bars match, and the
-  capsule and New take a fainter line and shadow, `capsuleBorderGrouped` and
-  the `capsuleGrouped` shadow: the ones drawn for a white page looked heavy on
-  the gray.
-- The first screens of the tabs, the root and Profile, start their header on
-  one line, the row of the bar on top: the root's logo and space name, and
-  Profile's large title, 34px in the 800 weight, with the sync control at the
-  right of both. With the title under an empty bar, Profile's header stood
-  about 60px lower than the root's, and a tab switch made it jump.
+  controls of the bar at the bottom take a fainter line and shadow,
+  `capsuleBorderGrouped` and the `capsuleGrouped` shadow: the ones drawn for a
+  white page looked heavy on the gray.
 
 ## A note and a file
 
@@ -109,10 +116,9 @@ How the app works on a phone.
 - The bar hugs its buttons and stands in the middle of the screen: 52px high,
   each button 52px by 44px with no gap between them and 4px of room inside the
   bar, so 268px wide with five buttons, 216px with four and 164px with three. A
-  bar as wide as the tab bar with three or four icons spread over it looked too
-  big for what it holds. Its bottom is on the line of the tab bar's, and its
-  1px line is drawn inside it, so it takes no room from the buttons. The tab
-  bar of a list keeps its 62px.
+  bar as wide as the screen with three or four icons spread over it looked too
+  big for what it holds. Its bottom is on the line of the bar of a list, and
+  its 1px line is drawn inside it, so it takes no room from the buttons.
 - The note's bar on top holds only the way back, the title and the sync status,
   while a tablet and a desktop keep Edit and the menu there: on top they were
   out of the thumb's reach, and Outline and Find in note were deep in the menu.
@@ -158,14 +164,14 @@ How the app works on a phone.
 
 ## Search and find
 
-- The search and Find in note are light cards over the keyboard, as the capsule
-  holds no field: a field in a bar of buttons squeezed both, and the keyboard
-  covered the bar.
-- The search fills the screen and covers the tab bar, with the recent notes or
-  the results above and the card at the bottom: Titles only at its top, the
-  hint of the options under it, and the field with Aa, ab, .\*, ≈ and ✕ last,
-  nearest the thumb, as the options are tapped less often than the field. A
-  field at the top of a tall phone is out of the thumb's reach.
+- The search and Find in note are light cards over the keyboard, as the bars at
+  the bottom hold no field: the search there is a button drawn as a field, and
+  a field in a bar of buttons squeezed both, and the keyboard covered the bar.
+- The search fills the screen and covers the bar at the bottom, with the recent
+  notes or the results above and the card at the bottom: Titles only at its
+  top, the hint of the options under it, and the field with Aa, ab, .\*, ≈ and
+  ✕ last, nearest the thumb, as the options are tapped less often than the
+  field. A field at the top of a tall phone is out of the thumb's reach.
 - The field has the focus as soon as the search opens, so the keyboard comes up
   with it; the dialog's focus trap is told to keep it there, as on its own it
   moved the focus to Titles only, the first control of the card.
@@ -175,14 +181,14 @@ How the app works on a phone.
 - The recent notes head the screen, each its title over its path, with Clear in
   their header, which empties the list at once; a desktop's search has no
   Clear.
-- With the reading copy the Search tab stays, and the search shows only the
-  recent notes, with the field disabled and the line "Search needs the
+- With the reading copy the search in the bar stays, and the search shows only
+  the recent notes, with the field disabled and the line "Search needs the
   network", so the notes read last are still a tap away.
 - Find in note is a card 8px from the bottom and the sides of the screen: the
   field, the count and ✕ in its first row, and Aa, ab, .\* and ≈ with the steps
   up and down in the second, Aa and ab disabled while ≈ is on. The note's
-  capsule is hidden while the card is open, and the tab bar does not come in
-  its place.
+  capsule is hidden while the card is open, and the bar of a list does not come
+  in its place.
 - The search card and the find card are placed by the visible area of the
   screen, not by CSS alone: a phone's keyboard covers the bottom of the page
   without making it shorter, and a card fixed to the bottom sat under the keys.
@@ -212,29 +218,36 @@ How the app works on a phone.
 
 ## Profile
 
-- Profile is a page of its own at `/profile` on the gray ground of a sheet,
-  since it holds the account, the spaces, the theme and the offline copy, a
-  place and not a menu ([ADR 28](../adr/0028-phone-controls.md)). From the top:
-  the large title Profile in the bar, a card with the initial, the name and the
-  space, the Sync group, Workspace, Theme, then Offline access, Read-only mode
-  where it applies, and Sign out, or Sign in when nobody is signed in, each a
-  group of its own 14px apart; with the reading copy there is neither, and no
-  Read-only mode.
+- Profile is a sheet titled Profile ([sheets](#sheets)), opened by the profile
+  button of the bar over the screen on screen, and the address does not change.
+  It holds the account, the spaces, the theme and the offline copy
+  ([ADR 28](../adr/0028-phone-controls.md)). From the top: a card with the
+  initial, the name and the space, the Sync group, Workspace, Theme, then
+  Offline access, Read-only mode where it applies, and Sign out, or Sign in
+  when nobody is signed in, each a group of its own 14px apart; with the
+  reading copy there is neither, and no Read-only mode.
+- It closes as every sheet does, and the focus goes back to the profile button.
+  What does not fit scrolls inside the sheet.
+- A row that leads to another screen or opens a dialog, a file not synced,
+  "Replace local copy...", a space, Sign in and Sign out, closes the sheet
+  first.
+- `/profile` on a phone opens the root with the sheet open, in the place of the
+  address in the history, so the root stays once the sheet closes. A wider
+  screen keeps the page at `/profile`, with its large title. A desktop has no
+  link to the page and keeps the space's menu.
 - Offline access is one row of 48px, its icon, its name and the switch in the
   middle of the row, and what the copy holds, such as "181 MB, updated at
   21:29", or why it is off, such as "Needs HTTPS" with the switch off and
   dimmed, is the footer under the group ([look](look.md)). Sign out is one red
-  row of 48px. A desktop has no link to the page and keeps the space's menu.
-  With nobody signed in the card reads "Not signed in" beside the user icon.
+  row of 48px. With nobody signed in the card reads "Not signed in" beside the
+  user icon.
 - Workspace lists the spaces with a check on the current one and a "read-only"
-  badge on a read-only one. The list is there as the page opens: the app asks
+  badge on a read-only one. The list is there as the sheet opens: the app asks
   for the spaces once the browser is idle after it starts and keeps the last
-  list it got, and the page asks again behind it. Asked only by the page,
+  list it got, and the sheet asks again behind it. Asked only on opening,
   Workspace came a round trip after the rest and pushed the groups under it
-  down on every visit. Theme is Auto, Light and Dark as one pill. The list of
-  keys stays on a desktop.
-- The page has no way up and no swipe back, as the first screen of a tab of iOS
-  has none.
+  down every time. Theme is Auto, Light and Dark as one pill. The list of keys
+  stays on a desktop.
 - The Sync group says what the popover of the sync control says on a desktop:
   one row while all is sent or is being sent, with no time, as `/api/me`
   carries none; with a problem a row with the name of the state and its facts
@@ -243,9 +256,10 @@ How the app works on a phone.
   "Replace local copy..." where it is allowed, a red row in a group of its own.
   A space whose bar shows no sync control has no Sync group, and with the
   reading copy the group is one row, Offline. The yellow banner of a problem is
-  hidden on this page, as the group says the same.
-- The sync control at the top right stays as it was, on Profile too, and a tap
-  on it opens its popover, as on a desktop ([pages](pages.md#layout)).
+  hidden on the page at `/profile`, as the group says the same; the screen
+  under the sheet keeps its own.
+- The sync control at the top right stays on every screen, and a tap on it
+  opens its popover, as on a desktop ([pages](pages.md#layout)).
 
 ## Layout and dialogs
 
@@ -295,17 +309,17 @@ How the app works on a phone.
 ## Toasts
 
 - A toast on a phone follows one rule on every screen, the lists, the profile,
-  a note, a file and the editor: a pill 8px over the New button, the tab bar or
-  the bar of a note, or over the edge of the screen where there is none, in the
-  middle and as wide as its content, never wider than the screen less 16px at
-  each side. A toast across the whole row over the tab bar and one in the
-  middle over a note's bar were two shapes for one thing. It is at least 48px
-  high with 24px corners, on the fill of the capsule with the fainter line of a
-  group, `capsuleBorderGrouped`, and a shadow of its own, `toastPhone`. Left to
-  right it holds a check in `toastSuccess`, or a warning sign, of 18px, the
-  text of 15px aligned left, and a button, Undo or the folder of a move, in the
-  accent and the 600 weight with no ground, 40px tall and centered on the
-  pill's height.
+  a note, a file and the editor: a pill 8px over the bar of a list or of a
+  note, or over the edge of the screen where there is none, in the middle and
+  as wide as its content, never wider than the screen less 16px at each side. A
+  toast across the whole row over the bar of a list and one in the middle over
+  a note's bar were two shapes for one thing. It is at least 48px high with
+  24px corners, on the fill of the capsule with the fainter line of a group,
+  `capsuleBorderGrouped`, and a shadow of its own, `toastPhone`. Left to right
+  it holds a check in `toastSuccess`, or a warning sign, of 18px, the text of
+  15px aligned left, and a button, Undo or the folder of a move, in the accent
+  and the 600 weight with no ground, 40px tall and centered on the pill's
+  height.
 - A long text wraps to a second line and is cut with an ellipsis after it, and
   the button stays at the right; there is no close button.
 - A name in the text stands in typographic quotes, as on a desktop.
@@ -337,11 +351,11 @@ How the app works on a phone.
 - On a phone a screen opened slides in from the right and fades in, and one
   gone back to slides in from the left with no fade, as an app moves its
   screens, on an even ease-out of 300ms: the curve before put most of the way
-  into the first frames, and the screen seemed to jump into place; a tab is
-  switched to with no move, and the way up moves back, its address compared as
-  the names it spells, as the way back in the history compares it: compared as
-  written, a folder whose address the history wrote in another way came up with
-  no move.
+  into the first frames, and the screen seemed to jump into place; `/profile`
+  opens the root with no move, and the way up moves back, its address compared
+  as the names it spells, as the way back in the history compares it: compared
+  as written, a folder whose address the history wrote in another way came up
+  with no move.
 - The way up goes back in the history when the page before is the folder above,
   and pushes the folder only when it is not: a pushed folder left the note
   behind it, and the back of the browser or of Android opened the note again.
@@ -392,9 +406,11 @@ How the app works on a phone.
   does, as an app's swipe goes where its back button says. Back in the history
   it went to the page before, the Recent list of a note opened from there,
   while the bar said the folder.
-- On the root, on Recent and on Profile there is no way up and no swipe, and
-  the root is known from the address too: the bar still shows the folder before
-  while the root loads, and a swipe then opened the root once more.
+- On the root there is no way up and no swipe, and the root is known from the
+  address too: the bar still shows the folder before while the root loads, and
+  a swipe then opened the root once more.
+- Recent goes up to the root by its way up and by the swipe: with no tab bar it
+  had no other way out.
 - A note or a folder is known from its address as well: a folder opened from
   the root showed the root's bar while it loaded, and a swipe then did nothing.
 - A short or slow drag puts the page back, and so does a second finger or a
@@ -441,7 +457,8 @@ How the app works on a phone.
   spinner only on a screen with no list, the screen stayed empty until the
   folder came, and placed above a long list scrolled down, the spinner was off
   the screen.
-- A tab tapped while the copy leaves goes after the way back and stays.
+- A tap on the bar at the bottom while the copy leaves acts after the way back:
+  the profile sheet or the search opens over the folder gone back to.
 - A touch at the edge while a page is still leaving starts nothing, as on iOS:
   it canceled the leave before it, whose way back then never came, so quick
   swipes climbed one level for five, and the page jumped back to the finger. So
@@ -477,8 +494,8 @@ How the app works on a phone.
   own and asks nothing again, unless the question went to the copy kept offline
   and the app is online again, or a change came since, or the drag was given
   up, or the swipe was let go more than three seconds before: a folder that
-  never came, as a tab was tapped while it loaded, left its question for a
-  later visit. The answer is not kept for later, so a folder never comes back
+  never came, as another page was opened while it loaded, left its question for
+  a later visit. The answer is not kept for later, so a folder never comes back
   with a name already renamed or deleted, and a refused question sends nobody
   to sign in.
 - The swipe never starts under a dialog, a sheet or a menu, nor in the editor,
@@ -510,10 +527,10 @@ How the app works on a phone.
 ## The run screen
 
 - The run screen of an HTML app is one bar on top and the frame under it to the
-  bottom of the screen: no tab bar and no swipe back from the edge, since the
-  screen is outside the layout that owns them and a swipe over the frame
-  belongs to the app. The bar is fixed to the top, as the topbar of the other
-  screens is, and adds the safe areas of the status bar and the sides; in the
-  flow of the page Safari blurred it ([quirks](../quirks.md#ios-and-safari)).
-  Its buttons are the 44px of a tap ([touch](touch.md)). Back is the way out.
-  See [pages](pages.md#an-html-app).
+  bottom of the screen: no bar at the bottom and no swipe back from the edge,
+  since the screen is outside the layout that owns them and a swipe over the
+  frame belongs to the app. The bar is fixed to the top, as the topbar of the
+  other screens is, and adds the safe areas of the status bar and the sides; in
+  the flow of the page Safari blurred it
+  ([quirks](../quirks.md#ios-and-safari)). Its buttons are the 44px of a tap
+  ([touch](touch.md)). Back is the way out. See [pages](pages.md#an-html-app).

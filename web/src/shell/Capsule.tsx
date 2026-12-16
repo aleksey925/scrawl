@@ -9,7 +9,7 @@ import classes from './Capsule.module.css';
 export interface CapsuleProps {
   testId: string;
   label: string;
-  kind: 'tabs' | 'actions';
+  kind: 'actions';
   children: ReactNode;
 }
 
@@ -71,5 +71,3 @@ export function CapsuleAction(props: CapsuleActionProps): JSX.Element {
     </button>
   );
 }
-
-export const capsuleClasses = classes;

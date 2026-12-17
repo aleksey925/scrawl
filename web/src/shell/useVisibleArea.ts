@@ -4,8 +4,21 @@ function layoutHeight(): number {
   return Math.max(window.innerHeight, document.documentElement.clientHeight);
 }
 
+const keyboardLeast = 150;
+
+let tallest = { width: 0, height: 0 };
+
+function tallestHeight(): number {
+  const height = layoutHeight();
+  if (window.innerWidth !== tallest.width || height > tallest.height) {
+    tallest = { width: window.innerWidth, height };
+  }
+  return tallest.height;
+}
+
 export function keyboardShown(view: VisualViewport): boolean {
-  return layoutHeight() - view.height > 1;
+  const tallestSeen = tallestHeight();
+  return layoutHeight() - view.height > 1 || tallestSeen - view.height > keyboardLeast;
 }
 
 interface VisibleArea {

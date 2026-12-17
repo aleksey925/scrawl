@@ -88,6 +88,11 @@ words; the fact itself is written here.
   still in all but one of 456 frames. `interactive-widget=resizes-content` does
   not shrink the page there: `clientHeight` stays 873 with the visible
   height 459. [Phone](ui/phone.md)
+- In December 2026 an app on the home screen of an iPhone, typed on with
+  Gboard, put the search card 34px over the visible area, the room of the home
+  indicator: the keyboard was missed, so the window and the page had shrunk to
+  the visible height with it. Not measured on the phone, worked out from a
+  screenshot. [Phone](ui/phone.md)
 - With the keyboard up, a scrolling box as tall as the page runs under the
   keys, and a drag in it moves either the box or the visible area across the
   page. [Editor](ui/editor.md)

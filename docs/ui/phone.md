@@ -197,8 +197,12 @@ How the app works on a phone.
   app on the home screen of an iPhone shrinks the window with the keyboard and
   pans the visible area to the bottom of the page, so a check that the visible
   area ends above the bottom missed the keyboard, and the card kept the room of
-  the home indicator, about 40px over the keys. With the keyboard up the card
-  leaves no room for the home indicator, which the keyboard covers.
+  the home indicator, about 40px over the keys. It also counts as up when the
+  visible area is more than 150px shorter than the tallest page seen at the
+  same width: the window and the page can both shrink with the keyboard
+  ([quirks](../quirks.md#phones-and-touch-screens)), and the first check then
+  missed it, with the same 40px gap. With the keyboard up the card leaves no
+  room for the home indicator, which the keyboard covers.
 - While the find card is open the note is a screen of its own, the way the
   editor is: the bar on top, the note and the card under it take the visible
   area, the page stops scrolling and the note scrolls inside, by a finger or to

@@ -220,8 +220,16 @@ function editorFit(page) {
 
 async function fakeVisibleArea(page) {
     await page.addInitScript(() => {
+        const realHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight').get;
+        let height;
         const view = Object.assign(new EventTarget(), {
-            offsetTop: 0, offsetLeft: 0, width: window.innerWidth, height: window.innerHeight, scale: 1,
+            offsetTop: 0, offsetLeft: 0, width: window.innerWidth, scale: 1,
+        });
+        Object.defineProperty(view, 'height', {
+            get: () => height ?? realHeight.call(window),
+            set: (value) => {
+                height = value;
+            },
         });
         Object.defineProperty(window, 'visualViewport', {value: view, configurable: true});
     });
@@ -6096,7 +6104,11 @@ test.describe('mobile', () => {
             await fakeVisibleArea(page);
         });
 
-        for (const [shrinks, way] of [[false, 'the window keeps its height'], [true, 'the window shrinks and the visible area is panned to the bottom']]) {
+        for (const [shrinks, way] of [
+            [undefined, 'the window keeps its height'],
+            ['window', 'the window shrinks and the visible area is panned to the bottom'],
+            ['page', 'the window and the page shrink to the visible area'],
+        ]) {
         for (const [name, open, card] of [
             ['the search card', async (page) => {
                 await page.goto(routes.home());
@@ -6109,13 +6121,22 @@ test.describe('mobile', () => {
         ]) {
             test(`${name} stands 8px over the keyboard, with no room for the home indicator under it, when ${way}`, async ({page}) => {
                 // arrange
-                if (shrinks) {
-                    await page.addInitScript(() => {
+                if (shrinks !== undefined) {
+                    await page.addInitScript((pageToo) => {
                         Object.defineProperty(window, 'innerHeight', {
                             get: () => window.visualViewport.height,
                             configurable: true,
                         });
-                    });
+                        if (pageToo) {
+                            const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
+                            Object.defineProperty(Element.prototype, 'clientHeight', {
+                                get() {
+                                    return this === document.documentElement ? window.visualViewport.height : own.get.call(this);
+                                },
+                                configurable: true,
+                            });
+                        }
+                    }, shrinks === 'page');
                 }
                 await open(page);
                 await expect(page.getByTestId(card)).toBeVisible();
@@ -6125,7 +6146,7 @@ test.describe('mobile', () => {
                 const restingGap = height - (await boxOf(page, card)).bottom;
 
                 // act
-                const pan = shrinks ? keyboard : 0;
+                const pan = shrinks === 'window' ? keyboard : 0;
                 await moveVisibleArea(page, pan, height - keyboard);
                 const overKeyboard = pan + height - keyboard - (await boxOf(page, card)).bottom;
                 await moveVisibleArea(page, 0, height);

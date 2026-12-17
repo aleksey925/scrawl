@@ -314,8 +314,10 @@ words; the fact itself is written here.
 - Mermaid writes its svg as HTML, not XML: a label is HTML in a
   `foreignObject`, and a `<br/>` in it comes out as an unclosed `<br>`, so the
   reader parses the svg as HTML; as XML it fails.
-- Mermaid 12 takes `flowchart.htmlLabels` only for the labels of edges: a node
-  label stays HTML, so `false` there gives a diagram two kinds of label.
+- In mermaid 12 `flowchart.htmlLabels` is the fallback of the global
+  `htmlLabels` for every diagram type: edges, subgraph titles, notes and the
+  labels of state, class and ER diagrams read it, but a plain node label reads
+  only the global one. So `false` there gives a diagram two kinds of label.
   `class.htmlLabels` is read by nothing.
 - PlantUML with Viz loaded but its wasm refused draws every Graphviz diagram as
   a crash picture. It falls back to Smetana only when `PLANTUML_VIZ` has no

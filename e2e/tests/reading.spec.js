@@ -73,6 +73,7 @@ test.describe('reading', () => {
     });
 
     test.afterEach(() => {
+        removeFixture(DIAGRAM);
         removeFixture(DIAGRAM_VIEWER);
         removeFixture(EMPHASIS);
         removeFixture(LAYOUT);
@@ -1206,23 +1207,20 @@ test.describe('reading', () => {
 
         // assert
         expect(offset).toBeLessThan(2);
-
-        removeFixture(DIAGRAM);
     });
 
-    test('a diagram label with a line break is drawn on two lines', async ({page}) => {
+    test('a diagram label with a line break is drawn on two lines, on a node as on an edge', async ({page}) => {
         // arrange
-        writeFixture(DIAGRAM, '# Diagram\n\n```mermaid\nflowchart LR\n    A["first<br/>second"] --> B[("third<br/>fourth")]\n```\n');
+        writeFixture(DIAGRAM, '# Diagram\n\n```mermaid\nflowchart LR\n    A["first<br/>second"] -->|"one<br/>two"| B[("third<br/>fourth")]\n```\n');
 
         // act
         await page.goto(routes.doc(DIAGRAM));
 
         // assert
-        const labels = page.getByTestId('doc').locator('.md-diagram[data-state="done"] svg .nodeLabel');
-        await expect(labels).toHaveCount(2);
-        expect(await labels.allInnerTexts()).toEqual(['first\nsecond', 'third\nfourth']);
-
-        removeFixture(DIAGRAM);
+        const svg = page.getByTestId('doc').locator('.md-diagram[data-state="done"] svg');
+        const labels = svg.locator('foreignObject .nodeLabel, foreignObject .edgeLabel');
+        await expect(labels).toHaveCount(3);
+        expect((await labels.allInnerTexts()).sort()).toEqual(['first\nsecond', 'one\ntwo', 'third\nfourth']);
     });
 
     test('the sidebar hides on demand and stays hidden', async ({page}) => {

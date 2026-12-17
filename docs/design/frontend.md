@@ -504,6 +504,9 @@ How the react app in `web/` is built, shipped and wired.
 - A mermaid svg with `width="100%"` gets the number of its `max-width` as its
   width ([quirks](../quirks.md#mermaid-plantuml-and-katex)), so every diagram
   has a real width, in the note and in the viewer.
+- A mermaid svg is parsed as HTML, not XML, and the config sets no
+  `htmlLabels`, so every label is HTML, on an edge as on a node
+  ([quirks](../quirks.md#mermaid-plantuml-and-katex)).
 - PlantUML loads a library file as a script from an address relative to its own
   chunk, `../../plantuml/` in the app and `plantuml/` beside the scripts of a
   site, so the same chunk finds it under any path the app or the site is served

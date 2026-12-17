@@ -100,11 +100,11 @@ function repairActors(svg: SVGElement, text: string): void {
 }
 
 function parseMermaidSvg(svg: string): SVGElement {
-  const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
-  if (parsed.querySelector('parsererror') !== null) {
+  const parsed = new DOMParser().parseFromString(svg, 'text/html').body.firstElementChild;
+  if (!(parsed instanceof SVGSVGElement)) {
     throw new Error('mermaid returned invalid svg');
   }
-  return document.importNode(parsed.documentElement, true) as unknown as SVGElement;
+  return document.importNode(parsed, true);
 }
 
 function giveRealWidth(svg: SVGElement): void {
@@ -198,8 +198,8 @@ function mermaidConfig(dark: boolean): { config: MermaidConfig; text: string } {
         noteBorderColor: warning,
         noteTextColor: text,
       },
-      flowchart: { htmlLabels: false, useMaxWidth: false },
-      class: { htmlLabels: false, useMaxWidth: false },
+      flowchart: { useMaxWidth: false },
+      class: { useMaxWidth: false },
       sequence: { useMaxWidth: false },
       state: { useMaxWidth: false },
       er: { useMaxWidth: false },

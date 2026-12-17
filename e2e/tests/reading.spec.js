@@ -1210,6 +1210,21 @@ test.describe('reading', () => {
         removeFixture(DIAGRAM);
     });
 
+    test('a diagram label with a line break is drawn on two lines', async ({page}) => {
+        // arrange
+        writeFixture(DIAGRAM, '# Diagram\n\n```mermaid\nflowchart LR\n    A["first<br/>second"] --> B[("third<br/>fourth")]\n```\n');
+
+        // act
+        await page.goto(routes.doc(DIAGRAM));
+
+        // assert
+        const labels = page.getByTestId('doc').locator('.md-diagram[data-state="done"] svg .nodeLabel');
+        await expect(labels).toHaveCount(2);
+        expect(await labels.allInnerTexts()).toEqual(['first\nsecond', 'third\nfourth']);
+
+        removeFixture(DIAGRAM);
+    });
+
     test('the sidebar hides on demand and stays hidden', async ({page}) => {
         // arrange
         const burger = page.getByTestId('topbar-burger');

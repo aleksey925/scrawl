@@ -311,6 +311,12 @@ words; the fact itself is written here.
   inline-block frame such an svg is drawn 300px wide in Chromium and Firefox,
   so the reader puts the `max-width` number into `width` and drops the inline
   style.
+- Mermaid writes its svg as HTML, not XML: a label is HTML in a
+  `foreignObject`, and a `<br/>` in it comes out as an unclosed `<br>`, so the
+  reader parses the svg as HTML; as XML it fails.
+- Mermaid 12 takes `flowchart.htmlLabels` only for the labels of edges: a node
+  label stays HTML, so `false` there gives a diagram two kinds of label.
+  `class.htmlLabels` is read by nothing.
 - PlantUML with Viz loaded but its wasm refused draws every Graphviz diagram as
   a crash picture. It falls back to Smetana only when `PLANTUML_VIZ` has no
   `instance`, so a failed start sets it to an empty object: left unset, a

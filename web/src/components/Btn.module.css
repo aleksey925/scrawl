@@ -88,12 +88,7 @@
   --btn-press: color-mix(in srgb, var(--scrawl-text) 10%, var(--scrawl-popover));
 }
 
-.btn[data-variant='ghost'] {
-  --btn-fg: var(--scrawl-text);
-}
-
 .btn[data-variant='ghost'][data-icon-only='true'] {
-  --btn-fg: var(--scrawl-icon-secondary);
   --btn-icon: 18px;
 }
 

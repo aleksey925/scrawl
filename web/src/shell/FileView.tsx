@@ -8,6 +8,7 @@ import { EmptyState } from '../components/EmptyState';
 import { absoluteTime, fileSize, shortTime } from '../components/formats';
 import { Page, PageTitle } from '../components/Page';
 import { FieldMenuItem, menuRectOf, PopupMenu } from '../components/PopupMenu';
+import { useTouchScreen } from '../components/TapGuard';
 import {
   IconDots, IconDownload, IconEdit, IconFileOff, IconHistory, IconLink, IconMoveTo, IconPencil, IconPlay, IconTrash,
 } from '../icons';
@@ -94,6 +95,7 @@ function Picture({ file, raw }: { file: FilePageResponse; raw: string }): JSX.El
   const scale = size === undefined || size.width === 0 ? 1 : Math.max(1, Math.floor(smallPicture / Math.max(size.width, size.height)));
   const type = file.name.replace(/^.*\./, '').toUpperCase();
   const closeViewer = useRef<(() => void) | null>(null);
+  const touch = useTouchScreen();
   useEffect(
     () => () => {
       closeViewer.current?.();
@@ -125,7 +127,7 @@ function Picture({ file, raw }: { file: FilePageResponse; raw: string }): JSX.El
         />
       </button>
       <p className={classes.hint}>
-        Click the picture to see it full size.
+        {touch ? 'Tap' : 'Click'} the picture to see it full size.
       </p>
     </>
   );

@@ -39,18 +39,19 @@ opens over them.
   the actions only where the space records versions. Edit, History and Run are
   ghost buttons of 28px, 44px on touch, with an 18px icon, and Edit is a word,
   as a short verb is ([frontend](../design/frontend.md#buttons)). A file's
-  Download and `⋯` are ghost icon buttons too. In a writable remote space the
-  sync control is always first in the topbar's group at the right, in the
-  reader and the editor, just before the page's "Edited" date or the editor's
-  save state, as Google Docs keeps its saved cloud by the document: when the
-  note last changed and whether that change reached the remote read as one
-  status. The control says where the person's changes are: a gray spinner while
-  they are on their way, a gray cloud with a check once all is sent, an orange
-  crossed cloud when something is not sent or not synced, and an orange warning
-  sign when a person must act, because of a conflict with the remote or the
-  remote refused its token. A read-only or local space shows the control only
-  when something is wrong. The calm states have no word, so a save does not
-  make the bar jump, and the problem states add one on a wide screen: Not
+  Download and `⋯` are ghost icon buttons too. Every action is in the text
+  color, and only the "Edited" date is gray, as in Notion. In a writable remote
+  space the sync control is always first in the topbar's group at the right, in
+  the reader and the editor, just before the page's "Edited" date or the
+  editor's save state, as Google Docs keeps its saved cloud by the document:
+  when the note last changed and whether that change reached the remote read as
+  one status. The control says where the person's changes are: a gray spinner
+  while they are on their way, a gray cloud with a check once all is sent, an
+  orange crossed cloud when something is not sent or not synced, and an orange
+  warning sign when a person must act, because of a conflict with the remote or
+  the remote refused its token. A read-only or local space shows the control
+  only when something is wrong. The calm states have no word, so a save does
+  not make the bar jump, and the problem states add one on a wide screen: Not
   synced, No connection, Conflict, Access refused. The editor of a phone has no
   sync control: the bar there is the way back, the name with the save state and
   Save, a problem of the space is the banner over the text, and Save leads to

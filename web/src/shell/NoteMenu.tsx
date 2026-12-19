@@ -1,7 +1,8 @@
-import { ActionIcon, Menu, Text } from '@mantine/core';
+import { Menu, Text } from '@mantine/core';
 import { useState, type JSX } from 'react';
 
 import type { DocumentResponse } from '../api/types';
+import { Btn } from '../components/Btn';
 import { absoluteTime } from '../components/formats';
 import { FieldMenuItem, menuRectOf, PopupMenu } from '../components/PopupMenu';
 import { SheetNote } from '../components/Sheet';
@@ -49,9 +50,7 @@ export function NoteMenu({ doc }: { doc: DocumentResponse }): JSX.Element {
   return (
     <PopupMenu position="bottom-end" width={260} withinPortal opened={opened} onChange={setOpened}>
       <Menu.Target>
-        <ActionIcon data-testid="note-menu" variant="subtle" color="gray" size="lg" aria-label="More actions">
-          <IconDots size={layout.iconSize} />
-        </ActionIcon>
+        <Btn variant="ghost" icon={IconDots} label="More actions" testId="note-menu" />
       </Menu.Target>
       <Menu.Dropdown data-testid="note-menu-dropdown">
         <PageWidthControl divided />

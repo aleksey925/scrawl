@@ -426,10 +426,10 @@ How the react app in `web/` is built, shipped and wired.
 - A `Btn` has four variants. Primary is filled with the accent and takes the
   theme's `accentStrong` under the pointer
   (`--mantine-color-accent-filled-hover`). Secondary is the popover's ground
-  with a thin ring of the border color. Ghost has no ground until hovered.
-  Danger is red text with the ring of secondary. A disabled one fades to 0.4.
-  The focus ring is the one of the chrome, from `global.css`, so `Btn` draws
-  none of its own.
+  with a thin ring of the border color. Ghost has no ground until hovered and
+  draws its text and icon in the text color. Danger is red text with the ring
+  of secondary. A disabled one fades to 0.4. The focus ring is the one of the
+  chrome, from `global.css`, so `Btn` draws none of its own.
 - Two sizes: `sm`, 28px, and `md`, 32px. Under `@media (pointer: coarse)` every
   size is 44px, with 15px text and 10px corners, so a phone needs no props of
   its own. The icon is 16px, and 18px on a ghost button with no text (22px on

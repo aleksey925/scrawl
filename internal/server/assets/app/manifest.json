@@ -30,8 +30,8 @@
       "_naming.js",
       "_Hint.js",
       "_useVisibleArea.js",
-      "_icons.js",
-      "index.html"
+      "_PopupMenu.js",
+      "_icons.js"
     ],
     "css": [
       "assets/Btn.css"
@@ -58,6 +58,7 @@
       "_AsyncContent.js",
       "_EmptyState.js",
       "_useVisibleArea.js",
+      "_PopupMenu.js",
       "_PressRow.module.js",
       "_icons.js",
       "_platform.js",
@@ -109,6 +110,7 @@
       "_EmptyState.js",
       "_useVisibleArea.js",
       "_client.js",
+      "_PopupMenu.js",
       "_icons.js",
       "_platform.js",
       "index.html",
@@ -128,6 +130,23 @@
     "name": "Picker.module",
     "css": [
       "assets/Picker.css"
+    ]
+  },
+  "_PopupMenu.css": {
+    "file": "assets/PopupMenu.css",
+    "src": "_PopupMenu.css"
+  },
+  "_PopupMenu.js": {
+    "file": "assets/PopupMenu.js",
+    "name": "PopupMenu",
+    "imports": [
+      "_rolldown-runtime.js",
+      "_naming.js",
+      "_screenMotion.js",
+      "_icons.js"
+    ],
+    "css": [
+      "assets/PopupMenu.css"
     ]
   },
   "_PressRow.css": {
@@ -214,6 +233,7 @@
       "_storage.js",
       "_client.js",
       "_screenMotion.js",
+      "_PopupMenu.js",
       "_icons.js",
       "_platform.js",
       "_diagramSvg.js",
@@ -781,6 +801,7 @@
       "_client.js",
       "_errors.js",
       "_screenMotion.js",
+      "_PopupMenu.js",
       "_icons.js",
       "_platform.js"
     ],
@@ -2687,6 +2708,7 @@
       "_client.js",
       "_errors.js",
       "_screenMotion.js",
+      "_PopupMenu.js",
       "_icons.js",
       "_platform.js",
       "index.html",
@@ -2912,10 +2934,12 @@
       "_naming.js",
       "_EmptyState.js",
       "_useVisibleArea.js",
+      "_PopupMenu.js",
       "_PressRow.module.js",
       "_icons.js",
       "index.html",
-      "_recentNotes.js"
+      "_recentNotes.js",
+      "_Btn.js"
     ],
     "css": [
       "assets/RecentPage.css"
@@ -2975,6 +2999,7 @@
     "imports": [
       "_rolldown-runtime.js",
       "_naming.js",
+      "_PopupMenu.js",
       "_icons.js",
       "index.html",
       "_Picker.module.js"

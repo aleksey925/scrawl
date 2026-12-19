@@ -37,7 +37,9 @@
   }
 
   :global(:root[data-find-screen]),
-  :global(:root[data-find-screen]) :global(body) {
+  :global(:root[data-find-screen]) :global(body),
+  :global(:root[data-search-screen]),
+  :global(:root[data-search-screen]) :global(body) {
     height: 100%;
     overflow: hidden;
   }

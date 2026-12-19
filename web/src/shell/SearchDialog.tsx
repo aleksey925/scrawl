@@ -22,13 +22,30 @@ import picker from './Picker.module.css';
 import classes from './Search.module.css';
 import { hintOf, SearchResults, targetsOf } from './SearchResults';
 import { altKey, keysLabel } from './shortcuts';
-import { useFullScreenStyle } from './useVisibleArea';
+import { followVisibleArea } from './useVisibleArea';
 
 const debounceMs = 200;
 const resultLimit = 30;
 
 const settingsKey = 'scrawl.search.settings';
 const defaultSettings: SearchSettings = { ...noOptions, titles: false };
+
+const screenAttribute = 'data-search-screen';
+
+function pinScreen(screen: HTMLDivElement | null): (() => void) | undefined {
+  if (screen === null) {
+    return undefined;
+  }
+  const root = document.documentElement;
+  const scrolled = window.scrollY;
+  root.setAttribute(screenAttribute, '');
+  const unfollow = followVisibleArea(screen);
+  return () => {
+    unfollow();
+    root.removeAttribute(screenAttribute);
+    window.scrollTo({ top: scrolled, behavior: 'instant' });
+  };
+}
 
 interface Answer {
   query?: string;
@@ -46,7 +63,6 @@ export interface SearchDialogProps {
 export function SearchDialog({ initial, offline, onClose }: SearchDialogProps): JSX.Element {
   const navigate = useNavigate();
   const phone = useBelow(layoutBreakpoints.phone);
-  const screenStyle = useFullScreenStyle(phone);
   const { notes: recent, clear: clearRecent } = useRecentNotes();
   const [text, setText] = useState(initial);
   const [settings, setSettings] = useState<SearchSettings>(() => storedOptions(settingsKey, defaultSettings));
@@ -243,7 +259,7 @@ export function SearchDialog({ initial, offline, onClose }: SearchDialogProps): 
           data-testid="search-dialog"
           data-offline={offline ? 'true' : 'false'}
           className={classes.screen}
-          style={screenStyle}
+          ref={pinScreen}
         >
           {body}
           {stats !== false && (

@@ -211,6 +211,12 @@ How the app works on a phone.
   scrolled with the keyboard up moved the visible area across it, and the card
   and the bar on top jumped on every scroll, by up to 70px
   ([quirks](../quirks.md#phones-and-touch-screens)).
+- The search holds the page still the same way: the page under it stops
+  scrolling, the screen takes the visible area, and only the list above the
+  card scrolls. Cancel puts the page back where it was scrolled. The search
+  followed the visible area through React, a frame late, and with the keyboard
+  up its card shook by 10-20px while the cursor of iOS stood apart from the
+  field.
 - Opening and closing the card keep the line being read where it was, and a
   wider screen keeps its find bar at the top and the page scrolling.
 - The steps up and down and Aa, ab, .\* and ≈ leave the focus in the field, so

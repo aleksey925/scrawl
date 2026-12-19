@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
+import { useLayoutEffect, type RefObject } from 'react';
 
 function layoutHeight(): number {
   return Math.max(window.innerHeight, document.documentElement.clientHeight);
@@ -19,58 +19,6 @@ function tallestHeight(): number {
 export function keyboardShown(view: VisualViewport): boolean {
   const tallestSeen = tallestHeight();
   return layoutHeight() - view.height > 1 || tallestSeen - view.height > keyboardLeast;
-}
-
-interface VisibleArea {
-  height: number;
-  top: number;
-  keyboard: boolean;
-}
-
-function areaOf(): VisibleArea {
-  const view = window.visualViewport;
-  if (view === null) {
-    return { height: window.innerHeight, top: 0, keyboard: false };
-  }
-  return { height: view.height, top: view.offsetTop, keyboard: keyboardShown(view) };
-}
-
-function useVisibleArea(active: boolean): VisibleArea | undefined {
-  const [area, setArea] = useState<VisibleArea | undefined>(undefined);
-
-  useEffect(() => {
-    if (!active) {
-      setArea(undefined);
-      return undefined;
-    }
-    const view = window.visualViewport;
-    const update = (): void => {
-      const next = areaOf();
-      setArea((prev) => (prev?.height === next.height && prev.top === next.top && prev.keyboard === next.keyboard ? prev : next));
-    };
-    update();
-    view?.addEventListener('resize', update);
-    view?.addEventListener('scroll', update);
-    return () => {
-      view?.removeEventListener('resize', update);
-      view?.removeEventListener('scroll', update);
-    };
-  }, [active]);
-
-  return area;
-}
-
-export function useFullScreenStyle(active: boolean): CSSProperties | undefined {
-  const area = useVisibleArea(active);
-  if (!active) {
-    return undefined;
-  }
-  return {
-    maxHeight: 'none',
-    height: area === undefined ? '100dvh' : area.height,
-    transform: `translateY(${area?.top ?? 0}px)`,
-    '--scrawl-screen-foot': area?.keyboard === true ? '0px' : 'env(safe-area-inset-bottom, 0px)',
-  } as CSSProperties;
 }
 
 export function followKeyboardArea(prefix: string, onFollow?: (keyboard: boolean) => void): () => void {

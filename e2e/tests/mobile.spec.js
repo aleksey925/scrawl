@@ -4198,6 +4198,68 @@ test.describe('mobile', () => {
         await expect(page).toHaveURL(atHome());
     });
 
+    test('the open search holds the page still, and Cancel gives back the place the list was scrolled to', async ({page}) => {
+        // arrange
+        const folder = 'e2e-mobile/long-under-search';
+        const names = Array.from({length: 30}, (_, index) => `row-${String(index).padStart(2, '0')}`);
+        names.forEach((stem) => writeFixture(`${folder}/${stem}.md`, `# ${stem}\n`));
+        await page.goto(MAIN.url.dir(folder));
+        await expect(page.getByTestId('dir-row')).toHaveCount(names.length);
+        await page.evaluate(() => window.scrollTo({top: 400, behavior: 'instant'}));
+        const scrolled = await page.evaluate(() => window.scrollY);
+
+        // act
+        await page.getByTestId('bar-search').tap();
+        await expect(page.getByTestId('search-input')).toBeFocused();
+        const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+        await page.getByTestId('search-close').tap();
+        await expect(page.getByTestId('search-dialog')).toHaveCount(0);
+
+        // assert
+        expect({room, back: await page.evaluate(() => window.scrollY)}).toEqual({room: 0, back: scrolled});
+    });
+
+    test('a note opened from the search over a scrolled list starts at its top', async ({page}) => {
+        // arrange
+        const folder = 'e2e-mobile/long-to-note';
+        const names = Array.from({length: 30}, (_, index) => `row-${String(index).padStart(2, '0')}`);
+        names.forEach((stem) => writeFixture(`${folder}/${stem}.md`, `# ${stem}\n\n${'A line of text.\n\n'.repeat(60)}`));
+        await page.goto(MAIN.url.doc(`${folder}/row-00.md`));
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.goto(MAIN.url.dir(folder));
+        await expect(page.getByTestId('dir-row')).toHaveCount(names.length);
+        await page.evaluate(() => window.scrollTo({top: 400, behavior: 'instant'}));
+        await page.getByTestId('bar-search').tap();
+
+        // act
+        await page.getByTestId('search-recent-item').first().tap();
+
+        // assert
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    });
+
+    test('the search card stays right over a phone keyboard while the visible area pans, in the same event', async ({page}) => {
+        // arrange
+        await fakeVisibleArea(page);
+        await page.goto(routes.home());
+        await page.getByTestId('bar-search').tap();
+        await expect(page.getByTestId('search-card')).toBeVisible();
+        const {height} = page.viewportSize();
+        const keyboard = 300;
+        const pan = 120;
+
+        // act
+        const placed = await page.evaluate(({keyboard, pan, height}) => {
+            Object.assign(window.visualViewport, {offsetTop: pan, height: height - keyboard});
+            window.visualViewport.dispatchEvent(new Event('scroll'));
+            return Math.round(document.querySelector('[data-testid="search-card"]').getBoundingClientRect().bottom);
+        }, {keyboard, pan, height});
+
+        // assert
+        expect(placed).toBe(pan + height - keyboard - 8);
+    });
+
     test('the search lists the notes opened last, the path under the title, and Clear empties the list', async ({page}) => {
         // arrange
         await page.goto(routes.doc(DOC));

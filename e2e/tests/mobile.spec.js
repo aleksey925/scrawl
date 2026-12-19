@@ -4206,27 +4206,36 @@ test.describe('mobile', () => {
         await page.goto(MAIN.url.dir(folder));
         await expect(page.getByTestId('dir-row')).toHaveCount(names.length);
         await page.evaluate(() => window.scrollTo({top: 400, behavior: 'instant'}));
-        const scrolled = await page.evaluate(() => window.scrollY);
+        const row = page.locator(`[data-testid=dir-row][data-path="${folder}/row-12.md"]`);
+        const placeOf = async () => ({
+            scrolled: await page.evaluate(() => window.scrollY),
+            row: Math.round((await row.boundingBox()).y),
+        });
+        const before = await placeOf();
 
         // act
         await page.getByTestId('bar-search').tap();
         await expect(page.getByTestId('search-input')).toBeFocused();
-        const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+        const open = {
+            room: await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
+            row: Math.round((await row.boundingBox()).y),
+        };
         await page.getByTestId('search-close').tap();
         await expect(page.getByTestId('search-dialog')).toHaveCount(0);
 
         // assert
-        expect({room, back: await page.evaluate(() => window.scrollY)}).toEqual({room: 0, back: scrolled});
+        expect({open, after: await placeOf()}).toEqual({open: {room: 0, row: before.row}, after: before});
     });
 
-    test('a note opened from the search over a scrolled list starts at its top', async ({page}) => {
+    test('a note opened from the search over a scrolled list starts at its top, also when it shows at once', async ({page}) => {
         // arrange
         const folder = 'e2e-mobile/long-to-note';
         const names = Array.from({length: 30}, (_, index) => `row-${String(index).padStart(2, '0')}`);
         names.forEach((stem) => writeFixture(`${folder}/${stem}.md`, `# ${stem}\n\n${'A line of text.\n\n'.repeat(60)}`));
-        await page.goto(MAIN.url.doc(`${folder}/row-00.md`));
-        await expect(page.getByTestId('doc')).toBeVisible();
         await page.goto(MAIN.url.dir(folder));
+        await page.locator(`[data-testid=dir-row][data-path="${folder}/row-00.md"]`).tap();
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.goBack();
         await expect(page.getByTestId('dir-row')).toHaveCount(names.length);
         await page.evaluate(() => window.scrollTo({top: 400, behavior: 'instant'}));
         await page.getByTestId('bar-search').tap();
@@ -6154,6 +6163,28 @@ test.describe('mobile', () => {
 
         // assert
         expect(placed.bottom).toBe(placed.visible - 8);
+    });
+
+    test('the find card keeps its place over the keyboard after a search opened over it is cancelled', async ({page}) => {
+        // arrange
+        await fakeVisibleArea(page);
+        await page.goto(routes.doc(DOC));
+        await page.getByTestId('note-bar-find').tap();
+        await expect(page.getByTestId('doc-find')).toBeVisible();
+        const {height} = page.viewportSize();
+        const keyboard = 300;
+        await moveVisibleArea(page, 0, height - keyboard);
+        const before = Math.round((await page.getByTestId('doc-find').boundingBox()).y);
+        await page.getByTestId('doc-find-input').evaluate((el) => el.blur());
+        await page.keyboard.press('ControlOrMeta+k');
+        await expect(page.getByTestId('search-card')).toBeVisible();
+
+        // act
+        await page.getByTestId('search-close').tap();
+        await expect(page.getByTestId('search-dialog')).toHaveCount(0);
+
+        // assert
+        expect(Math.round((await page.getByTestId('doc-find').boundingBox()).y)).toBe(before);
     });
 
     test.describe('with a home indicator', () => {

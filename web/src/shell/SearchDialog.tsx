@@ -22,7 +22,7 @@ import picker from './Picker.module.css';
 import classes from './Search.module.css';
 import { hintOf, SearchResults, targetsOf } from './SearchResults';
 import { altKey, keysLabel } from './shortcuts';
-import { followVisibleArea } from './useVisibleArea';
+import { followKeyboardArea } from './useVisibleArea';
 
 const debounceMs = 200;
 const resultLimit = 30;
@@ -32,18 +32,28 @@ const defaultSettings: SearchSettings = { ...noOptions, titles: false };
 
 const screenAttribute = 'data-search-screen';
 
+function addressOf(): string {
+  return window.location.pathname + window.location.search;
+}
+
 function pinScreen(screen: HTMLDivElement | null): (() => void) | undefined {
   if (screen === null) {
     return undefined;
   }
   const root = document.documentElement;
   const scrolled = window.scrollY;
+  const address = addressOf();
   root.setAttribute(screenAttribute, '');
-  const unfollow = followVisibleArea(screen);
+  document.body.scrollTop = scrolled;
+  const unfollow = followKeyboardArea('search', (keyboard) => {
+    screen.dataset.keyboard = keyboard ? 'true' : 'false';
+  });
   return () => {
     unfollow();
     root.removeAttribute(screenAttribute);
-    window.scrollTo({ top: scrolled, behavior: 'instant' });
+    if (addressOf() === address) {
+      window.scrollTo({ top: scrolled, behavior: 'instant' });
+    }
   };
 }
 

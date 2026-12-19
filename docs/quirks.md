@@ -243,6 +243,9 @@ words; the fact itself is written here.
   that is not set. [Look](ui/look.md)
 - Mantine writes a modal's transition inline, which outranks the stylesheet.
   [Pages](ui/pages.md)
+- While a mantine modal is open, its scroll lock (`react-remove-scroll`) gives
+  the body `position: relative !important`, so a rule that fixes the body needs
+  `!important` and a stronger selector. [Phone](ui/phone.md)
 - React writes an inline style again only when its value changes, so mantine
   sets a drawer's `transition-property` once. A `transition` set on it by hand
   replaced that for good, and the drawer then left, and came in, in one frame.

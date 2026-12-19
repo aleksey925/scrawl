@@ -213,10 +213,14 @@ How the app works on a phone.
   ([quirks](../quirks.md#phones-and-touch-screens)).
 - The search holds the page still the same way: the page under it stops
   scrolling, the screen takes the visible area, and only the list above the
-  card scrolls. Cancel puts the page back where it was scrolled. The search
-  followed the visible area through React, a frame late, and with the keyboard
-  up its card shook by 10-20px while the cursor of iOS stood apart from the
-  field.
+  card scrolls. The page keeps its look under the search as it comes in: the
+  body is fixed and scrolled inside to where the page was
+  ([quirks](../quirks.md#react-mantine-and-the-editor)). Cancel puts the page
+  back where it was scrolled, and a note opened from the search starts at its
+  top. The screen has variables of its own, so the editor or Find under it
+  keeps its place when the search closes. The search followed the visible area
+  through React, a frame late, and with the keyboard up its card shook by
+  10-20px while the cursor of iOS stood apart from the field.
 - Opening and closing the card keep the line being read where it was, and a
   wider screen keeps its find bar at the top and the page scrolling.
 - The steps up and down and Aa, ab, .\* and ≈ leave the focus in the field, so

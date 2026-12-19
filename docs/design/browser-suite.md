@@ -252,6 +252,20 @@ reading when a space starts in a state nobody expected.
   because `waitForLoadState('load')` answers for the page being left; a
   shortcut is pressed only after the bundle has mounted, because a key pressed
   before is lost; a phone's menu is measured only once it has finished growing.
+- A spec that fails the chunk of the diagram engine gets one reload of the
+  page, as the app takes a chunk that does not load for a stale bundle. It
+  waits for the diagram's error, which only the page after the reload shows,
+  and not for the network to go quiet: in a full run it once did not go quiet
+  for the whole test.
+- A delay the app waits before it shows something, like the 400ms of a hint, is
+  measured in the page, from the time of the event to the time the thing
+  appeared: a busy runner stretched a check of 250ms made from the test past
+  the 400ms.
+- A spec that scrolls a site's note it has just moved to presses a key first.
+  For a moment after a move the reader keeps putting the note at its top until
+  the person wheels, touches, points or types, and a scroll by script is none
+  of these. A wheel does not do: playwright returns before the wheel has
+  reached the page, and a late one moved the next note.
 - A spec that holds the chunk of a note's page or of the editor's sets the hold
   before the first `goto`: the app loads both while the browser is idle, and
   the browser keeps a module it has once loaded or failed to load, so a hold

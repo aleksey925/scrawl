@@ -8,7 +8,7 @@ import { afterPaint, leaveBack, planMotion } from '../components/screenMotion';
 import controls from '../controls.module.css';
 import { cameFrom } from '../historyTrail';
 import { IconChevronLeft } from '../icons';
-import { directoryUrl, isDocPath, isEditPath, isProfilePath, isRecentPath } from '../paths';
+import { directoryUrl, isDocPath, isEditPath, isProfilePath } from '../paths';
 import { usePlatform } from '../platform';
 import { pageScrolled, readingTop } from '../reader/findScreen';
 import { layout } from '../theme';
@@ -81,7 +81,6 @@ export function PhoneTopBar({ end, menu, actionsRef }: PhoneTopBarProps): JSX.El
   const { source, prefetch } = usePlatform();
   const editing = isEditPath(location.pathname);
   const atProfile = isProfilePath(location.pathname);
-  const tabRoot = atProfile || isRecentPath(location.pathname);
   const { scrolled, showTitle } = useScrolled(chrome.ownTitle);
   const navigate = useNavigate();
   const { renaming, commit } = usePageRenaming();
@@ -107,7 +106,7 @@ export function PhoneTopBar({ end, menu, actionsRef }: PhoneTopBarProps): JSX.El
   };
   const askUp = above === undefined || !prefetch ? undefined : () => prefetchDir(source, above);
   useSwipeBack(
-    editing || tabRoot || atRootOf(location.pathname, atRoot)
+    editing || atProfile || atRootOf(location.pathname, atRoot)
       ? null
       : () => {
           commit();
@@ -158,12 +157,7 @@ export function PhoneTopBar({ end, menu, actionsRef }: PhoneTopBarProps): JSX.El
             <span className={classes.homeName}>{space}</span>
           </span>
         )}
-        {atProfile && (
-          <span data-testid="topbar-tab-title" className={classes.tabTitle}>
-            Profile
-          </span>
-        )}
-        {!atRoot && !tabRoot && (
+        {!atRoot && !atProfile && (
           <Link
             data-testid="topbar-up"
             to={parent.url}

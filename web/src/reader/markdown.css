@@ -145,11 +145,11 @@
 
 .markdown-document > h1:first-child {
   margin-bottom: 6px;
+  padding-block: 0;
   color: var(--scrawl-text-emphasis);
-  font-size: 40px;
+  font-size: 36px;
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  line-height: 1.15;
   text-wrap: balance;
 }
 

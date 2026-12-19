@@ -8,12 +8,14 @@ import { useReadingCopy } from '../offline/connection';
 import { offlineMe, storedMe } from '../offline/source';
 import { documentPage, editPage, preloadPage } from '../pagePreloads';
 
+import { BottomBar, WriteRightProvider } from './BottomBar';
 import { preloadDialogs } from './dialogChunks';
 import { ReaderExtensionsProvider, type ReaderExtensions } from './extensions';
 import { FileActionsProvider } from './FileActions';
-import { NavProvider, useAccount } from './NavContext';
+import { NavProvider, useAccount, writableBy } from './NavContext';
 import { NetworkGate } from './NeedsNetwork';
 import { OfflineMark } from './OfflineMark';
+import { ProfileSheetProvider } from './ProfileSheet';
 import { ReaderLayout, type ReaderChrome } from './ReaderLayout';
 import { ResetProvider } from './ResetProvider';
 import { RowMenu } from './RowMenu';
@@ -22,7 +24,6 @@ import { SearchProvider } from './SearchProvider';
 import { SpaceAlerts } from './SpaceAlerts';
 import { SpaceMenu, useSpacesAhead } from './SpaceMenu';
 import { SyncControl } from './SyncControl';
-import { TabBar } from './TabBar';
 import { useMe, type MeState } from './useMe';
 
 const extensions: ReaderExtensions = { RowMenu, RunLink, filePages: true };
@@ -35,7 +36,7 @@ const chrome: ReaderChrome = {
       <SyncControl />
     </>
   ),
-  phoneBottom: <TabBar />,
+  phoneBottom: <BottomBar />,
 };
 
 export function AppLayout(): JSX.Element {
@@ -72,7 +73,9 @@ function AppProviders({ children }: { children: ReactNode }): JSX.Element {
   return (
     <ResetProvider>
       <FileActionsProvider>
-        <SearchProvider>{children}</SearchProvider>
+        <SearchProvider>
+          <ProfileSheetProvider>{children}</ProfileSheetProvider>
+        </SearchProvider>
       </FileActionsProvider>
     </ResetProvider>
   );
@@ -101,12 +104,16 @@ function SpaceNavProvider({ children }: { children: ReactNode }): JSX.Element {
   const live = useMe();
   const fromCopy = useReadingCopy();
   const stored = useStoredMe(fromCopy && live.me === undefined);
+  const me = fromCopy ? live.me ?? stored : live.me;
   const status = useMemo<MeState>(() => {
     if (!fromCopy) {
       return live;
     }
-    const me = live.me ?? stored;
     return { me: me === undefined ? undefined : offlineMe(me), refreshMe: live.refreshMe };
-  }, [fromCopy, live, stored]);
-  return <NavProvider status={status}>{children}</NavProvider>;
+  }, [fromCopy, live, me]);
+  return (
+    <WriteRightProvider value={me === undefined ? undefined : writableBy(me)}>
+      <NavProvider status={status}>{children}</NavProvider>
+    </WriteRightProvider>
+  );
 }

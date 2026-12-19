@@ -666,8 +666,9 @@ A few rules:
 
 `/` redirects to the first space, and the space's button at the foot of the
 sidebar opens a menu that switches to another one. On a phone the spaces are
-listed on the Profile tab. Everything else is shared: one login, one session,
-one set of API tokens, and a search that searches the space you are in.
+listed in Profile, which the round button at the left of the bottom bar opens.
+Everything else is shared: one login, one session, one set of API tokens, and a
+search that searches the space you are in.
 
 For full separation between spaces - separate users, separate processes - run
 one scrawl per folder behind a reverse proxy.

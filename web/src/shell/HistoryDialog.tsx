@@ -13,17 +13,18 @@ import {
 import { modals } from '@mantine/modals';
 import { useEffect, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
-import { api } from '../api/client';
+import { api, versionFileUrl } from '../api/client';
 import type { HistoryEntry, HistoryVersionResponse } from '../api/types';
 import { errorText, useApi, type AsyncState } from '../api/useApi';
 import { AsyncContent } from '../components/AsyncContent';
+import { Btn } from '../components/Btn';
 import { DialogActions, dialogActionsProps } from '../components/DialogActions';
 import { absoluteTime, versionTime } from '../components/formats';
 import { Hint } from '../components/Hint';
 import { Segmented, type SegmentedOption } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
 import { RenderedDiff, type DiffLayout } from '../diff/RenderedDiff';
-import { IconMaximize, IconMinimize } from '../icons';
+import { IconDownload, IconHistory, IconMaximize, IconMinimize, IconUndo } from '../icons';
 import { isMarkdown } from '../paths';
 import { scrollParent } from '../reader/scroll';
 import { localStore, readText, writeText } from '../storage';
@@ -93,79 +94,93 @@ function undoReason(entry: HistoryEntry, rev: string | undefined, noun: Noun): s
   return entry.kind === 'added' ? `This version created the ${noun}` : 'This version changed no text';
 }
 
-const undoHint = 'Takes out only this change. Later changes stay.';
-
-interface VersionActionsProps {
+interface VersionChoicesProps {
   noun: Noun;
   text: boolean;
   undoBlockedBy: string | undefined;
   restore: boolean;
   restoreBlockedBy: string | undefined;
   busy: boolean;
+  writable: boolean;
+  download: VersionDownload | undefined;
   onUndo: () => void;
   onRestore: () => void;
 }
 
-interface HintLine {
-  key: string;
-  text: ReactNode;
+interface VersionDownload {
+  href: string;
+  name: string;
 }
 
-function VersionActions({
+function versionDownload(state: AsyncState<HistoryVersionResponse | undefined>, rev: string): VersionDownload | undefined {
+  const data = state.data;
+  if (data?.rev !== rev || (data.type !== 'image' && data.type !== 'other') || data.after_size === undefined) {
+    return undefined;
+  }
+  if (data.max_size !== undefined && data.after_size > data.max_size) {
+    return undefined;
+  }
+  return { href: versionFileUrl(data.path, rev, 'after'), name: basenameOf(data.path) };
+}
+
+function blockedReasons(text: boolean, undoBlockedBy: string | undefined, restoreBlockedBy: string | undefined): string[] {
+  return [...new Set([text ? undoBlockedBy : undefined, restoreBlockedBy])].filter((reason) => reason !== undefined);
+}
+
+function VersionChoices({
   noun,
   text,
   undoBlockedBy,
   restore,
   restoreBlockedBy,
   busy,
+  writable,
+  download,
   onUndo,
   onRestore,
-}: VersionActionsProps): JSX.Element {
-  const undo = text && undoBlockedBy === undefined;
-  const restoreHint = `Brings the whole ${noun} back to this version.`;
-  const reasons = [...new Set([text ? undoBlockedBy : undefined, restoreBlockedBy])]
-    .filter((reason) => reason !== undefined)
-    .map((reason) => `${reason}.`);
-  const both = undo && restore;
-  const lines: HintLine[] = both
-    ? [
-        { key: 'undo', text: <><b>Undo</b> removes only this change.</> },
-        { key: 'restore', text: <><b>Restore</b> returns the whole {noun} to this version.</> },
-      ]
-    : [
-        ...(undo ? [{ key: 'undo', text: undoHint }] : []),
-        ...(restore ? [{ key: 'restore', text: restoreHint }] : []),
-        ...reasons.map((why) => ({ key: why, text: why })),
-      ];
+}: VersionChoicesProps): JSX.Element {
+  const undo = writable && text && undoBlockedBy === undefined;
+  const restoreShown = writable && restore;
+  const reasons = writable ? blockedReasons(text, undoBlockedBy, restoreBlockedBy) : [];
   return (
     <div className={classes.actions}>
-      {(undo || restore) && (
-        <div className={classes.actionRow}>
+      {(undo || restoreShown || download !== undefined) && (
+        <div className={classes.choices}>
           {undo && (
-            <button type="button" data-testid="version-undo" className={classes.action} disabled={busy} onClick={onUndo}>
-              {both ? 'Undo Change' : 'Undo This Change'}
-            </button>
+            <Btn variant="primary" size="md" icon={IconUndo} testId="version-undo" hint="Keeps every later change" disabled={busy} fullWidth onClick={onUndo}>
+              Undo only this change
+            </Btn>
           )}
-          {restore && (
-            <button
-              type="button"
-              data-testid="version-restore"
-              className={classes.action}
+          {restoreShown && (
+            <Btn
+              variant={undo ? 'secondary' : 'primary'}
+              size="md"
+              icon={IconHistory}
+              testId="version-restore"
+              hint={`Returns the whole ${noun} to this version`}
               disabled={busy}
+              fullWidth
               onClick={onRestore}
             >
-              {both ? 'Restore Version' : 'Restore This Version'}
-            </button>
+              Restore this version
+            </Btn>
+          )}
+          {download !== undefined && (
+            <Btn variant="secondary" size="md" icon={IconDownload} testId="version-download" fullWidth href={download.href} download={download.name}>
+              Download this version
+            </Btn>
           )}
         </div>
       )}
-      <p data-testid="history-actions-hint" className={classes.hint}>
-        {lines.map((entry) => (
-          <span key={entry.key} className={classes.hintLine}>
-            {entry.text}
-          </span>
-        ))}
-      </p>
+      {reasons.length > 0 && (
+        <p data-testid="history-actions-hint" className={classes.hint}>
+          {reasons.map((reason) => (
+            <span key={reason} className={classes.hintLine}>
+              {reason}.
+            </span>
+          ))}
+        </p>
+      )}
     </div>
   );
 }
@@ -564,18 +579,18 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                       <section data-testid="history-version" className={classes.cardDiff}>
                         <VersionDiff state={detail} rev={version.rev} mode={mode} layout={diffLayout} noun={noun} />
                       </section>
-                      {canWrite && (
-                        <VersionActions
-                          noun={noun}
-                          text={text}
-                          undoBlockedBy={undoBlockedBy}
-                          restore={restore}
-                          restoreBlockedBy={restoreBlockedBy}
-                          busy={busy}
-                          onUndo={() => askWrite('undo', version)}
-                          onRestore={() => askWrite('restore', version)}
-                        />
-                      )}
+                      <VersionChoices
+                        noun={noun}
+                        text={text}
+                        undoBlockedBy={undoBlockedBy}
+                        restore={restore}
+                        restoreBlockedBy={restoreBlockedBy}
+                        busy={busy}
+                        writable={canWrite}
+                        download={versionDownload(detail, version.rev)}
+                        onUndo={() => askWrite('undo', version)}
+                        onRestore={() => askWrite('restore', version)}
+                      />
                     </VersionCard>
                   ))
                 )
@@ -643,33 +658,36 @@ export function HistoryDialog({ path, onClose, onNoteChanged }: HistoryDialogPro
                       Nothing was recorded for this {noun}.
                     </div>
                   ) : (
-                    data.entries.map((version) => (
-                      <VersionRow
-                        key={version.rev}
-                        entry={version}
-                        path={path}
-                        selected={version.rev === selected?.rev}
-                        onPick={() => setSelectedRev(version.rev)}
-                      />
-                    ))
+                    data.entries.map((version) => {
+                      const picked = version.rev === selected?.rev;
+                      const download = picked ? versionDownload(detail, version.rev) : undefined;
+                      const withActions = picked && (canWrite || download !== undefined);
+                      return (
+                        <div key={version.rev} className={withActions ? classes.rowGroup : undefined}>
+                          <VersionRow entry={version} path={path} selected={picked} onPick={() => setSelectedRev(version.rev)} />
+                          {withActions && (
+                            <div className={classes.rowActions}>
+                              <VersionChoices
+                                noun={noun}
+                                text={text}
+                                undoBlockedBy={undoBlockedBy}
+                                restore={restore}
+                                restoreBlockedBy={restoreBlockedBy}
+                                busy={busy}
+                                writable={canWrite}
+                                download={download}
+                                onUndo={() => askWrite('undo', version)}
+                                onRestore={() => askWrite('restore', version)}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
                   )
                 }
               </AsyncContent>
             </div>
-            {canWrite && selected !== undefined && (
-              <div className={classes.foot}>
-                <VersionActions
-                  noun={noun}
-                  text={text}
-                  undoBlockedBy={undoBlockedBy}
-                  restore={restore}
-                  restoreBlockedBy={restoreBlockedBy}
-                  busy={busy}
-                  onUndo={() => askWrite('undo', selected)}
-                  onRestore={() => askWrite('restore', selected)}
-                />
-              </div>
-            )}
           </aside>
         </Modal>
       )}

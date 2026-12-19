@@ -9,7 +9,7 @@ Spaces, routes, settings and the guards on every request.
   `server.Space` holds them and every handler that reads one hangs off
   `mount{*Web, spc}`, so each is still written against a single store. The name
   is always written down by a human - mandatory `--space.name`, mandatory
-  `name:` ([ADR 8](../adr/0008-space-names-by-hand.md)).
+  `name:` ([ADR 8](../adr/0008-space-names.md)).
 - Settings split by what they describe. The server's are flags and variables
   and always apply. A space's are the `--space.*` and `--repo.*` flags for one
   space, or the keys of `--spaces-file` for several, and the file replaces
@@ -28,8 +28,8 @@ Spaces, routes, settings and the guards on every request.
   `/profile`, `/run/`, `/api/` and `/raw/`. The root holds only what reads no
   store - `/ping`, `/static/`, `/manifest.webmanifest`, `/sw.js`, `/login`,
   `/logout`, `/api/login`, `/api/logout`, `/api/spaces` and the `/` redirect to
-  the first space. Every new endpoint answers one question, does it read a
-  store, and lands on one side.
+  the first space ([ADR 36](../adr/0036-space-addresses.md)). Every new
+  endpoint answers one question, does it read a store, and lands on one side.
 - Two kinds of URL, and they must never be mixed. A **router-relative** one
   goes to `<Link to>` or `navigate()`, which prepend the space's basename
   themselves, so it carries no prefix - every builder in `view` produces one,
@@ -59,8 +59,9 @@ Spaces, routes, settings and the guards on every request.
   the space with its version. Both shells carry the release in `data-version`
   beside `data-base`.
 - An HTML app has two routes in its space, `/run/<path>`, the run screen, and
-  `POST /api/run/<path>`, its ticket, and a host of its own. `router()` looks
-  at `r.Host` before any middleware: a host of the apps, by `MINI_APPS_URL` or
+  `POST /api/run/<path>`, its ticket, and a host of its own
+  ([ADR 25](../adr/0025-running-html-apps.md)). `router()` looks at `r.Host`
+  before any middleware: a host of the apps, by `MINI_APPS_URL` or
   `app-<id>.localhost`, goes to a small stack of its own with none of scrawl's
   routes, only the app's files and `/__scrawl/enter`, `/__scrawl/enter.js`,
   `/__scrawl/sw.js` and `/__scrawl/files`. A `MINI_APPS_URL` without `{id}`, or
@@ -92,11 +93,11 @@ Spaces, routes, settings and the guards on every request.
 - `script-src` is `'self'` with nothing inline, and that is the line that stops
   a script. It also has `'wasm-unsafe-eval'`, which compiles WebAssembly and
   runs no script: Graphviz lays out PlantUML that way
-  ([ADR 17](../adr/0017-plantuml-in-the-browser.md)). Styles are
+  ([ADR 17](../adr/0017-drawing-plantuml.md)). Styles are
   `'self' 'unsafe-inline'`, the way github.com has them
-  ([ADR 7](../adr/0007-inline-styles-allowed.md)). A note cannot carry a style
-  either way: the bluemonday policy refuses the element and the attribute
-  whatever the header allows.
+  ([ADR 7](../adr/0007-csp-for-styles.md)). A note cannot carry a style either
+  way: the bluemonday policy refuses the element and the attribute whatever the
+  header allows.
 - `worker-src` is `'self'`. It changes nothing a browser does, since it falls
   back to `script-src`, but it names the rule for the offline copy's worker.
 - `frame-src` names the hosts of the HTML apps, on every page, and nothing
@@ -115,11 +116,11 @@ Spaces, routes, settings and the guards on every request.
 
 - The browser draws every diagram it shows, and the server only those no
   browser will: an exported note and a page of `scrawl render`
-  ([ADR 18](../adr/0018-plantuml-on-the-server-and-its-library.md)). There a
-  diagram is an `<img>` of an SVG data URL, which runs no script and loads
-  nothing, so it is not sanitized; it is drawn in the light theme, as paper is.
-  A link in it cannot be clicked, which is the price of the `<img>`. A diagram
-  the engine refuses keeps its code, with the reason under it.
+  ([ADR 18](../adr/0018-plantuml-without-a-browser.md)). There a diagram is an
+  `<img>` of an SVG data URL, which runs no script and loads nothing, so it is
+  not sanitized; it is drawn in the light theme, as paper is. A link in it
+  cannot be clicked, which is the price of the `<img>`. A diagram the engine
+  refuses keeps its code, with the reason under it.
 - A diagram is a `pre` that has `plantuml` among its classes, the same rule as
   the browser's `pre.plantuml`, so the server and the browser draw the same
   blocks, a fence's and those in the note's own HTML. `render.DiagramBlocks`
@@ -200,12 +201,11 @@ Spaces, routes, settings and the guards on every request.
   `@plantuml/mcp-js` in `internal/plantuml/js/package.json`, and by hand the
   commit and the 20 sha256 sums in `internal/plantuml/js/library.json`, then
   runs `make ui` and `make plantuml`. The icon sets
-  [ADR 19](../adr/0019-plantuml-library-without-some-icon-sets.md) names stay
-  out of that file.
+  [ADR 19](../adr/0019-plantuml-icon-sets.md) names stay out of that file.
 - The library is committed compressed, unlike every other embedded file
-  ([ADR 3](../adr/0003-gzip-assets-out-of-git.md)): raw it is some 29MB against
-  4MB compressed, the raw bytes would sit in a `go install` binary, and it
-  changes only with an upgrade.
+  ([ADR 3](../adr/0003-compressed-assets.md)): raw it is some 29MB against 4MB
+  compressed, the raw bytes would sit in a `go install` binary, and it changes
+  only with an upgrade.
 - The library is served under `/static/<version>/plantuml/<file>`, as stored,
   compressed. Only the plain name of a file in it answers, so an include cannot
   name a path out of it, and the browser asks for nothing else: its loader
@@ -233,11 +233,11 @@ Spaces, routes, settings and the guards on every request.
   [Quirks](../quirks.md#linux-go-and-wasm) A write that formats leaves the
   client's cancel behind but keeps this one: `context.WithoutCancel` would drop
   both, and the push of a token write would then hold the network lock until
-  its git timeout. The cancel kills a local git as well, with `SIGKILL`: a
-  save's commit or a reset's `reset --keep` cut there can leave
-  `.git/index.lock`, which then fails every commit until it is removed, and a
-  reset can stop part way, with its backup made and the branch not moved.
-  Sending `SIGTERM` first would let git clean up; it is not done.
+  its git timeout. The cancel stops a local git as well, with `SIGTERM` first,
+  so git removes its lock files, and `SIGKILL` 2 seconds later
+  ([history](history.md#recording)). A reset can stop part way there, with its
+  backup made and the branch not moved, and a git that had to be killed can
+  leave `.git/index.lock`, which then fails every commit until it is removed.
 - `Web.Run` binds the port before it serves and then logs the links to open:
   the address it bound, or, bound to every interface, `127.0.0.1` and each IPv4
   address of the machine apart from loopback and link-local. The local link is

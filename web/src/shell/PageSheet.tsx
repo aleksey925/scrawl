@@ -13,11 +13,10 @@ export interface PageSheetProps {
   opened: boolean;
   onClose: () => void;
   tiles?: ReactNode;
-  lead?: ReactNode;
   about?: ReactNode;
 }
 
-export function PageSheet({ path, title, testPrefix, opened, onClose, tiles, lead, about }: PageSheetProps): JSX.Element {
+export function PageSheet({ path, title, testPrefix, opened, onClose, tiles, about }: PageSheetProps): JSX.Element {
   const { canWrite } = useAccount();
   const actions = useFileActions();
   const { returnFocus, keepFocus } = useKeptFocus(opened);
@@ -31,7 +30,6 @@ export function PageSheet({ path, title, testPrefix, opened, onClose, tiles, lea
     <Sheet opened={opened} onClose={onClose} title={title} testId={`${testPrefix}-dropdown`} returnFocus={returnFocus}>
       {tiles}
       <SheetGroup>
-        {lead}
         <SheetRow
           testId={`${testPrefix}-copy-link`}
           icon={IconLink}

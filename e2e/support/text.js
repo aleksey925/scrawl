@@ -79,6 +79,9 @@ module.exports = {
 
     history: {
         title: 'Versions',
+        undo: 'Undo only this change',
+        restore: 'Restore this version',
+        download: 'Download this version',
     },
 
     editor: {

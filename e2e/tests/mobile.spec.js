@@ -110,8 +110,18 @@ async function namingBand(row) {
 
 async function openProfile(page) {
     await page.goto(routes.home());
-    await page.getByTestId('tab-profile').tap();
-    await expect(page.getByTestId('profile-page')).toBeVisible();
+    await page.getByTestId('bar-profile').tap();
+    await openedMenu(page, 'profile-sheet');
+}
+
+async function bottomBar(page) {
+    return page.getByTestId('bottom-bar').evaluate((bar) => {
+        const edges = (el) => {
+            const box = el.getBoundingClientRect();
+            return [Math.round(box.left), Math.round(box.right), Math.round(box.top), Math.round(box.bottom)];
+        };
+        return {bar: edges(bar), items: Array.from(bar.children).map((el) => [el.dataset.testid, ...edges(el)])};
+    });
 }
 
 const LONG_PRESS_HOLD = 700;
@@ -210,8 +220,16 @@ function editorFit(page) {
 
 async function fakeVisibleArea(page) {
     await page.addInitScript(() => {
+        const realHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight').get;
+        let height;
         const view = Object.assign(new EventTarget(), {
-            offsetTop: 0, offsetLeft: 0, width: window.innerWidth, height: window.innerHeight, scale: 1,
+            offsetTop: 0, offsetLeft: 0, width: window.innerWidth, scale: 1,
+        });
+        Object.defineProperty(view, 'height', {
+            get: () => height ?? realHeight.call(window),
+            set: (value) => {
+                height = value;
+            },
         });
         Object.defineProperty(window, 'visualViewport', {value: view, configurable: true});
     });
@@ -251,75 +269,129 @@ test.describe('mobile', () => {
         removeFixture(DIAGRAM_NOTE);
     });
 
-    test('the tab bar floats at the bottom with Notes, Search and Profile, and the round New beside it', async ({page}) => {
-        // act
-        await page.goto(routes.home());
+    for (const width of [320, 393, 430, 700]) {
+        test(`at ${width}px the bottom bar is the profile, the search and New in one row ${width > 476 ? '420px wide at the right' : 'from margin to margin'}`, async ({page}) => {
+            // arrange
+            await page.setViewportSize({width, height: 844});
 
-        // assert
-        const bar = page.getByTestId('tab-bar');
-        await expect(bar.locator(':scope > :is(button, a) > :last-child')).toHaveText(['Notes', 'Search', 'Profile']);
-        const {width, height} = page.viewportSize();
-        const box = await bar.boundingBox();
-        const plus = await page.getByTestId('tab-new').boundingBox();
-        expect([Math.round(box.x), Math.round(plus.x + plus.width)]).toEqual([16, width - 16]);
-        expect(Math.round(box.x + box.width)).toBeLessThan(Math.round(plus.x));
-        expect([Math.round(box.y + box.height), Math.round(plus.y + plus.height)]).toEqual([height - 8, height - 8]);
-        expect([Math.round(plus.width), Math.round(plus.height)]).toEqual([Math.round(box.height), Math.round(box.height)]);
-        await expect(page.getByTestId('tab-new')).toHaveAttribute('aria-label', 'New');
-        await expect(bar).toHaveCSS('border-radius', `${box.height / 2}px`);
-        await expect(page.locator('[data-screen]')).toHaveCSS('padding-bottom', `${Math.round(height - box.y) + 12 + 16}px`);
-        await expect(page.getByTestId('sidebar')).toHaveCount(0);
-        await expect(page.getByTestId('topbar-burger')).toHaveCount(0);
-        expect(await tooSmall(page, ':is([data-testid=tab-bar] button, [data-testid=tab-new])')).toEqual([]);
-        await shot(page, 'mobile-tab-bar');
-    });
+            // act
+            await page.goto(routes.home());
+            await expect(page.getByTestId('bar-new')).toBeVisible();
 
-    test('the current tab is an accent pill with a filled icon and a bold label, the others plain', async ({page}) => {
-        // arrange
-        const names = ['notes', 'search', 'profile'];
-        const look = (name) => page.getByTestId(`tab-${name}`).evaluate((el) => {
-            const style = getComputedStyle(el);
-            return {
-                color: style.color,
-                weight: getComputedStyle(el.lastElementChild).fontWeight,
-                ground: style.backgroundColor,
-                border: style.borderStyle,
-                shadow: style.boxShadow,
-                outline: style.outlineStyle,
-            };
+            // assert
+            const right = width - 28;
+            const left = Math.max(28, right - 420);
+            const [top, bottom] = [844 - 8 - 52, 844 - 8];
+            expect(await bottomBar(page)).toEqual({
+                bar: [left, right, top, bottom],
+                items: [
+                    ['bar-profile', left, left + 52, top, bottom],
+                    ['bar-search', left + 62, right - 62, top, bottom],
+                    ['bar-new', right - 52, right, top, bottom],
+                ],
+            });
+            expect(await page.getByTestId('bar-search').locator('span').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+            await expect(page.locator('[data-screen]')).toHaveCSS('padding-bottom', `${844 - top + 12 + 16}px`);
+            await expect(page.getByTestId('sidebar')).toHaveCount(0);
+            await expect(page.getByTestId('topbar-burger')).toHaveCount(0);
+            await expectNoHorizontalScroll(page);
+            expect(await tooSmall(page, '[data-testid=bottom-bar] button')).toEqual([]);
+            await shot(page, `mobile-bottom-bar-${width}`);
         });
-        const looks = async () => Object.fromEntries(
-            await Promise.all(names.map(async (tab) => [tab, await look(tab)])));
-        const drawing = (name) => page.getByTestId(`tab-${name}`).locator('svg').innerHTML();
-        const bare = {border: 'none', shadow: 'none', outline: 'none'};
-        const expected = (current) => Object.fromEntries(names.map((tab) => [tab, tab === current
-            ? {...bare, color: rgb(lightTheme.palette.accent), weight: '600', ground: rgb(lightTheme.palette.tabCurrent)}
-            : {...bare, color: rgb(lightTheme.palette.icon), weight: '400', ground: NO_LINE}]));
-        await page.goto(routes.home());
-        await expect(page.getByTestId('tab-notes')).toHaveAttribute('data-current', 'true');
+    }
+
+    test('on a 700px screen a tap on a row at the left of the bottom bar opens the row', async ({page}) => {
+        // arrange
+        writeFixture('e2e-mobile/under-bar/note.md', '# Under the bar\n');
+        for (let index = 0; index < 20; index += 1) {
+            writeFixture(`e2e-mobile/under-bar/folder-${String(index).padStart(2, '0')}/.keep`, '');
+        }
+        await page.setViewportSize({width: 700, height: 844});
+        await page.goto(routes.dir('e2e-mobile/under-bar'));
+        await expect(page.getByTestId('bar-new')).toBeVisible();
+        const bar = await page.getByTestId('bottom-bar').boundingBox();
+        const point = {x: Math.round(bar.x / 2), y: Math.round(bar.y + bar.height / 2)};
+        const path = await page.evaluate(({x, y}) => document.elementFromPoint(x, y).closest('[data-testid=dir-row]')?.dataset.path, point);
+        expect(path).toMatch(/^e2e-mobile\/under-bar\/folder-/);
 
         // act
-        const seen = {notes: await looks()};
-        await shot(page, 'mobile-tab-current');
-        const filled = await drawing('notes');
-        await page.getByTestId('tab-profile').tap();
-        await expect(page).toHaveURL(routes.profile());
-        await expect(page.getByTestId('tab-profile')).toHaveAttribute('data-current', 'true');
-        await settled(page);
-        seen.profile = await looks();
-        const regular = await drawing('notes');
+        await page.touchscreen.tap(point.x, point.y);
 
         // assert
-        expect(seen).toEqual({notes: expected('notes'), profile: expected('profile')});
-        expect(filled).not.toBe(regular);
-        const user = await page.getByTestId('profile-user').textContent();
-        await expect(page.getByTestId('tab-profile').getByTestId('avatar')).toHaveText(user.charAt(0).toUpperCase());
+        await expect(page).toHaveURL(MAIN.url.dir(path));
+        removeFixture('e2e-mobile/under-bar');
     });
 
-    test('the keyboard focus ring of a tab stays inside the screen', async ({page}) => {
+    for (const readOnly of [false, true]) {
+        test(`the bottom bar respects side safe areas ${readOnly ? 'without' : 'with'} New`, async ({page}) => {
+            // arrange
+            await mockMe(page, {}, {read_only: readOnly});
+            const cdp = await page.context().newCDPSession(page);
+
+            for (const width of [390, 740]) {
+                await page.setViewportSize({width, height: 375});
+                await page.goto(routes.home());
+                await expect(page.getByTestId('bar-new')).toHaveCount(readOnly ? 0 : 1);
+                await expect(page.getByTestId('bar-new-room')).toHaveCount(0);
+
+                for (const [left, right] of [[44, 44], [44, 0], [0, 44]]) {
+                    // act
+                    await cdp.send('Emulation.setSafeAreaInsetsOverride', {insets: {left, right, top: 0, bottom: 0}});
+
+                    // assert
+                    const end = width - right - 28;
+                    await expect.poll(async () => (await bottomBar(page)).bar.slice(0, 2))
+                        .toEqual([Math.max(left + 28, end - 420), end]);
+                    await expectNoHorizontalScroll(page);
+                }
+            }
+        });
+    }
+
+    test('the controls of the bottom bar share the fill, line and shadow of the capsule, the profile shows the initial', async ({page}) => {
+        // act
+        await page.goto(routes.home());
+        await expect(page.getByTestId('bar-new')).toBeVisible();
+
+        // assert
+        const looks = await page.getByTestId('bottom-bar').locator(':scope > button').evaluateAll((items) => items.map((el) => {
+            const style = getComputedStyle(el);
+            return [style.backgroundColor, style.borderTopStyle, style.borderTopColor, style.boxShadow];
+        }));
+        expect(looks.map((entry) => entry.slice(0, 3))).toEqual(Array(3).fill(
+            [rgb(lightTheme.palette.capsule), 'solid', rgb(lightTheme.palette.capsuleBorderGrouped)]));
+        expect(new Set(looks.map((entry) => entry[3])).size).toBe(1);
+        await expect(page.getByTestId('bar-profile')).toHaveAttribute('aria-label', 'Profile');
+        await expect(page.getByTestId('bar-new')).toHaveAttribute('aria-label', 'New');
+        await expect(page.getByTestId('bar-search')).toHaveText('Search');
+        await expect(page.getByTestId('bar-search')).toHaveCSS('color', rgb(lightTheme.palette.textSecondary));
+        await expect(page.getByTestId('bar-search').locator('span')).toHaveCSS('font-size', '17px');
+        const sizeOf = async (locator) => {
+            const box = await locator.boundingBox();
+            return [box.width, box.height];
+        };
+        expect(await sizeOf(page.getByTestId('bar-profile').getByTestId('avatar'))).toEqual([28, 28]);
+        expect(await sizeOf(page.getByTestId('bar-search').locator('svg'))).toEqual([22, 22]);
+        expect(await sizeOf(page.getByTestId('bar-new').locator('svg'))).toEqual([24, 24]);
+        await expect(page.getByTestId('bar-profile').getByTestId('avatar')).toHaveText(user.charAt(0).toUpperCase());
+    });
+
+    test('the bottom bar of no user shows the user icon in the profile', async ({page}) => {
+        // arrange
+        await mockMe(page, {}, {user: ''});
+
+        // act
+        await page.goto(routes.home());
+
+        // assert
+        await expect(page.getByTestId('bar-profile').locator('svg')).toBeVisible();
+        await expect(page.getByTestId('bar-profile').getByTestId('avatar')).toHaveCount(0);
+    });
+
+    test('the keyboard focus ring of the bottom bar stays inside the screen', async ({page}) => {
         // arrange
         await page.goto(routes.home());
-        const first = page.getByTestId('tab-notes');
+        const first = page.getByTestId('bar-profile');
         await expect(first).toBeVisible();
         await page.keyboard.press('Tab');
 
@@ -371,10 +443,8 @@ test.describe('mobile', () => {
         expect(box.y >= bar.y && box.y + box.height <= bar.y + bar.height).toBe(true);
     });
 
-    test.describe('the action of the tab bar', () => {
-        const cells = (page) => page.getByTestId('tab-bar').locator(':scope > :is(button, a)');
-
-        test('a note and a file have their own action bar in place of the tabs, and the top bar keeps no action', async ({page}) => {
+    test.describe('the bottom bar and the bars of a note and a file', () => {
+        test('a note and a file have their own action bar in place of the bottom bar, and the top bar keeps no action', async ({page}) => {
             // arrange
             const picture = 'e2e-mobile/action/picture.png';
             const textFile = 'e2e-mobile/action/plain.txt';
@@ -390,28 +460,28 @@ test.describe('mobile', () => {
             await page.goto(routes.doc(DOC));
             await expect.poll(() => actionsOf('note-bar')).toEqual(['note-bar-outline', 'note-bar-find', 'note-bar-edit', 'note-menu']);
             await expect(page.getByTestId('note-bar-edit')).toHaveAttribute('href', routes.edit(DOC));
-            await expect(page.getByTestId('tab-bar')).toHaveCount(0);
+            await expect(page.getByTestId('bottom-bar')).toHaveCount(0);
             await expect(topActions).toHaveCount(0);
             expect(await tooSmall(page, '[data-testid=note-bar] > *')).toEqual([]);
             await shot(page, 'mobile-note-bar');
 
             await page.goto(routes.doc(textFile));
             await expect(page.getByTestId('file')).toBeVisible();
-            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-bar-edit', 'file-menu']);
+            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-bar-edit', 'file-download', 'file-menu']);
             await expect(page.getByTestId('file-bar-edit')).toHaveAttribute('href', routes.edit(textFile));
             await expect(topActions).toHaveCount(0);
 
             await page.goto(routes.doc(app));
-            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-bar-run', 'file-bar-edit', 'file-menu']);
+            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-bar-run', 'file-bar-edit', 'file-download', 'file-menu']);
 
             await page.goto(routes.doc(picture));
             await expect(page.getByTestId('file')).toHaveAttribute('data-type', 'image');
-            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-menu']);
-            await expect(page.getByTestId('tab-bar')).toHaveCount(0);
+            await expect.poll(() => actionsOf('file-bar')).toEqual(['file-download', 'file-menu']);
+            await expect(page.getByTestId('bottom-bar')).toHaveCount(0);
             removeFixture('e2e-mobile/action');
         });
 
-        test('the bar of a note or a file hugs its buttons in the middle, on the line of the tab bar', async ({page}) => {
+        test('the bar of a note or a file hugs its buttons in the middle, on the line of the bottom bar', async ({page}) => {
             // arrange
             const app = 'e2e-mobile/hug/index.html';
             writeFixture(app, '<!doctype html><h1>App</h1>\n');
@@ -425,7 +495,7 @@ test.describe('mobile', () => {
                 return {left: box.left, right: box.right, height: box.height, bottom: box.bottom, buttons};
             });
             await page.goto(routes.home());
-            const tabs = await page.getByTestId('tab-bar').boundingBox();
+            const base = await page.getByTestId('bottom-bar').boundingBox();
 
             // act
             await page.goto(routes.doc(DOC));
@@ -437,19 +507,76 @@ test.describe('mobile', () => {
 
             // assert
             expect(note).toEqual({
-                left: (width - 216) / 2, right: (width + 216) / 2, height: 52, bottom: tabs.y + tabs.height,
+                left: (width - 216) / 2, right: (width + 216) / 2, height: 52, bottom: base.y + base.height,
                 buttons: [[52, 44], [52, 44], [52, 44], [52, 44]],
             });
             expect(file).toEqual({
-                left: (width - 164) / 2, right: (width + 164) / 2, height: 52, bottom: tabs.y + tabs.height,
-                buttons: [[52, 44], [52, 44], [52, 44]],
+                left: (width - 216) / 2, right: (width + 216) / 2, height: 52, bottom: base.y + base.height,
+                buttons: [[52, 44], [52, 44], [52, 44], [52, 44]],
             });
             removeFixture('e2e-mobile/hug');
         });
 
+        test('History and Download are direct actions, and five buttons fit a 320px phone', async ({page}) => {
+            // arrange
+            const app = 'e2e-mobile/direct/index.html';
+            writeFixture(app, '<!doctype html><h1>App</h1>\n');
+            await mockMe(page, {}, {history_on: true});
+            await page.setViewportSize({width: 320, height: 568});
+
+            // act & assert
+            await page.goto(routes.doc(DOC));
+            const noteBar = page.getByTestId('note-bar');
+            await expect(noteBar.locator(':scope > :is(button, a)')).toHaveCount(5);
+            await expect(noteBar.getByTestId('note-bar-history')).toHaveAttribute('href', routes.history(DOC));
+            expect((await noteBar.boundingBox()).width).toBe(268);
+            expect(await tooSmall(page, '[data-testid=note-bar] > *')).toEqual([]);
+            await page.getByTestId('note-menu').tap();
+            await openedMenu(page, 'note-menu-dropdown');
+            await expect(page.getByTestId('note-menu-history')).toHaveCount(0);
+            await page.keyboard.press('Escape');
+
+            await page.goto(routes.doc(app));
+            const fileBar = page.getByTestId('file-bar');
+            await expect(fileBar.locator(':scope > :is(button, a)')).toHaveCount(5);
+            await expect(fileBar.getByTestId('file-bar-history')).toHaveAttribute('href', routes.history(app));
+            expect((await fileBar.boundingBox()).width).toBe(268);
+            expect(await tooSmall(page, '[data-testid=file-bar] > *')).toEqual([]);
+            await expectNoHorizontalScroll(page);
+            const download = page.waitForEvent('download');
+            await fileBar.getByTestId('file-download').tap();
+            expect((await download).suggestedFilename()).toBe('index.html');
+            await expect(page).toHaveURL(MAIN.url.doc(app));
+            removeFixture('e2e-mobile/direct');
+        });
+
+        test('History and Download stay available across the desktop breakpoint', async ({page}) => {
+            // arrange
+            const file = 'e2e-mobile/breakpoint/plain.txt';
+            writeFixture(file, 'just text\n');
+            await mockMe(page, {}, {history_on: true});
+
+            for (const [path, phoneId, desktopId] of [[DOC, 'note-bar-history', 'doc-history'], [file, 'file-bar-history', 'file-history']]) {
+                await page.goto(routes.doc(path));
+                for (const width of [767, 768, 1024, 390]) {
+                    // act
+                    await page.setViewportSize({width, height: 844});
+
+                    // assert
+                    await expect(page.getByTestId(width < 768 ? phoneId : desktopId)).toBeVisible();
+                    await expect(page.getByTestId(width < 768 ? desktopId : phoneId)).toHaveCount(0);
+                    if (path === file) {
+                        await expect(page.getByTestId('file-download')).toBeVisible();
+                        await expect(page.getByTestId('file-download')).toHaveAttribute('download', 'plain.txt');
+                    }
+                }
+            }
+            removeFixture('e2e-mobile/breakpoint');
+        });
+
         test('a reader of a read-only space sees no Edit in the bar of a note and no write in its sheet', async ({page}) => {
             // arrange
-            await mockMe(page, {}, {read_only: true});
+            await mockMe(page, {}, {read_only: true, history_on: true});
             await page.goto(routes.doc(DOC));
 
             // act
@@ -459,7 +586,8 @@ test.describe('mobile', () => {
             await openedMenu(page, 'note-menu-dropdown');
             const actionsOf = page.getByTestId('note-bar').locator(':scope > :is(button, a)');
             expect(await actionsOf.evaluateAll((items) => items.map((el) => el.dataset.testid)))
-                .toEqual(['note-bar-outline', 'note-bar-find', 'note-menu']);
+                .toEqual(['note-bar-outline', 'note-bar-find', 'note-bar-history', 'note-menu']);
+            await expect(page.getByTestId('note-menu-history')).toHaveCount(0);
             for (const testId of ['note-menu-rename', 'note-menu-move', 'note-menu-delete']) {
                 await expect(page.getByTestId(testId)).toHaveCount(0);
             }
@@ -470,7 +598,7 @@ test.describe('mobile', () => {
             // arrange
             const textFile = 'e2e-mobile/reader/plain.txt';
             writeFixture(textFile, 'just text\n');
-            await mockMe(page, {}, {read_only: true});
+            await mockMe(page, {}, {read_only: true, history_on: true});
             await page.goto(routes.doc(textFile));
             await expect(page.getByTestId('file')).toBeVisible();
 
@@ -480,7 +608,9 @@ test.describe('mobile', () => {
             // assert
             await openedMenu(page, 'file-menu-dropdown');
             const actionsOf = page.getByTestId('file-bar').locator(':scope > :is(button, a)');
-            expect(await actionsOf.evaluateAll((items) => items.map((el) => el.dataset.testid))).toEqual(['file-menu']);
+            expect(await actionsOf.evaluateAll((items) => items.map((el) => el.dataset.testid)))
+                .toEqual(['file-bar-history', 'file-download', 'file-menu']);
+            await expect(page.getByTestId('file-menu-history')).toHaveCount(0);
             for (const testId of ['file-menu-rename', 'file-menu-move', 'file-menu-delete']) {
                 await expect(page.getByTestId(testId)).toHaveCount(0);
             }
@@ -488,7 +618,7 @@ test.describe('mobile', () => {
             removeFixture('e2e-mobile/reader');
         });
 
-        test('New is gone in a read-only space, and the tab bar takes the whole width', async ({page}) => {
+        test('without the right to write the bottom bar has no New, and the search takes its place', async ({page}) => {
             // arrange
             await mockMe(page, {}, {read_only: true});
 
@@ -496,13 +626,16 @@ test.describe('mobile', () => {
             await page.goto(routes.home());
 
             // assert
-            await expect(cells(page).locator(':scope > :last-child')).toHaveText(['Notes', 'Search', 'Profile']);
-            await expect(page.getByTestId('tab-new')).toHaveCount(0);
-            const width = page.viewportSize().width;
-            const bar = await page.getByTestId('tab-bar').boundingBox();
-            expect([Math.round(bar.x), Math.round(bar.x + bar.width)]).toEqual([16, width - 16]);
-            const boxes = await cells(page).evaluateAll((items) => items.map((el) => Math.round(el.getBoundingClientRect().width)));
-            expect(new Set(boxes).size).toBe(1);
+            const {width, height} = page.viewportSize();
+            const [top, bottom] = [height - 8 - 52, height - 8];
+            await expect.poll(() => bottomBar(page)).toEqual({
+                bar: [28, width - 28, top, bottom],
+                items: [
+                    ['bar-profile', 28, 80, top, bottom],
+                    ['bar-search', 90, width - 28, top, bottom],
+                ],
+            });
+            await shot(page, 'mobile-bottom-bar-read-only');
         });
 
         test('New opens the create sheet with two tiles, a tap on the scrim only closes it, and so does Escape', async ({page}) => {
@@ -513,7 +646,7 @@ test.describe('mobile', () => {
             const sheet = page.getByTestId('new-menu');
 
             // act & assert
-            await page.getByTestId('tab-new').tap();
+            await page.getByTestId('bar-new').tap();
             await openedMenu(page, 'new-menu');
             await expect(sheet.getByRole('heading')).toHaveText(`Create in ${nameOf(folder)}`);
             await expect(sheet.locator('[data-testid^=new-menu-]')).toHaveText([text.create.folder, text.create.note]);
@@ -533,11 +666,11 @@ test.describe('mobile', () => {
             await expect(sheet).toHaveCount(0);
             await stays(() => new URL(page.url()).pathname, routes.dir(folder), MOVE_WAIT_MS);
 
-            await page.getByTestId('tab-new').tap();
+            await page.getByTestId('bar-new').tap();
             await openedMenu(page, 'new-menu');
             await page.keyboard.press('Escape');
             await expect(sheet).toHaveCount(0);
-            await expect(page.getByTestId('tab-new')).toBeFocused();
+            await expect(page.getByTestId('bar-new')).toBeFocused();
             removeFixture(folder);
         });
     });
@@ -545,7 +678,7 @@ test.describe('mobile', () => {
     test.describe('on Android', () => {
         test.use({userAgent: ANDROID});
 
-        test('an html app runs under one bar with no tab bar', async ({page}) => {
+        test('an html app runs under one bar with no bottom bar', async ({page}) => {
             // arrange
             writeFixture('e2e-mobile/app/index.html', '<!doctype html><h1 id="title">Phone app</h1>\n');
             await page.goto(routes.doc('e2e-mobile/app/index.html'));
@@ -555,7 +688,7 @@ test.describe('mobile', () => {
 
             // assert
             await expect(page.frameLocator('[data-testid=run-frame]').locator('#title')).toHaveText('Phone app');
-            await expect(page.getByTestId('tab-bar')).toHaveCount(0);
+            await expect(page.getByTestId('bottom-bar')).toHaveCount(0);
             const bar = await boxOf(page, 'run-bar');
             const frame = await boxOf(page, 'run-frame');
             expect(bar.top).toBe(0);
@@ -674,13 +807,9 @@ test.describe('mobile', () => {
         await expect(page).toHaveURL(routes.dir('e2e-mobile/runs/app'));
     });
 
-    test('Notes opens the root list, a folder opens its list, and the back link goes up', async ({page}) => {
-        // arrange
-        await page.goto(routes.dir(docs.deep.folder));
-
+    test('the root lists its folders, a folder opens its list, and the back link goes up', async ({page}) => {
         // act & assert
-        await page.getByTestId('tab-notes').tap();
-        await expect(page).toHaveURL(atHome());
+        await page.goto(routes.home());
         const folder = page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`);
         await expect(folder).toHaveText(docs.folder.name);
         await folder.tap();
@@ -781,7 +910,7 @@ test.describe('mobile', () => {
         await cdp.send('Input.dispatchTouchEvent', {type: 'touchCancel', touchPoints: []});
     });
 
-    test('a screen opened slides in from the right, one gone back to from the left, a tab not at all', async ({page}) => {
+    test('a screen opened slides in from the right, one gone back to from the left, the profile sheet not at all', async ({page}) => {
         // arrange
         await page.addInitScript(() => {
             window.moves = [];
@@ -806,9 +935,10 @@ test.describe('mobile', () => {
         await page.getByTestId('topbar-up').tap();
         await expect(page).toHaveURL(atHome());
         await expect.poll(moves).toEqual(['translateX(28%)', 'translateX(0px)', UNDER]);
-        await page.getByTestId('tab-profile').tap();
-        await expect(page.getByTestId('tab-profile')).toHaveAttribute('data-current', 'true');
-        await page.getByTestId('tab-notes').tap();
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+        await page.getByTestId('sheet-close').tap();
+        await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
         await expect(page).toHaveURL(atHome());
         expect(await moves()).toEqual(['translateX(28%)', 'translateX(0px)', UNDER]);
         await expect.poll(() => page.locator('[data-screen]').evaluate((el) => [el.style.transform, el.style.opacity]))
@@ -936,7 +1066,7 @@ test.describe('mobile', () => {
             held.release();
         });
 
-        test('the menu of a note asks for its history and the version it opens on, and History takes both', async ({page}) => {
+        test('the History button asks for its history and first version without duplicate requests', async ({page}) => {
             // arrange
             await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
             await expect(page.getByTestId('doc')).toBeVisible();
@@ -947,16 +1077,17 @@ test.describe('mobile', () => {
                 }
                 return url.searchParams.has('rev') ? 'version' : 'history';
             });
-
-            // act
             await page.getByTestId('note-menu').tap();
             await openedMenu(page, 'note-menu-dropdown');
-            await expect.poll(() => asked).toEqual(['history ahead', 'version ahead']);
-            await page.getByTestId('note-menu-history').tap();
+            expect(asked).toEqual([]);
+            await page.keyboard.press('Escape');
+            await expect(page.getByTestId('note-menu-dropdown')).toHaveCount(0);
+
+            // act
+            await page.getByTestId('note-bar-history').tap();
 
             // assert
             await expect(page.getByTestId('history-version')).toBeVisible();
-            await expect(page.getByTestId('history-detail-loading')).toHaveCount(0);
             await page.waitForLoadState('networkidle');
             expect(asked).toEqual(['history ahead', 'version ahead']);
         });
@@ -1007,11 +1138,9 @@ test.describe('mobile', () => {
             const slides = await watchSlides(page);
             await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
             await expect(page.getByTestId('doc')).toBeVisible();
-            await page.getByTestId('note-menu').tap();
-            await openedMenu(page, 'note-menu-dropdown');
 
             // act & assert
-            await page.getByTestId('note-menu-history').tap();
+            await page.getByTestId('note-bar-history').tap();
             await expect(page.getByTestId('version').first()).toBeVisible();
             await openedMenu(page, 'history-dialog');
             await stays(slides, [], 300);
@@ -1033,11 +1162,9 @@ test.describe('mobile', () => {
             expect(saved.status).toBe(200);
             await page.goto(HISTORY.url.doc(note).replace('(1)', '%281%29'));
             await expect(page.getByTestId('doc')).toBeVisible();
-            await page.getByTestId('note-menu').tap();
-            await openedMenu(page, 'note-menu-dropdown');
 
             // act
-            await page.getByTestId('note-menu-history').tap();
+            await page.getByTestId('note-bar-history').tap();
 
             // assert
             await expect(page).toHaveURL(HISTORY.url.history(note));
@@ -1051,9 +1178,7 @@ test.describe('mobile', () => {
             const slides = await watchSlides(page);
             await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
             await expect(page.getByTestId('doc')).toBeVisible();
-            await page.getByTestId('note-menu').tap();
-            await openedMenu(page, 'note-menu-dropdown');
-            await page.getByTestId('note-menu-history').tap();
+            await page.getByTestId('note-bar-history').tap();
             await expect(page.getByTestId('version').first()).toBeVisible();
 
             // act
@@ -1197,9 +1322,7 @@ test.describe('mobile', () => {
             const folderEntry = await page.evaluate(() => window.history.state.idx);
             await page.locator(`[data-screen] [data-testid=dir-row][data-path="${note}"]`).tap();
             await expect(page.locator('[data-screen] [data-testid=doc]')).toBeVisible();
-            await page.getByTestId('note-menu').tap();
-            await openedMenu(page, 'note-menu-dropdown');
-            await page.getByTestId('note-menu-history').tap();
+            await page.getByTestId('note-bar-history').tap();
             await expect(page.getByTestId('version')).toHaveCount(2);
             await openedMenu(page, 'history-dialog');
             await page.getByTestId('version').nth(1).getByTestId('version-when').tap();
@@ -1509,7 +1632,7 @@ test.describe('mobile', () => {
             // arrange
             await asStandalone(page);
             await page.goto(folder());
-            await page.getByTestId('tab-new').tap();
+            await page.getByTestId('bar-new').tap();
             await openedMenu(page, 'new-menu');
 
             // act
@@ -1647,17 +1770,15 @@ test.describe('mobile', () => {
             await expect(page.getByTestId('dir-row').first()).toBeVisible();
             const cdp = await page.context().newCDPSession(page);
             const y = 400;
+            const startedAt = Date.now() / 1000;
+            const at = (ms) => startedAt + ms / 1000;
 
             // act
-            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 4, y}]});
-            for (const x of [40, 120, 200, 280]) {
-                await page.waitForTimeout(20);
-                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}]});
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 4, y}], timestamp: at(0)});
+            for (const [ms, x] of [[16, 40], [32, 120], [48, 200], [120, 280], [180, 250], [196, 220], [212, 190]]) {
+                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}], timestamp: at(ms)});
             }
-            for (const x of [250, 220, 190]) {
-                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y}]});
-            }
-            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: [], timestamp: at(216)});
 
             // assert
             await settled(page);
@@ -1746,25 +1867,24 @@ test.describe('mobile', () => {
             await expect(page).toHaveURL(folder());
         });
 
-        test('a tab tapped while the swiped page is leaving goes after the way back and stays', async ({page}) => {
+        test('the profile tapped while the swiped page is leaving opens its sheet over the folder gone back to', async ({page}) => {
             // arrange
             await inStandalone(page);
             await page.goto(folder());
             await expect(page.getByTestId('dir-row').first()).toBeVisible();
 
             // act
-            await swipeAndTap(page, 'tab-profile');
+            await swipeAndTap(page, 'bar-profile');
 
             // assert
             expect(await page.evaluate(() => window.tappedMoving)).toBe(true);
-            await expect(page.getByTestId('tab-profile')).toHaveAttribute('data-current', 'true');
+            await openedMenu(page, 'profile-sheet');
             await settled(page);
-            await stays(() => page.getByTestId('tab-profile').getAttribute('data-current'), 'true', 500);
-            await page.goBack();
             await expect(page).toHaveURL(atHome());
+            await stays(() => page.getByTestId('profile-sheet').isVisible(), true, 500);
         });
 
-        test('a tab tapped while the swiped page leaves keeps its place while its screen loads', async ({page}) => {
+        test('the search tapped while the swiped page leaves opens over the folder gone back to while it loads', async ({page}) => {
             // arrange
             await inStandalone(page);
             await page.goto(MAIN.url.dir(docs.deep.folder));
@@ -1775,14 +1895,14 @@ test.describe('mobile', () => {
             });
 
             // act
-            await swipeAndTap(page, 'tab-notes');
+            await swipeAndTap(page, 'bar-search');
 
             // assert
             expect(await page.evaluate(() => window.tappedMoving)).toBe(true);
-            await expect(page).toHaveURL(atHome());
-            await expect(page.locator(`[data-testid=dir-row][data-path="${docs.doc.folder}"]`)).toBeVisible();
+            await expect(page.getByTestId('search-input')).toBeVisible();
+            await expect(page).toHaveURL(MAIN.url.dir(docs.deep.above));
             await settled(page);
-            await expect(page).toHaveURL(atHome());
+            await expect(page).toHaveURL(MAIN.url.dir(docs.deep.above));
             await stays(() => page.url(), page.url(), 1500);
         });
 
@@ -1987,7 +2107,7 @@ test.describe('mobile', () => {
             held.release();
         });
 
-        test('Recent and Profile, places of the tab bar, have no way up and no swipe', async ({page}) => {
+        test('Recent goes back to the root by its way up and by a swipe', async ({page}) => {
             // arrange
             await asStandalone(page);
             await page.goto(routes.doc(DOC));
@@ -1996,18 +2116,18 @@ test.describe('mobile', () => {
             // act & assert
             await page.goto(routes.recent());
             await expect(page.getByTestId('recent')).toBeVisible();
-            await swipe(page, 300);
-            await expect(page.getByTestId('topbar-up')).toHaveCount(0);
-            await stays(() => new URL(page.url()).pathname, routes.recent(), MOVE_WAIT_MS);
+            await expect(page.getByTestId('topbar-up')).toHaveAttribute('aria-label', text.phone.backTo(MAIN.space));
+            await page.getByTestId('topbar-up').tap();
+            await expect(page).toHaveURL(atHome());
 
-            await page.getByTestId('tab-profile').tap();
-            await expect(page.getByTestId('profile-page')).toBeVisible();
+            await page.goto(routes.recent());
+            await expect(page.getByTestId('recent')).toBeVisible();
             await swipe(page, 300);
-            await expect(page.getByTestId('topbar-up')).toHaveCount(0);
-            await stays(() => new URL(page.url()).pathname, routes.profile(), MOVE_WAIT_MS);
+            await expect(page).toHaveURL(atHome());
+            await expect(page.getByTestId('dir-row').first()).toBeVisible();
         });
 
-        test('Recent and Profile at an address with a trailing slash or capitals are their tabs too', async ({page}) => {
+        test('Recent and Profile at an address with a trailing slash or capitals are their pages too', async ({page}) => {
             // arrange
             await asStandalone(page);
             const recent = [`${routes.recent()}/`, routes.recent().replace('/recent', '/Recent')];
@@ -2017,17 +2137,12 @@ test.describe('mobile', () => {
             for (const typed of recent) {
                 await page.goto(typed);
                 await expect(page.getByTestId('recent')).toBeVisible();
-                await expect(page.getByTestId('tab-search')).toHaveAttribute('data-current', 'true');
-                await expect(page.getByTestId('topbar-up')).toHaveCount(0);
+                await expect(page.getByTestId('topbar-up')).toBeVisible();
             }
             for (const typed of profile) {
                 await page.goto(typed);
-                await expect(page.getByTestId('profile-page')).toBeVisible();
-                await expect(page.getByTestId('tab-profile')).toHaveAttribute('data-current', 'true');
-                await expect(page.getByTestId('topbar-up')).toHaveCount(0);
-                const entries = await page.evaluate(() => window.history.length);
-                await page.getByTestId('tab-profile').tap();
-                await stays(() => page.evaluate(() => window.history.length), entries, MOVE_WAIT_MS);
+                await openedMenu(page, 'profile-sheet');
+                await expect(page).toHaveURL(atHome());
             }
         });
 
@@ -2601,7 +2716,7 @@ test.describe('mobile', () => {
             await expect(pane).toHaveAttribute('data-scroll', 'outer');
         });
 
-        test('the history actions are as high as a labelled button on a touch screen', async ({page}) => {
+        test('the history actions are at least as high as a labelled button on a touch screen', async ({page}) => {
             // arrange
             const stamp = Date.now();
             const note = `${HISTORY_FOLDER}/tablet-${stamp}.md`;
@@ -2618,11 +2733,7 @@ test.describe('mobile', () => {
 
             // assert
             await expect(page.getByTestId('version-restore')).toBeVisible();
-            const heights = [];
-            for (const id of ['version-undo', 'version-restore']) {
-                heights.push(Math.round((await page.getByTestId(id).boundingBox()).height));
-            }
-            expect(heights).toEqual([BUTTON_HEIGHT, BUTTON_HEIGHT]);
+            expect(await tooSmall(page, '[data-testid=version-undo], [data-testid=version-restore]', BUTTON_HEIGHT)).toEqual([]);
         });
 
         test('the Search row of the sidebar shows no key on a touch screen', async ({page}) => {
@@ -3495,7 +3606,7 @@ test.describe('mobile', () => {
         await page.goto(routes.recent());
 
         // assert
-        await expect(page.getByTestId('tab-search')).toHaveAttribute('data-current', 'true');
+        await expect(page.getByTestId('topbar-up')).toBeVisible();
         await expect(page.getByTestId('recent-item').first()).toHaveAttribute('data-path', DOC);
         await page.reload();
         await expect(page.getByTestId('recent-item').first()).toHaveAttribute('data-path', DOC);
@@ -3533,7 +3644,7 @@ test.describe('mobile', () => {
         const nameInput = page.getByTestId('topbar').getByTestId('draft-name-input');
 
         // act & assert
-        await page.getByTestId('tab-new').tap();
+        await page.getByTestId('bar-new').tap();
         await openedMenu(page, 'new-menu');
         await expect(page.getByTestId('new-menu').locator('[data-testid^=new-menu-]')).toHaveText([text.create.folder, text.create.note]);
         await page.getByTestId('new-menu-note').tap();
@@ -3566,7 +3677,7 @@ test.describe('mobile', () => {
             .evaluateAll((rows) => rows.map((el) => el.dataset.path ?? el.dataset.testid));
 
         // act & assert
-        await page.getByTestId('tab-new').tap();
+        await page.getByTestId('bar-new').tap();
         await page.getByTestId('new-menu-folder').tap();
         await expect(page).toHaveURL(MAIN.url.dir(folder));
         await expect(draft).toHaveAttribute('data-entry', 'dir');
@@ -3575,7 +3686,7 @@ test.describe('mobile', () => {
         await page.getByTestId('dir-draft-cancel').tap();
         await expect(draft).toHaveCount(0);
 
-        await page.getByTestId('tab-new').tap();
+        await page.getByTestId('bar-new').tap();
         await page.getByTestId('new-menu-folder').tap();
         await page.getByTestId('dir-draft-input').fill('made');
         await page.getByTestId('dir-draft-input').press('Enter');
@@ -3589,7 +3700,7 @@ test.describe('mobile', () => {
         await page.goto(routes.home());
 
         // act
-        await page.getByTestId('tab-new').tap();
+        await page.getByTestId('bar-new').tap();
         await page.getByTestId('new-menu-folder').tap();
 
         // assert
@@ -3651,7 +3762,7 @@ test.describe('mobile', () => {
         const held = await holdRoute(page, /\/api\/spaces$/);
 
         // act
-        await page.getByTestId('tab-profile').tap();
+        await page.getByTestId('bar-profile').tap();
 
         // assert
         await held.reached;
@@ -3659,14 +3770,20 @@ test.describe('mobile', () => {
         held.release();
     });
 
-    test('the Profile tab opens the profile page with the account, the spaces, the theme and Sign out', async ({page}) => {
-        // act
-        await openProfile(page);
+    test('the profile opens a sheet over the screen with the account, the spaces, the theme and Sign out, and closes back to it', async ({page}) => {
+        // arrange
+        await page.goto(routes.dir(docs.folder.path));
+        await expect(page.getByTestId('dir-row').first()).toBeVisible();
+        const entries = await page.evaluate(() => window.history.length);
+        const sheet = page.getByTestId('profile-sheet');
 
-        // assert
-        await expect(page).toHaveURL(routes.profile());
-        await expect(page.getByTestId('topbar-tab-title')).toHaveText('Profile');
-        await expect(page.getByTestId('tab-profile')).toHaveAttribute('data-current', 'true');
+        // act & assert
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+        await expect(sheet.getByRole('heading')).toHaveText('Profile');
+        await expect(page).toHaveURL(MAIN.url.dir(docs.folder.path));
+        expect(await page.evaluate(() => window.history.length)).toBe(entries);
+        await expect(page.getByTestId('profile-page')).toHaveCount(0);
         await expect(page.getByTestId('profile-user')).toHaveText(user);
         await expect(page.getByTestId('profile-account').getByTestId('avatar')).toHaveText(user.charAt(0).toUpperCase());
         await expect(page.getByTestId('profile-space-item').filter({has: page.getByTestId('profile-space-current')}))
@@ -3674,10 +3791,113 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('profile-theme')).toBeVisible();
         await expect(page.getByTestId('profile-signout')).toBeVisible();
         await expect(page.getByTestId('space-menu-shortcuts')).toHaveCount(0);
-        await expect(page.getByTestId('topbar-up')).toHaveCount(0);
-        await expect(page.locator('main')).toHaveCSS('background-color', rgb(lightTheme.palette.groupedBg));
-        expect(await tooSmall(page, '[data-testid=profile-page] :is(a, button)')).toEqual([]);
+        expect(await tooSmall(page, '[data-testid=profile-sheet] :is(a, button):not([data-testid=sheet-close])')).toEqual([]);
         await shot(page, 'mobile-profile');
+
+        await page.getByTestId('sheet-close').tap();
+        await expect(sheet).toHaveCount(0);
+        await expect(page.getByTestId('bar-profile')).toBeFocused();
+        await expect(page).toHaveURL(MAIN.url.dir(docs.folder.path));
+
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+        await page.getByTestId('profile-scrim').tap({position: {x: 40, y: 40}});
+        await expect(sheet).toHaveCount(0);
+        await stays(() => new URL(page.url()).pathname, routes.dir(docs.folder.path), MOVE_WAIT_MS);
+
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+        await page.keyboard.press('Escape');
+        await expect(sheet).toHaveCount(0);
+        await expect(page.getByTestId('bar-profile')).toBeFocused();
+    });
+
+    test('on a small screen the profile sheet scrolls inside itself', async ({page}) => {
+        // arrange
+        await page.setViewportSize({width: 320, height: 420});
+        await page.goto(routes.home());
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+        const body = page.getByTestId('profile-sheet').locator('.mantine-Drawer-body');
+        const signOut = page.getByTestId('profile-signout');
+        await expect(signOut).not.toBeInViewport({ratio: 1});
+
+        // act
+        await body.evaluate((el) => {
+            el.scrollTop = el.scrollHeight;
+        });
+
+        // assert
+        await expect(signOut).toBeInViewport({ratio: 1});
+        expect((await page.getByTestId('profile-sheet').boundingBox()).y).toBeGreaterThanOrEqual(48);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
+
+    test('/profile on a phone opens the root with the profile sheet, and the root stays when it closes', async ({page}) => {
+        // arrange
+        await page.goto(routes.doc(DOC));
+        await expect(page.getByTestId('doc')).toBeVisible();
+
+        // act
+        await page.goto(routes.profile());
+
+        // assert
+        await openedMenu(page, 'profile-sheet');
+        await expect(page).toHaveURL(atHome());
+        await expect(page.getByTestId('profile-page')).toHaveCount(0);
+        await page.getByTestId('sheet-close').tap();
+        await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
+        await expect(page).toHaveURL(atHome());
+        await expect(page.getByTestId('dir-row').first()).toBeVisible();
+        await page.goBack();
+        await expect(page).toHaveURL(MAIN.url.doc(DOC));
+    });
+
+    test('/profile on a wide screen stays the profile page', async ({page}) => {
+        // arrange
+        await page.setViewportSize({width: 1024, height: 768});
+
+        // act
+        await page.goto(routes.profile());
+
+        // assert
+        await expect(page.getByTestId('profile-title')).toHaveText('Profile');
+        await expect(page.getByTestId('profile-user')).toHaveText(user);
+        await expect(page).toHaveURL(routes.profile());
+        await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
+        await expect(page.getByTestId('bottom-bar')).toHaveCount(0);
+    });
+
+    test('the profile sheet closes when the page behind it changes, as by the back of the browser', async ({page}) => {
+        // arrange
+        await page.goto(routes.home());
+        await page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`).tap();
+        await expect(page).toHaveURL(MAIN.url.dir(docs.folder.path));
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+
+        // act
+        await page.goBack();
+
+        // assert
+        await expect(page).toHaveURL(atHome());
+        await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
+    });
+
+    test('a profile sheet put away by a wider screen does not come back on a phone', async ({page}) => {
+        // arrange
+        await page.goto(routes.home());
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+        await page.setViewportSize({width: 1024, height: 768});
+        await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
+
+        // act
+        await page.setViewportSize({width: 390, height: 844});
+
+        // assert
+        await expect(page.getByTestId('bottom-bar')).toBeVisible();
+        await stays(() => page.getByTestId('profile-sheet').count(), 0, MOVE_WAIT_MS);
     });
 
     test('Sign out on the profile page leads to the sign-in screen', async ({page}) => {
@@ -3837,10 +4057,10 @@ test.describe('mobile', () => {
 
         // assert
         await expect(page).toHaveURL(MAIN.url.edit(DOC));
-        await expect(page.getByTestId('tab-bar')).toHaveCount(0);
+        await expect(page.getByTestId('bottom-bar')).toHaveCount(0);
     });
 
-    test('the tab bar stays where it is while the page scrolls', async ({page}) => {
+    test('the bottom bar stays where it is while the page scrolls', async ({page}) => {
         // arrange
         await page.goto(routes.home());
         await expect(page.getByTestId('dir-row').first()).toBeVisible();
@@ -3849,7 +4069,7 @@ test.describe('mobile', () => {
             filler.style.height = '3000px';
             document.querySelector('.mantine-AppShell-main').append(filler);
         });
-        const barTop = async () => Math.round((await page.getByTestId('tab-bar').boundingBox()).y);
+        const barTop = async () => Math.round((await page.getByTestId('bottom-bar').boundingBox()).y);
         const before = await barTop();
 
         // act
@@ -3889,6 +4109,37 @@ test.describe('mobile', () => {
         expect([inTab, inApp]).toEqual(['auto', ['pan-x pan-y']]);
     });
 
+    test('in an app from the home screen the bars stand at the bottom safe area less 6px, never under 8px', async ({page}) => {
+        // arrange
+        await page.goto(routes.home());
+        await expect(page.getByTestId('bottom-bar')).toBeVisible();
+        const cdp = await page.context().newCDPSession(page);
+        const inApp = await page.evaluate(() => Array.from(document.styleSheets)
+            .flatMap((sheet) => Array.from(sheet.cssRules))
+            .filter((rule) => rule instanceof CSSMediaRule && rule.conditionText === '(display-mode: standalone)')
+            .flatMap((rule) => Array.from(rule.cssRules))
+            .filter((rule) => rule.selectorText === ':root')
+            .map((rule) => rule.style.getPropertyValue('--scrawl-capsule-bottom')));
+        expect(inApp).toHaveLength(1);
+        const heights = {};
+
+        for (const inset of [34, 10, 0]) {
+            // act
+            await cdp.send('Emulation.setSafeAreaInsetsOverride', {insets: {bottom: inset}});
+            heights[inset] = await page.evaluate((value) => {
+                const probe = document.createElement('div');
+                probe.style.height = value;
+                document.body.append(probe);
+                const height = probe.getBoundingClientRect().height;
+                probe.remove();
+                return height;
+            }, inApp[0]);
+        }
+
+        // assert
+        expect(heights).toEqual({34: 28, 10: 8, 0: 8});
+    });
+
     test('a folder list that fits the screen does not scroll', async ({page}) => {
         // arrange
         const folder = 'e2e-mobile/short';
@@ -3906,13 +4157,13 @@ test.describe('mobile', () => {
         expect(room).toBeLessThanOrEqual(0);
     });
 
-    test('the search takes the whole screen over the tab bar, its card at the bottom, and Cancel puts it away', async ({page}) => {
+    test('the search takes the whole screen over the bottom bar, its card at the bottom, and Cancel puts it away', async ({page}) => {
         // arrange
         await page.goto(routes.home());
         const {width, height} = page.viewportSize();
 
         // act
-        await page.getByTestId('tab-search').tap();
+        await page.getByTestId('bar-search').tap();
 
         // assert
         await expect(page.getByTestId('search-input')).toBeVisible();
@@ -3935,7 +4186,7 @@ test.describe('mobile', () => {
         }
         expect(sizes).toEqual([true, true, true, true, true]);
         const covered = await page.evaluate(() => {
-            const bar = document.querySelector('[data-testid=tab-bar]')?.getBoundingClientRect();
+            const bar = document.querySelector('[data-testid=bottom-bar]')?.getBoundingClientRect();
             return bar === undefined
                 || document.querySelector('[data-testid=search-dialog]').contains(document.elementFromPoint(bar.x + bar.width / 2, bar.y + bar.height / 2));
         });
@@ -3947,12 +4198,74 @@ test.describe('mobile', () => {
         await expect(page).toHaveURL(atHome());
     });
 
+    test('the open search holds the page still, and Cancel gives back the place the list was scrolled to', async ({page}) => {
+        // arrange
+        const folder = 'e2e-mobile/long-under-search';
+        const names = Array.from({length: 30}, (_, index) => `row-${String(index).padStart(2, '0')}`);
+        names.forEach((stem) => writeFixture(`${folder}/${stem}.md`, `# ${stem}\n`));
+        await page.goto(MAIN.url.dir(folder));
+        await expect(page.getByTestId('dir-row')).toHaveCount(names.length);
+        await page.evaluate(() => window.scrollTo({top: 400, behavior: 'instant'}));
+        const scrolled = await page.evaluate(() => window.scrollY);
+
+        // act
+        await page.getByTestId('bar-search').tap();
+        await expect(page.getByTestId('search-input')).toBeFocused();
+        const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+        await page.getByTestId('search-close').tap();
+        await expect(page.getByTestId('search-dialog')).toHaveCount(0);
+
+        // assert
+        expect({room, back: await page.evaluate(() => window.scrollY)}).toEqual({room: 0, back: scrolled});
+    });
+
+    test('a note opened from the search over a scrolled list starts at its top', async ({page}) => {
+        // arrange
+        const folder = 'e2e-mobile/long-to-note';
+        const names = Array.from({length: 30}, (_, index) => `row-${String(index).padStart(2, '0')}`);
+        names.forEach((stem) => writeFixture(`${folder}/${stem}.md`, `# ${stem}\n\n${'A line of text.\n\n'.repeat(60)}`));
+        await page.goto(MAIN.url.doc(`${folder}/row-00.md`));
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.goto(MAIN.url.dir(folder));
+        await expect(page.getByTestId('dir-row')).toHaveCount(names.length);
+        await page.evaluate(() => window.scrollTo({top: 400, behavior: 'instant'}));
+        await page.getByTestId('bar-search').tap();
+
+        // act
+        await page.getByTestId('search-recent-item').first().tap();
+
+        // assert
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    });
+
+    test('the search card stays right over a phone keyboard while the visible area pans, in the same event', async ({page}) => {
+        // arrange
+        await fakeVisibleArea(page);
+        await page.goto(routes.home());
+        await page.getByTestId('bar-search').tap();
+        await expect(page.getByTestId('search-card')).toBeVisible();
+        const {height} = page.viewportSize();
+        const keyboard = 300;
+        const pan = 120;
+
+        // act
+        const placed = await page.evaluate(({keyboard, pan, height}) => {
+            Object.assign(window.visualViewport, {offsetTop: pan, height: height - keyboard});
+            window.visualViewport.dispatchEvent(new Event('scroll'));
+            return Math.round(document.querySelector('[data-testid="search-card"]').getBoundingClientRect().bottom);
+        }, {keyboard, pan, height});
+
+        // assert
+        expect(placed).toBe(pan + height - keyboard - 8);
+    });
+
     test('the search lists the notes opened last, the path under the title, and Clear empties the list', async ({page}) => {
         // arrange
         await page.goto(routes.doc(DOC));
         await expect(page.getByTestId('doc')).toBeVisible();
         await page.goto(routes.home());
-        await page.getByTestId('tab-search').tap();
+        await page.getByTestId('bar-search').tap();
         const item = page.getByTestId('search-recent-item').first();
         await expect(item).toHaveAttribute('data-path', DOC);
         const lines = await item.evaluate((el) => Array.from(el.querySelectorAll('span > span'))
@@ -4346,35 +4659,13 @@ test.describe('mobile', () => {
         await shot(page, 'mobile-editor-draft');
     });
 
-    test('a tap on the current tab where its page already is scrolls the page to the top', async ({page}) => {
-        // arrange
-        await page.goto(routes.home());
-        await expect(page.getByTestId('tab-notes')).toHaveAttribute('data-current', 'true');
-        await page.evaluate(() => {
-            const filler = document.createElement('div');
-            filler.style.height = '3000px';
-            document.querySelector('.mantine-AppShell-main').append(filler);
-            window.scrollTo(0, 1200);
-        });
-        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-        const entries = await page.evaluate(() => window.history.length);
-
-        // act
-        await page.getByTestId('tab-notes').tap();
-
-        // assert
-        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-        await expect(page).toHaveURL(atHome());
-        expect(await page.evaluate(() => window.history.length)).toBe(entries);
-    });
-
-    test('a tap leaves no gray highlight of the browser on a link or a tab', async ({page}) => {
+    test('a tap leaves no gray highlight of the browser on a link or a button of the bottom bar', async ({page}) => {
         // arrange
         await page.goto(routes.dir(docs.folder.path));
         await expect(page.getByTestId('topbar-up')).toBeVisible();
 
         // act
-        const colors = await page.evaluate(() => ['topbar-up', 'tab-notes'].map(
+        const colors = await page.evaluate(() => ['topbar-up', 'bar-profile'].map(
             (testId) => getComputedStyle(document.querySelector(`[data-testid="${testId}"]`)).webkitTapHighlightColor,
         ));
 
@@ -4974,26 +5265,6 @@ test.describe('mobile', () => {
         expect(shown).toEqual(['false', 'false']);
     });
 
-    test('the root and Profile start their header on one line, Profile as a large title in the bar', async ({page}) => {
-        // arrange
-        const middleOf = async (testId) => {
-            const box = await page.getByTestId(testId).boundingBox();
-            return Math.round(box.y + box.height / 2);
-        };
-        await page.goto(routes.home());
-        const root = await middleOf('topbar-home');
-
-        // act
-        await page.getByTestId('tab-profile').tap();
-
-        // assert
-        await expect(page.getByTestId('topbar-tab-title')).toHaveText('Profile');
-        expect(await middleOf('topbar-tab-title')).toBe(root);
-        await expect(page.getByTestId('topbar-tab-title')).toHaveCSS('font-size', '34px');
-        await expect(page.locator('.mantine-AppShell-main h1')).toHaveCount(0);
-        await expect(page.getByTestId('topbar-title')).toHaveAttribute('data-shown', 'false');
-    });
-
     test('the root names the space in the bar, beside the logo, and has no large title', async ({page}) => {
         // act
         await page.goto(routes.home());
@@ -5039,10 +5310,10 @@ test.describe('mobile', () => {
         }).toEqual({centered: true, hugs: true, height: 48});
         await expect(page.getByTestId('toast-box')).toHaveCSS('background-color', rgb(lightTheme.palette.capsule));
         await expect(page.getByTestId('toast-box')).toHaveCSS('border-radius', '24px');
-        const bar = await page.getByTestId('tab-bar').boundingBox();
+        const plus = await page.getByTestId('bar-new').boundingBox();
         await expect.poll(async () => {
             const pill = await page.getByTestId('toast-box').boundingBox();
-            return Math.round(bar.y - (pill.y + pill.height));
+            return Math.round(plus.y - (pill.y + pill.height));
         }).toBe(8);
         expect(toast.y).toBeGreaterThan(page.viewportSize().height / 2);
         await expect(page.getByTestId('toast').locator('.mantine-Notification-closeButton')).toHaveCount(0);
@@ -5338,7 +5609,7 @@ test.describe('mobile', () => {
         const box = await page.getByTestId('version-restore').boundingBox();
         expect(box.y, 'Restore sits under the change').toBeGreaterThanOrEqual(version.y + version.height - 1);
         expect(box.x + box.width, 'Restore reaches past the right edge').toBeLessThanOrEqual(viewport);
-        expect(await tooSmall(page, '[data-testid=version-restore]', CHOICE_HEIGHT)).toEqual([]);
+        expect(await tooSmall(page, '[data-testid=version-restore]', MIN_TAP)).toEqual([]);
         await expect(page.getByTestId('rendered-diff')).toBeVisible();
         await expectNoHorizontalScroll(page);
         await page.getByTestId('history-diff-view').getByText('Source').tap();
@@ -5397,15 +5668,15 @@ test.describe('mobile', () => {
         }
         await page.goto(HISTORY.url.history(note));
         await expect(page.getByTestId('version')).toHaveCount(2);
-        await expect(page.getByTestId('version-undo')).toHaveText('Undo This Change');
+        await expect(page.getByTestId('version-undo')).toHaveText(text.history.undo);
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Takes out only this change. Later changes stay.']);
+        await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
 
         // act
         await page.getByTestId('version').nth(1).tap();
         await expect(page.getByTestId('version-undo')).toHaveCount(0);
-        await expect(page.getByTestId('version-restore')).toHaveText('Restore This Version');
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Brings the whole note back to this version.', 'This version created the note.']);
+        await expect(page.getByTestId('version-restore')).toHaveText(text.history.restore);
+        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['This version created the note.']);
         await page.getByTestId('version-restore').tap();
         await expect(page.locator('.mantine-Modal-title')).toHaveText(text.modal.restore);
         await page.getByTestId('modal-confirm').tap();
@@ -5416,7 +5687,7 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(3);
     });
 
-    test('a version both actions can take holds Undo and Restore side by side, tinted, over one hint', async ({page}) => {
+    test('a version both actions can take holds Undo as the main action over Restore, 8px apart and as wide', async ({page}) => {
         // arrange
         const stamp = Date.now();
         const note = `${HISTORY_FOLDER}/both-${stamp}.md`;
@@ -5434,22 +5705,21 @@ test.describe('mobile', () => {
         // assert
         const undo = page.getByTestId('version-undo');
         const restore = page.getByTestId('version-restore');
-        await expect(undo).toHaveText('Undo Change');
-        await expect(restore).toHaveText('Restore Version');
-        await expect(page.getByTestId('history-actions-hint').locator(':scope > span')).toHaveText(['Undo removes only this change.', 'Restore returns the whole note to this version.']);
-        const left = await undo.boundingBox();
-        const right = await restore.boundingBox();
-        expect(right.y, 'the two share a row').toBeCloseTo(left.y, 0);
-        expect(right.width, 'the two are as wide').toBeCloseTo(left.width, 0);
-        expect(right.x - (left.x + left.width), 'the gap between them').toBeCloseTo(8, 0);
-        expect(Math.round(left.height)).toBe(CHOICE_HEIGHT);
-        for (const button of [undo, restore]) {
-            expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the label fits').toBe(true);
-        }
-        for (const button of [undo, restore]) {
-            await expect(button).toHaveCSS('background-color', rgb(lightTheme.palette.historyActionTint));
-            await expect(button).toHaveCSS('color', rgb(lightTheme.palette.accent));
-        }
+        await expect(page.locator('[data-testid=version-undo], [data-testid=version-restore]'))
+            .toHaveText([text.history.undo, text.history.restore]);
+        await expect(page.getByTestId('history-actions-hint')).toHaveCount(0);
+        const top = await undo.boundingBox();
+        const below = await restore.boundingBox();
+        expect(below.y, 'Restore is under Undo, 8px apart').toBeCloseTo(top.y + top.height + 8, 0);
+        expect(below.x, 'the two start at one edge').toBeCloseTo(top.x, 0);
+        expect(below.width, 'the two are as wide').toBeCloseTo(top.width, 0);
+        expect(await tooSmall(page, '[data-testid=version-undo], [data-testid=version-restore]', MIN_TAP)).toEqual([]);
+        await expect(undo).toHaveAttribute('data-variant', 'primary');
+        await expect(undo).toHaveCSS('background-color', rgb(lightTheme.palette.accent));
+        await expect(undo).toHaveCSS('color', rgb(lightTheme.palette.onAccent));
+        await expect(restore).toHaveAttribute('data-variant', 'secondary');
+        await expect(restore).toHaveCSS('background-color', rgb(lightTheme.palette.popover));
+        await expect(restore).toHaveCSS('color', rgb(lightTheme.palette.text));
         await expect(page.locator('[data-testid=version-kind][data-kind="added"]'))
             .toHaveCSS('background-color', rgb(lightTheme.blocks.gray.bg));
     });
@@ -5468,9 +5738,9 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(2);
         await expect(page.getByTestId('version-restore')).toHaveCount(0);
         const undo = await page.getByTestId('version-undo').boundingBox();
-        const hint = await page.getByTestId('history-actions-hint').boundingBox();
-        expect(undo.width, 'Undo fills the row').toBeCloseTo(hint.width, 0);
-        expect(await tooSmall(page, '[data-testid=version-undo]', CHOICE_HEIGHT)).toEqual([]);
+        const change = await page.getByTestId('history-version').boundingBox();
+        expect(undo.width, 'Undo fills the row').toBeCloseTo(change.width, 0);
+        expect(await tooSmall(page, '[data-testid=version-undo]', MIN_TAP)).toEqual([]);
 
         // act
         await page.getByTestId('version-undo').tap();
@@ -5483,7 +5753,39 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('version')).toHaveCount(3);
     });
 
-    test('the sheet of a file has History after Download, and it opens the versions of the file', async ({page}) => {
+    test('the version of a picture in the history sheet has one Download, a bordered button as wide as the card, and the picture none', async ({page}) => {
+        // arrange
+        const stamp = Date.now();
+        const picture = `${HISTORY_FOLDER}/dot-${stamp}.png`;
+        const dot = Buffer.from(PNG_BASE64, 'base64');
+        await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
+        for (const [index, content] of [dot, Buffer.concat([dot, Buffer.from(String(stamp))])].entries()) {
+            writeFixture(picture, content, HISTORY);
+            await expect.poll(async () => {
+                const res = await jsonRequest(page, 'GET', HISTORY.url.api(`/history/${picture}`));
+                return res.status === 200 ? JSON.parse(res.body).entries.length : 0;
+            }, {timeout: 15_000}).toBe(index + 1);
+        }
+
+        // act
+        await page.goto(HISTORY.url.history(picture));
+
+        // assert
+        const download = page.getByTestId('version-download');
+        await expect(download).toHaveText(text.history.download);
+        await expect(page.getByTestId('version-file').locator('a, button')).toHaveCount(0);
+        await expect(download).toHaveAttribute('data-variant', 'secondary');
+        await expect(download).toHaveCSS('background-color', rgb(lightTheme.palette.popover));
+        await expect(download).toHaveCSS('color', rgb(lightTheme.palette.text));
+        await expect(download).toHaveCSS('box-shadow', `${rgb(lightTheme.palette.border)} 0px 0px 0px 1px inset`);
+        expect(await tooSmall(page, '[data-testid=version-download]', MIN_TAP)).toEqual([]);
+        const change = await page.getByTestId('history-version').boundingBox();
+        const box = await download.boundingBox();
+        expect(box.x, 'Download starts at the edge of the change').toBeCloseTo(change.x, 0);
+        expect(box.width, 'Download is as wide as the card').toBeCloseTo(change.width, 0);
+    });
+
+    test('the file bar has History and Download without duplicates in its sheet, and History opens the versions', async ({page}) => {
         // arrange
         const file = `${HISTORY_FOLDER}/plain-${Date.now()}.txt`;
         await signIn(page, {baseURL: HISTORY.baseURL, from: routes.home()});
@@ -5498,11 +5800,15 @@ test.describe('mobile', () => {
         await openedMenu(page, 'file-menu-dropdown');
         expect(await page.getByTestId('file-menu-dropdown').locator('[data-testid^=file-]')
             .evaluateAll((items) => items.map((el) => el.dataset.testid))).toEqual([
-            'file-download', 'file-menu-history', 'file-menu-copy-link', 'file-menu-rename', 'file-menu-move', 'file-menu-delete',
+            'file-menu-copy-link', 'file-menu-rename', 'file-menu-move', 'file-menu-delete',
         ]);
+        await expect(page.getByTestId('file-menu-history')).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(page.getByTestId('file-menu-dropdown')).toHaveCount(0);
+        await expect(page.getByTestId('file-bar').getByTestId('file-download')).toHaveAttribute('download', nameOf(file));
 
         // act
-        await page.getByTestId('file-menu-history').tap();
+        await page.getByTestId('file-bar-history').tap();
 
         // assert
         await expect(page).toHaveURL(HISTORY.url.history(file));
@@ -5551,20 +5857,20 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('dir-row').first()).toBeVisible();
 
         // act
-        await page.getByTestId('tab-search').tap();
+        await page.getByTestId('bar-search').tap();
 
         // assert
         await expect(page.getByTestId('search-input')).toBeFocused();
         await stays(() => page.getByTestId('search-input').evaluate((el) => el === document.activeElement), true, SETTLE_WAIT_MS);
     });
 
-    test('the search opens from its tab on the list and navigates', async ({page}) => {
+    test('the search opens from the bottom bar on the list and navigates', async ({page}) => {
         // arrange
         await page.goto(routes.home());
         await page.waitForLoadState('networkidle');
 
         // act & assert
-        await page.getByTestId('tab-search').tap();
+        await page.getByTestId('bar-search').tap();
         await expect(page.getByTestId('search-input')).toBeVisible();
         await page.getByTestId('search-input').fill(docs.search.palette.query);
         await expect(page.getByTestId('search-result').first()).toBeVisible();
@@ -5860,11 +6166,15 @@ test.describe('mobile', () => {
             await fakeVisibleArea(page);
         });
 
-        for (const [shrinks, way] of [[false, 'the window keeps its height'], [true, 'the window shrinks and the visible area is panned to the bottom']]) {
+        for (const [shrinks, way] of [
+            [undefined, 'the window keeps its height'],
+            ['window', 'the window shrinks and the visible area is panned to the bottom'],
+            ['page', 'the window and the page shrink to the visible area'],
+        ]) {
         for (const [name, open, card] of [
             ['the search card', async (page) => {
                 await page.goto(routes.home());
-                await page.getByTestId('tab-search').tap();
+                await page.getByTestId('bar-search').tap();
             }, 'search-card'],
             ['the find card', async (page) => {
                 await page.goto(routes.doc(DOC));
@@ -5873,13 +6183,22 @@ test.describe('mobile', () => {
         ]) {
             test(`${name} stands 8px over the keyboard, with no room for the home indicator under it, when ${way}`, async ({page}) => {
                 // arrange
-                if (shrinks) {
-                    await page.addInitScript(() => {
+                if (shrinks !== undefined) {
+                    await page.addInitScript((pageToo) => {
                         Object.defineProperty(window, 'innerHeight', {
                             get: () => window.visualViewport.height,
                             configurable: true,
                         });
-                    });
+                        if (pageToo) {
+                            const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
+                            Object.defineProperty(Element.prototype, 'clientHeight', {
+                                get() {
+                                    return this === document.documentElement ? window.visualViewport.height : own.get.call(this);
+                                },
+                                configurable: true,
+                            });
+                        }
+                    }, shrinks === 'page');
                 }
                 await open(page);
                 await expect(page.getByTestId(card)).toBeVisible();
@@ -5889,7 +6208,7 @@ test.describe('mobile', () => {
                 const restingGap = height - (await boxOf(page, card)).bottom;
 
                 // act
-                const pan = shrinks ? keyboard : 0;
+                const pan = shrinks === 'window' ? keyboard : 0;
                 await moveVisibleArea(page, pan, height - keyboard);
                 const overKeyboard = pan + height - keyboard - (await boxOf(page, card)).bottom;
                 await moveVisibleArea(page, 0, height);
@@ -5902,7 +6221,7 @@ test.describe('mobile', () => {
         }
     });
 
-    test('the menu of a file is a sheet with Download, and the top bar of the file keeps no action', async ({page}) => {
+    test('the menu of a file is a sheet without Download, and the top bar of the file keeps no action', async ({page}) => {
         // arrange
         const file = 'e2e-mobile/file-sheet/plain.txt';
         writeFixture(file, 'just text\n');
@@ -5916,7 +6235,7 @@ test.describe('mobile', () => {
         await openedMenu(page, 'file-menu-dropdown');
         expect(await page.getByTestId('file-menu-dropdown').locator('[data-testid^=file-]')
             .evaluateAll((items) => items.map((el) => el.dataset.testid))).toEqual([
-            'file-download', 'file-menu-copy-link', 'file-menu-rename', 'file-menu-move', 'file-menu-delete',
+            'file-menu-copy-link', 'file-menu-rename', 'file-menu-move', 'file-menu-delete',
         ]);
         await expect(page.getByTestId('file-download')).toHaveAttribute('download', nameOf(file));
         await expect(page.getByTestId('topbar-actions').locator('a, button')).toHaveCount(0);
@@ -5959,12 +6278,10 @@ test.describe('mobile', () => {
         // arrange
         await signIn(page, {baseURL: READONLY.baseURL, from: routes.doc(DOC)});
         await expect(page.getByTestId('doc')).toBeVisible();
-        await page.getByTestId('note-menu').tap();
-        await openedMenu(page, 'note-menu-dropdown');
         const slid = await watchTop(page, '[data-testid=history-dialog]');
 
         // act
-        await page.getByTestId('note-menu-history').tap();
+        await page.getByTestId('note-bar-history').tap();
         await openedMenu(page, 'history-dialog');
 
         // assert
@@ -6158,7 +6475,7 @@ test.describe('mobile', () => {
         await page.goto(routes.home());
 
         // act
-        await page.getByTestId('tab-search').tap();
+        await page.getByTestId('bar-search').tap();
         await expect(page.getByTestId('search-input')).toBeVisible();
         found.search = await traits('search-input');
         await page.goto(`${routes.doc(DOC)}?q=${docs.search.word}`);
@@ -6456,25 +6773,43 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('editor-toolbar-image')).toBeInViewport({ratio: 1});
     });
 
-    test('an empty folder offers a new note and a new folder, on buttons big enough to tap', async ({page}) => {
+    test('an empty folder offers New and its arrow, on buttons big enough to tap, and New starts a note there', async ({page}) => {
         // arrange
         fs.mkdirSync(fixtureFile(EMPTY_FOLDER), {recursive: true});
         await page.goto(routes.dir(EMPTY_FOLDER));
         await expect(page.getByTestId('dir-empty-title')).toHaveText(text.dir.empty);
         await shot(page, 'mobile-empty-folder');
+        expect(await page.getByTestId('dir-empty').getByRole('button').evaluateAll((buttons) => buttons.map((el) => el.dataset.testid)))
+            .toEqual(['dir-empty-new', 'dir-empty-new-more']);
+        await expect(page.getByTestId('dir-empty-new')).toHaveText('New');
+        await expect(page.getByTestId('dir-empty-new-more')).toHaveAttribute('aria-label', 'More to create');
+        expect(await tooSmall(page, '[data-testid=dir-empty] button', MIN_TAP)).toEqual([]);
+
+        // act
+        await page.getByTestId('dir-empty-new').tap();
+
+        // assert
+        await expect(page).toHaveURL(MAIN.url.draft(`${EMPTY_FOLDER}/${text.create.untitled}`));
+        await expect(page.getByTestId('topbar-draft-name')).toHaveText(text.create.untitled);
+    });
+
+    test('the arrow of New in an empty folder opens New note and New folder, and New folder adds a folder row', async ({page}) => {
+        // arrange
+        fs.mkdirSync(fixtureFile(EMPTY_FOLDER), {recursive: true});
+        await page.goto(routes.dir(EMPTY_FOLDER));
+        await expect(page.getByTestId('dir-empty-title')).toHaveText(text.dir.empty);
+
+        // act
+        await page.getByTestId('dir-empty-new-more').tap();
+
+        // assert
+        await expect(page.getByTestId('dir-empty-new-menu').getByRole('menuitem')).toHaveText([text.create.note, text.create.folder]);
 
         // act & assert
-        expect(await tooSmall(page, '[data-testid=dir-empty] button', BUTTON_HEIGHT)).toEqual([]);
-        await expect(page.getByTestId('dir-empty').getByRole('button')).toHaveText([text.create.note, text.create.folder]);
-
         await page.getByTestId('dir-empty-new-folder').tap();
         await expect(page.getByTestId('dir-draft-input')).toBeInViewport();
         await page.getByTestId('dir-draft-cancel').tap();
         await expect(page.getByTestId('dir-empty')).toBeVisible();
-
-        await page.getByTestId('dir-empty-new-note').tap();
-        await expect(page).toHaveURL(MAIN.url.draft(`${EMPTY_FOLDER}/${text.create.untitled}`));
-        await expect(page.getByTestId('topbar-draft-name')).toHaveText(text.create.untitled);
     });
 
     test('the search is usable with the phone turned sideways', async ({page}) => {
@@ -6544,25 +6879,25 @@ test.describe('mobile sync state', () => {
         await shot(page, 'mobile-sync-sheet');
     });
 
-    test('the Sync group of the profile page names the files not sent, and a tap on one opens it', async ({page}) => {
+    test('the Sync group of the profile sheet names the files not sent, and a tap on one closes the sheet and opens it', async ({page}) => {
         // arrange
         breakOrigin(wiki.origin);
         await saveStuck(page, SYNC_DOC, '# Mobile sync\n\nstuck.\n');
         await page.goto(WIKI.home());
 
         // act
-        await page.getByTestId('tab-profile').tap();
+        await page.getByTestId('bar-profile').tap();
 
         // assert
-        await expect(page).toHaveURL(WIKI.profile());
+        await openedMenu(page, 'profile-sheet');
+        await expect(page).toHaveURL(WIKI.home());
         await expect(page.getByTestId('profile-sync-status')).toBeVisible();
         await expect(page.getByTestId('profile-sync-path')).toHaveText([SYNC_DOC]);
-        await expect(page.getByTestId('tab-profile')).toHaveAttribute('data-current', 'true');
-        await expect(page.getByTestId('space-alert')).toHaveCount(0);
         await expect(page.getByTestId('sync-control')).toHaveAttribute('data-state', 'warning');
         await shot(page, 'mobile-sync-profile');
 
         await page.getByTestId('profile-sync-path').tap();
+        await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
         await expect(page).toHaveURL(WIKI.doc(SYNC_DOC));
     });
 
@@ -6657,7 +6992,7 @@ test.describe('mobile sync state', () => {
         await shot(page, 'mobile-sync-diverged');
     });
 
-    test('the profile page of a diverged space names the conflicting files and offers the reset', async ({page}) => {
+    test('the profile sheet of a diverged space names the conflicting files, and its reset closes the sheet and opens the dialog', async ({page}) => {
         // arrange
         await mockMe(page, {
             unpublished: true,
@@ -6668,18 +7003,24 @@ test.describe('mobile sync state', () => {
         await page.goto(WIKI.home());
 
         // act
-        await page.getByTestId('tab-profile').tap();
+        await page.getByTestId('bar-profile').tap();
 
         // assert
-        await expect(page).toHaveURL(WIKI.profile());
+        await openedMenu(page, 'profile-sheet');
+        await expect(page).toHaveURL(WIKI.home());
         const details = page.getByTestId('profile-sync');
         await expect(details.getByTestId('profile-sync-status')).toContainText('Conflict with the remote repository');
         await expect(details).toContainText('Conflicting files');
         await expect(details.getByTestId('profile-sync-facts')).toBeVisible();
         await expect(details.getByTestId('profile-sync-path')).toHaveText([SYNC_DOC]);
         await expect(details.getByTestId('sync-reset')).toBeVisible();
-        await expect(page.getByTestId('space-alert')).toHaveCount(0);
         await shot(page, 'mobile-sync-diverged-profile');
+        await details.getByTestId('sync-reset').tap();
+        await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
+        await expect(page.locator('[data-testid=modal][data-variant=reset]').getByRole('dialog')).toBeVisible();
+        const inDialog = () => page.evaluate(() => document.activeElement?.closest('[data-testid=modal][data-variant=reset]') !== null);
+        await expect.poll(inDialog).toBe(true);
+        await stays(inDialog, true, MOVE_WAIT_MS);
     });
 
     test('a narrow phone with a long title still fits the control', async ({page}) => {
@@ -6733,7 +7074,7 @@ test.describe('mobile offline access', () => {
         removeFixture(FOLDER);
     });
 
-    test('the switch is on the profile page and the mark sits in the bar on top', async ({page, context}) => {
+    test('the switch is on the profile sheet and the mark sits in the bar on top', async ({page, context}) => {
         // arrange
         await openProfile(page);
         await page.getByTestId('profile-offline').tap();
@@ -6759,7 +7100,7 @@ test.describe('mobile offline access', () => {
         await shot(page, 'mobile-offline-mark');
     });
 
-    test('offline the Search tab stays and opens the notes opened last, with the field off', async ({page, context}) => {
+    test('offline the search stays and opens the notes opened last, with the field off', async ({page, context}) => {
         // arrange
         await openProfile(page);
         await page.getByTestId('profile-offline').tap();
@@ -6770,10 +7111,10 @@ test.describe('mobile offline access', () => {
         await expect(page.getByTestId('doc')).toBeVisible();
         await context.setOffline(true);
         await page.goto(routes.home());
-        await expect(page.getByTestId('tab-search')).toBeVisible();
+        await expect(page.getByTestId('bar-search')).toBeVisible();
 
         // act
-        await page.getByTestId('tab-search').tap();
+        await page.getByTestId('bar-search').tap();
 
         // assert
         await expect(page.getByTestId('search-offline')).toHaveText(text.search.offline);
@@ -6783,5 +7124,106 @@ test.describe('mobile offline access', () => {
         await shot(page, 'mobile-offline-search');
         await page.getByTestId('search-recent-item').first().tap();
         await expect(page.getByTestId('doc').locator('h1').first()).toContainText('Carried note');
+    });
+
+    async function copyOnPhone(page, home = routes.home()) {
+        await page.goto(home);
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+        await page.getByTestId('profile-offline').tap();
+        await expect(page.getByTestId('profile-offline-status')).toContainText(text.offline.updated, {timeout: 60_000});
+        await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state),
+            {timeout: 60_000}).toBe('activated');
+    }
+
+    test('offline with the right to write New stays in its place, and a tap on it tells why instead of opening the sheet', async ({page, context}) => {
+        // arrange
+        await copyOnPhone(page);
+        await page.goto(routes.home());
+        await expect(page.getByTestId('bar-new')).toBeVisible();
+        const online = await bottomBar(page);
+        await context.setOffline(true);
+        await page.reload();
+        await expect(page.getByTestId('topbar').getByTestId('offline-mark')).toBeVisible();
+        const create = page.getByTestId('bar-new');
+
+        // act
+        await create.tap({force: true});
+
+        // assert
+        await expect(page.locator('[data-testid=toast][data-kind="warn"]')).toContainText('No network. Creating needs the server.');
+        await expect(page.getByTestId('new-menu')).toHaveCount(0);
+        await expect(create).toHaveAttribute('aria-disabled', 'true');
+        expect(await create.evaluate((el) => el.disabled)).toBe(false);
+        await expect(create).toBeFocused();
+        await expect(create).toHaveCSS('color', rgb(lightTheme.palette.textFaint));
+        expect(await bottomBar(page)).toEqual(online);
+        await shot(page, 'mobile-offline-new');
+    });
+
+    test('offline without the right to write there is no New, and the search takes its place', async ({page, context}) => {
+        // arrange
+        await signIn(page, {baseURL: READONLY.baseURL, from: routes.home()});
+        await copyOnPhone(page, READONLY.url.home());
+        await page.goto(READONLY.url.home());
+        await expect(page.getByTestId('bar-search')).toBeVisible();
+
+        // act
+        await context.setOffline(true);
+        await page.reload();
+
+        // assert
+        await expect(page.getByTestId('topbar').getByTestId('offline-mark')).toBeVisible();
+        await expect(page.getByTestId('bar-new')).toHaveCount(0);
+        await expect(page.getByTestId('bar-new-room')).toHaveCount(0);
+        const width = page.viewportSize().width;
+        const search = await page.getByTestId('bar-search').boundingBox();
+        expect([Math.round(search.x), Math.round(search.x + search.width)]).toEqual([90, width - 28]);
+    });
+
+    test('started from the copy, the search keeps its width while the network goes and comes back, and New is plain online', async ({page, context}) => {
+        // arrange
+        await copyOnPhone(page);
+        await page.addInitScript(() => {
+            window.searchWidths = [];
+            const look = () => {
+                const search = document.querySelector('[data-testid=bar-search]');
+                if (search !== null) {
+                    window.searchWidths.push(Math.round(search.getBoundingClientRect().width));
+                }
+                requestAnimationFrame(look);
+            };
+            requestAnimationFrame(look);
+        });
+        await page.goto(routes.home());
+        const create = page.getByTestId('bar-new');
+        await expect(create).toBeVisible();
+
+        // act
+        await context.setOffline(true);
+        await expect(create).toHaveAttribute('aria-disabled', 'true');
+        await context.setOffline(false);
+
+        // assert
+        await expect(create).not.toHaveAttribute('aria-disabled');
+        await create.tap();
+        await openedMenu(page, 'new-menu');
+        const widths = await page.evaluate(() => [...new Set(window.searchWidths)]);
+        expect(widths).toEqual([page.viewportSize().width - 2 * 28 - 2 * 52 - 2 * 10]);
+    });
+
+    test('the create sheet closes when the network goes', async ({page, context}) => {
+        // arrange
+        await copyOnPhone(page);
+        await page.goto(routes.home());
+        await page.getByTestId('bar-new').tap();
+        await openedMenu(page, 'new-menu');
+
+        // act
+        await context.setOffline(true);
+
+        // assert
+        await expect(page.getByTestId('new-menu')).toHaveCount(0);
+        await expect(page.getByTestId('bar-new')).toHaveAttribute('aria-disabled', 'true');
     });
 });

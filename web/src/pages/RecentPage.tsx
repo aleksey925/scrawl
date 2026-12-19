@@ -1,7 +1,8 @@
-import { ActionIcon, Menu } from '@mantine/core';
+import { Menu } from '@mantine/core';
 import type { JSX } from 'react';
 import { Link } from 'react-router';
 
+import { Btn } from '../components/Btn';
 import { EmptyState } from '../components/EmptyState';
 import { Page, PageTitle } from '../components/Page';
 import { PopupMenu } from '../components/PopupMenu';
@@ -24,9 +25,7 @@ export function Component(): JSX.Element {
       <PageActions>
         <PopupMenu position="bottom-end" width={layout.menuWidth} withinPortal>
           <Menu.Target>
-            <ActionIcon data-testid="recent-menu" variant="subtle" color="gray" size="lg" aria-label="More actions">
-              <IconDots size={layout.iconSize} />
-            </ActionIcon>
+            <Btn variant="ghost" icon={IconDots} label="More actions" testId="recent-menu" />
           </Menu.Target>
           <Menu.Dropdown>
             <Menu.Item

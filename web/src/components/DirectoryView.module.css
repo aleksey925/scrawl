@@ -10,15 +10,6 @@
   min-width: 0;
 }
 
-.new {
-  flex: none;
-}
-
-.more {
-  padding-inline: 8px;
-  border-inline-start: 1px solid color-mix(in srgb, var(--scrawl-on-accent) 30%, transparent);
-}
-
 .empty {
   padding-top: 48px;
 }

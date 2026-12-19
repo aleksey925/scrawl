@@ -180,12 +180,6 @@
   line-height: 18px;
 }
 
-.foot {
-  flex: none;
-  padding: 12px 16px;
-  border-top: 1px solid var(--scrawl-border-light);
-}
-
 .empty {
   padding: 24px;
   color: var(--scrawl-text-secondary);
@@ -316,52 +310,10 @@
   gap: 6px;
 }
 
-.actionRow {
+.choices {
   display: flex;
+  flex-direction: column;
   gap: 8px;
-}
-
-.action {
-  flex: 1 1 0;
-  min-width: 0;
-  height: var(--scrawl-button-height);
-  padding: 0 4px;
-  overflow: hidden;
-  border: 1px solid var(--scrawl-border);
-  border-radius: calc(var(--scrawl-button-height) / 2);
-  background: var(--scrawl-history-action-bg);
-  box-shadow: var(--scrawl-shadow-history-action);
-  color: var(--scrawl-accent);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: var(--scrawl-press-out);
-}
-
-.action:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-@media (hover: hover) {
-  .action:not(:disabled):hover {
-    background-image: linear-gradient(var(--scrawl-hover), var(--scrawl-hover));
-  }
-}
-
-.action:not(:disabled):active {
-  opacity: 0.7;
-  transition: var(--scrawl-press-in);
-}
-
-@media (pointer: coarse) {
-  .action {
-    height: var(--scrawl-touch-control);
-    border-radius: calc(var(--scrawl-touch-control) / 2);
-  }
 }
 
 .hint {
@@ -376,26 +328,28 @@
   display: block;
 }
 
-.hint b {
-  color: var(--scrawl-text-secondary);
-  font-weight: 600;
-}
-
 .cardBody .actions {
   gap: 8px;
-  margin: 2px 4px 0;
-}
-
-.cardBody .action {
-  height: var(--scrawl-touch-choice);
-  padding: 0 12px;
-  border: 0;
-  border-radius: calc(var(--scrawl-touch-choice) / 2);
-  background: var(--scrawl-history-action-tint);
-  box-shadow: none;
-  font-size: 15px;
+  margin-top: 2px;
 }
 
 .cardBody .hint {
   font-size: 13px;
+}
+
+.rowGroup {
+  margin-bottom: 2px;
+  border: 1px solid var(--scrawl-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--scrawl-selected);
+}
+
+.rowGroup > .row {
+  margin: 0;
+  border-color: transparent;
+  background: none;
+}
+
+.rowActions {
+  padding: 2px 10px 10px;
 }

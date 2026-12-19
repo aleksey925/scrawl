@@ -1,9 +1,9 @@
-import { Button, Menu } from '@mantine/core';
+import { Menu } from '@mantine/core';
 import { useEffect, useState, type JSX } from 'react';
 
 import type { DirListing } from '../api/types';
 import { answerKeys, dirOf, useApi, warmDir } from '../api/useApi';
-import { IconChevronDown, IconFolderOpen, IconFolderPlus } from '../icons';
+import { IconFilePlus, IconFolderOpen, IconFolderPlus } from '../icons';
 import { usePlatform } from '../platform';
 import { useOptionalFileActions } from '../shell/fileActionsContext';
 import { spaceLabel, useAccount, useTree } from '../shell/NavContext';
@@ -11,10 +11,10 @@ import { chromeOf, usePageChrome } from '../shell/PageChrome';
 import { layout, layoutBreakpoints, useBelow } from '../theme';
 
 import { AsyncContent } from './AsyncContent';
+import { Btn, BtnSplit } from './Btn';
 import classes from './DirectoryView.module.css';
 import { DirTable } from './DirTable';
 import { EmptyState } from './EmptyState';
-import { Hint } from './Hint';
 import { Page, PageTitle } from './Page';
 import { NewEntryMenu, usePointerMenu } from './pointerMenu';
 import { FieldMenuItem, PopupMenu } from './PopupMenu';
@@ -122,15 +122,8 @@ function FolderList({ path, dir }: { path: string; dir: DirListing }): JSX.Eleme
             icon={IconFolderOpen}
             title="This folder is empty"
             actions={
-              writable && (
-                <>
-                  <Button data-testid="dir-empty-new-note" onClick={newNote}>
-                    New note
-                  </Button>
-                  <Button data-testid="dir-empty-new-folder" variant="default" onClick={newFolder}>
-                    New folder
-                  </Button>
-                </>
+              writable && phone && (
+                <NewButton prefix="dir-empty-new" onNote={newNote} onFolder={newFolder} />
               )
             }
           >
@@ -142,30 +135,39 @@ function FolderList({ path, dir }: { path: string; dir: DirListing }): JSX.Eleme
   );
 }
 
-function NewButton({ onNote, onFolder }: { onNote: () => void; onFolder: () => void }): JSX.Element {
+function NewMenuItems({ onNote, onFolder, prefix }: { onNote: () => void; onFolder: () => void; prefix: string }): JSX.Element {
   return (
-    <Button.Group className={classes.new}>
-      <Hint label="New note (N)">
-        <Button data-testid="dir-new" size="md" onClick={onNote}>
-          New
-        </Button>
-      </Hint>
-      <PopupMenu position="bottom-end" offset={4} withinPortal>
-        <Menu.Target>
-          <Button data-testid="dir-new-more" size="md" className={classes.more} aria-label="More to create">
-            <IconChevronDown size={layout.iconSizeSmall} />
-          </Button>
-        </Menu.Target>
-        <Menu.Dropdown data-testid="dir-new-menu">
-          <FieldMenuItem
-            data-testid="dir-new-folder"
-            leftSection={<IconFolderPlus size={layout.iconSizeSmall} />}
-            onClick={onFolder}
-          >
-            New folder
-          </FieldMenuItem>
-        </Menu.Dropdown>
-      </PopupMenu>
-    </Button.Group>
+    <Menu.Dropdown data-testid={`${prefix}-menu`}>
+      <FieldMenuItem data-testid={`${prefix}-note`} leftSection={<IconFilePlus size={layout.iconSizeSmall} />} onClick={onNote}>
+        New note
+      </FieldMenuItem>
+      <FieldMenuItem
+        data-testid={`${prefix}-folder`}
+        leftSection={<IconFolderPlus size={layout.iconSizeSmall} />}
+        onClick={onFolder}
+      >
+        New folder
+      </FieldMenuItem>
+    </Menu.Dropdown>
+  );
+}
+
+function NewButton({ onNote, onFolder, prefix = 'dir-new' }: { onNote: () => void; onFolder: () => void; prefix?: string }): JSX.Element {
+  return (
+    <PopupMenu position="bottom-end" offset={4} withinPortal>
+      <BtnSplit
+        size="md"
+        testId={prefix}
+        label="New"
+        hint="New note (N)"
+        onClick={onNote}
+        more={
+          <Menu.Target>
+            <Btn variant="primary" size="md" caret testId={`${prefix}-more`} label="More to create" />
+          </Menu.Target>
+        }
+      />
+      <NewMenuItems onNote={onNote} onFolder={onFolder} prefix={prefix} />
+    </PopupMenu>
   );
 }

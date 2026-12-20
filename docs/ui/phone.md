@@ -221,12 +221,13 @@ How the app works on a phone.
   keeps its place when the search closes. The search followed the visible area
   through React, a frame late, and with the keyboard up its card shook by
   10-20px while the cursor of iOS stood apart from the field.
-- A finger dragged on the search moves only the list, and only while the list
-  has room to move that way: a drag over the card, over a list that fits, or
-  past the end of the list moves nothing, and the list does not hand its scroll
-  on to the page, which has no rubber band while the search is open. On an
+- With the keyboard up, a finger dragged on the search moves nothing: on an
   iPhone a finger dragged up the recent notes took the card out of sight while
-  the cursor of iOS rose up the screen.
+  the cursor of iOS rose up the screen. With the keyboard down only the list
+  scrolls, and it does not hand its scroll on to the page, which has no rubber
+  band while the search is open. No script decides it then: Safari holds the
+  whole drag when its first move is held, so a script that guessed the way from
+  a first move with no height in it would leave a long list still.
 - A finger dragged on the list of the search hides the keyboard, as in the apps
   of the iPhone, so the list gets the whole screen; a tap on the field brings
   the keyboard back. A drag over the card keeps the keyboard up. The drag that

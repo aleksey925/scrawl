@@ -36,14 +36,12 @@ function addressOf(): string {
   return window.location.pathname + window.location.search;
 }
 
-let fingerY = 0;
 let startY = 0;
 let keyboardUp = false;
 const dragLeast = 10;
 
 function fingerDown(event: TouchEvent): void {
-  fingerY = event.touches[0]?.clientY ?? 0;
-  startY = fingerY;
+  startY = event.touches[0]?.clientY ?? 0;
   keyboardUp = event.currentTarget instanceof HTMLElement && event.currentTarget.dataset.keyboard === 'true';
 }
 
@@ -54,26 +52,16 @@ function hideKeyboard(): void {
   }
 }
 
-function listMoves(list: HTMLElement | null, up: boolean): boolean {
-  if (list === null) {
-    return false;
-  }
-  return up ? list.scrollTop + list.clientHeight < list.scrollHeight - 1 : list.scrollTop > 0;
-}
-
 function holdStill(event: TouchEvent): void {
   const { target } = event;
-  const y = event.touches[0]?.clientY ?? fingerY;
-  const up = y < fingerY;
-  fingerY = y;
-  if (!(target instanceof Element) || target instanceof HTMLInputElement) {
+  if (!keyboardUp || !(target instanceof Element) || target instanceof HTMLInputElement) {
     return;
   }
-  const list = target.closest<HTMLElement>(`.${classes.phoneBody}`);
-  if (list !== null && Math.abs(y - startY) >= dragLeast) {
+  const y = event.touches[0]?.clientY ?? startY;
+  if (target.closest(`.${classes.phoneBody}`) !== null && Math.abs(y - startY) >= dragLeast) {
     hideKeyboard();
   }
-  if ((keyboardUp || !listMoves(list, up)) && event.cancelable) {
+  if (event.cancelable) {
     event.preventDefault();
   }
 }

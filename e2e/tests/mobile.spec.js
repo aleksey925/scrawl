@@ -4227,6 +4227,26 @@ test.describe('mobile', () => {
         expect({open, after: await placeOf()}).toEqual({open: {room: 0, row: before.row}, after: before});
     });
 
+    test('the bar over a scrolled list keeps its scrolled look under the open search', async ({page}) => {
+        // arrange
+        const folder = 'e2e-mobile/bar-under-search';
+        Array.from({length: 30}, (_, index) => `line-${index}`)
+            .forEach((stem) => writeFixture(`${folder}/${stem}.md`, `# ${stem}\n`));
+        await page.goto(MAIN.url.dir(folder));
+        await expect(page.getByTestId('dir-row')).toHaveCount(30);
+        await page.evaluate(() => window.scrollTo({top: 400, behavior: 'instant'}));
+        const bar = page.getByTestId('topbar');
+        await expect(bar).toHaveAttribute('data-scrolled', 'true');
+
+        // act
+        await page.getByTestId('bar-search').tap();
+        await expect(page.getByTestId('search-input')).toBeFocused();
+        await page.evaluate(() => document.dispatchEvent(new Event('scroll')));
+
+        // assert
+        await expect(bar).toHaveAttribute('data-scrolled', 'true');
+    });
+
     test('a note opened from the search over a scrolled list starts at its top, also when it shows at once', async ({page}) => {
         // arrange
         const folder = 'e2e-mobile/long-to-note';
@@ -4349,12 +4369,17 @@ test.describe('mobile', () => {
             await hideKeyboard(page);
             await list.evaluate((el) => el.parentElement.scrollTo({top: el.parentElement.scrollHeight, behavior: 'instant'}));
             const box = await list.boundingBox();
+            const placeOf = async () => ({
+                page: await page.evaluate(() => [window.scrollY, document.body.scrollTop]),
+                card: Math.round((await page.getByTestId('search-card').boundingBox()).y),
+            });
+            const before = await placeOf();
 
             // act
-            const moves = await dragUp(page, box.x + box.width / 2, Math.max(box.y, 0) + 150);
+            await dragUp(page, box.x + box.width / 2, Math.max(box.y, 0) + 150);
 
             // assert
-            expect(moves).toEqual([true]);
+            expect(await placeOf()).toEqual(before);
         });
     });
 

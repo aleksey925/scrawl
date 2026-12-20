@@ -39,7 +39,7 @@ function returnTo(place: ReadingPlace | undefined, scroller: HTMLElement | Windo
 }
 
 export function pageScrolled(): boolean {
-  return window.scrollY > 0 || (document.querySelector(`[data-fill="${fill}"]`)?.scrollTop ?? 0) > 0;
+  return window.scrollY > 0 || document.body.scrollTop > 0 || (document.querySelector(`[data-fill="${fill}"]`)?.scrollTop ?? 0) > 0;
 }
 
 export function findScreenOf(node: Element): HTMLElement | null {

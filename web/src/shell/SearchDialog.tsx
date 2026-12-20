@@ -36,6 +36,48 @@ function addressOf(): string {
   return window.location.pathname + window.location.search;
 }
 
+let fingerY = 0;
+let startY = 0;
+let keyboardUp = false;
+const dragLeast = 10;
+
+function fingerDown(event: TouchEvent): void {
+  fingerY = event.touches[0]?.clientY ?? 0;
+  startY = fingerY;
+  keyboardUp = event.currentTarget instanceof HTMLElement && event.currentTarget.dataset.keyboard === 'true';
+}
+
+function hideKeyboard(): void {
+  const field = document.activeElement;
+  if (field instanceof HTMLInputElement) {
+    field.blur();
+  }
+}
+
+function listMoves(list: HTMLElement | null, up: boolean): boolean {
+  if (list === null) {
+    return false;
+  }
+  return up ? list.scrollTop + list.clientHeight < list.scrollHeight - 1 : list.scrollTop > 0;
+}
+
+function holdStill(event: TouchEvent): void {
+  const { target } = event;
+  const y = event.touches[0]?.clientY ?? fingerY;
+  const up = y < fingerY;
+  fingerY = y;
+  if (!(target instanceof Element) || target instanceof HTMLInputElement) {
+    return;
+  }
+  const list = target.closest<HTMLElement>(`.${classes.phoneBody}`);
+  if (list !== null && Math.abs(y - startY) >= dragLeast) {
+    hideKeyboard();
+  }
+  if ((keyboardUp || !listMoves(list, up)) && event.cancelable) {
+    event.preventDefault();
+  }
+}
+
 function pinScreen(screen: HTMLDivElement | null): (() => void) | undefined {
   if (screen === null) {
     return undefined;
@@ -48,7 +90,11 @@ function pinScreen(screen: HTMLDivElement | null): (() => void) | undefined {
   const unfollow = followKeyboardArea('search', (keyboard) => {
     screen.dataset.keyboard = keyboard ? 'true' : 'false';
   });
+  screen.addEventListener('touchstart', fingerDown, { passive: true });
+  screen.addEventListener('touchmove', holdStill, { passive: false });
   return () => {
+    screen.removeEventListener('touchstart', fingerDown);
+    screen.removeEventListener('touchmove', holdStill);
     unfollow();
     root.removeAttribute(screenAttribute);
     if (addressOf() === address) {

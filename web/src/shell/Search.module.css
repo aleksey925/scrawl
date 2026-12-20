@@ -148,6 +148,7 @@
 
 .phoneBody {
   padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 8px;
+  overscroll-behavior-y: contain;
 }
 
 .rows,

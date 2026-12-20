@@ -221,6 +221,18 @@ How the app works on a phone.
   keeps its place when the search closes. The search followed the visible area
   through React, a frame late, and with the keyboard up its card shook by
   10-20px while the cursor of iOS stood apart from the field.
+- A finger dragged on the search moves only the list, and only while the list
+  has room to move that way: a drag over the card, over a list that fits, or
+  past the end of the list moves nothing, and the list does not hand its scroll
+  on to the page, which has no rubber band while the search is open. On an
+  iPhone a finger dragged up the recent notes took the card out of sight while
+  the cursor of iOS rose up the screen.
+- A finger dragged on the list of the search hides the keyboard, as in the apps
+  of the iPhone, so the list gets the whole screen; a tap on the field brings
+  the keyboard back. A drag over the card keeps the keyboard up. The drag that
+  hides the keyboard does not move the list, and the next one scrolls it: on an
+  iPhone a list that scrolled on while the keyboard went down and the list grew
+  sometimes kept its top above the screen, with nothing left to scroll back.
 - Opening and closing the card keep the line being read where it was, and a
   wider screen keeps its find bar at the top and the page scrolling.
 - The steps up and down and Aa, ab, .\* and ≈ leave the focus in the field, so

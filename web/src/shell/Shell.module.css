@@ -43,6 +43,10 @@
     overflow: hidden;
   }
 
+  :global(html[data-search-screen]) {
+    overscroll-behavior: none;
+  }
+
   :global(html[data-search-screen]) :global(body) {
     position: fixed !important;
     inset: 0;

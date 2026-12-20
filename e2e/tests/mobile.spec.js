@@ -4248,6 +4248,116 @@ test.describe('mobile', () => {
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     });
 
+    test.describe('a finger dragged on the search', () => {
+        async function dragUp(page, x, y) {
+            await page.evaluate(() => {
+                window.heldMoves = [];
+                window.addEventListener('touchmove', (event) => window.heldMoves.push(event.defaultPrevented), {passive: false});
+            });
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
+            for (let step = 1; step <= 5; step += 1) {
+                await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y - step * 20}]});
+            }
+            await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+            return page.evaluate(() => [...new Set(window.heldMoves)]);
+        }
+
+        async function openWithKeyboard(page) {
+            await fakeVisibleArea(page);
+            await page.goto(routes.home());
+            await page.getByTestId('bar-search').tap();
+            await expect(page.getByTestId('search-card')).toBeVisible();
+            const {height} = page.viewportSize();
+            await moveVisibleArea(page, 0, height - 300);
+            await expect(page.getByTestId('search-dialog')).toHaveAttribute('data-keyboard', 'true');
+        }
+
+        async function longListWithKeyboard(page, word) {
+            Array.from({length: 20}, (_, index) => `${word}-${index}`)
+                .forEach((stem) => writeFixture(`e2e-mobile/${word}/${stem}.md`, `# ${stem}\n\n${word}\n`));
+            await openWithKeyboard(page);
+            await page.getByTestId('search-input').fill(word);
+            await expect(page.getByTestId('search-stats')).toContainText('20 notes');
+            return page.getByTestId('search-results');
+        }
+
+        async function hideKeyboard(page) {
+            const {height} = page.viewportSize();
+            await moveVisibleArea(page, 0, height);
+            await expect(page.getByTestId('search-dialog')).toHaveAttribute('data-keyboard', 'false');
+        }
+
+        test('moves nothing where there is nothing to scroll, over the list or the card', async ({page}) => {
+            // arrange
+            await openWithKeyboard(page);
+            const card = await page.getByTestId('search-hint').boundingBox();
+
+            // act
+            const overList = await dragUp(page, 195, 200);
+            const overCard = await dragUp(page, card.x + 20, card.y + card.height / 2);
+
+            // assert
+            expect({overList, overCard}).toEqual({overList: [true], overCard: [true]});
+        });
+
+        test('hides the keyboard when the list is dragged, and keeps it up over the card', async ({page}) => {
+            // arrange
+            await openWithKeyboard(page);
+            const field = page.getByTestId('search-input');
+            await expect(field).toBeFocused();
+            const card = await page.getByTestId('search-hint').boundingBox();
+
+            // act & assert
+            await dragUp(page, card.x + 20, card.y + card.height / 2);
+            await expect(field).toBeFocused();
+            await dragUp(page, 195, 200);
+            await expect(field).not.toBeFocused();
+        });
+
+        test('with the keyboard up, a drag over a long list only hides the keyboard and leaves the list where it was', async ({page}) => {
+            // arrange
+            const list = await longListWithKeyboard(page, 'zebrafinch');
+            const box = await list.boundingBox();
+
+            // act
+            const moves = await dragUp(page, box.x + box.width / 2, box.y + 150);
+
+            // assert
+            expect(moves).toEqual([true]);
+            await expect(page.getByTestId('search-input')).not.toBeFocused();
+            expect(await list.evaluate((el) => el.parentElement.scrollTop)).toBe(0);
+        });
+
+        test('with the keyboard down, a drag scrolls a list taller than the screen', async ({page}) => {
+            // arrange
+            const list = await longListWithKeyboard(page, 'kestrelowl');
+            await hideKeyboard(page);
+            const box = await list.boundingBox();
+
+            // act
+            const moves = await dragUp(page, box.x + box.width / 2, box.y + 150);
+
+            // assert
+            expect(moves).toEqual([false]);
+            await expect.poll(() => list.evaluate((el) => el.parentElement.scrollTop)).toBeGreaterThan(0);
+        });
+
+        test('stops at the end of the list, and does not hand the drag on to the page', async ({page}) => {
+            // arrange
+            const list = await longListWithKeyboard(page, 'waxwingbird');
+            await hideKeyboard(page);
+            await list.evaluate((el) => el.parentElement.scrollTo({top: el.parentElement.scrollHeight, behavior: 'instant'}));
+            const box = await list.boundingBox();
+
+            // act
+            const moves = await dragUp(page, box.x + box.width / 2, Math.max(box.y, 0) + 150);
+
+            // assert
+            expect(moves).toEqual([true]);
+        });
+    });
+
     test('the search card stays right over a phone keyboard while the visible area pans, in the same event', async ({page}) => {
         // arrange
         await fakeVisibleArea(page);

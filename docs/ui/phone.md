@@ -217,17 +217,24 @@ How the app works on a phone.
   body is fixed and scrolled inside to where the page was
   ([quirks](../quirks.md#react-mantine-and-the-editor)). Cancel puts the page
   back where it was scrolled, and a note opened from the search starts at its
-  top. The screen has variables of its own, so the editor or Find under it
-  keeps its place when the search closes. The search followed the visible area
-  through React, a frame late, and with the keyboard up its card shook by
-  10-20px while the cursor of iOS stood apart from the field.
-- With the keyboard up, a finger dragged on the search moves nothing: on an
-  iPhone a finger dragged up the recent notes took the card out of sight while
-  the cursor of iOS rose up the screen. With the keyboard down only the list
-  scrolls, and it does not hand its scroll on to the page, which has no rubber
-  band while the search is open. No script decides it then: Safari holds the
-  whole drag when its first move is held, so a script that guessed the way from
-  a first move with no height in it would leave a long list still.
+  top. The page gets its scroll back as the search closes, before the note is
+  opened, and the note is then put at its top: the browser keeps the scroll of
+  a page for Back when the next one opens, and it kept 0 while the body was
+  fixed, so Back led to the top of the list. The screen has variables of its
+  own, so the editor or Find under it keeps its place when the search closes.
+  The search followed the visible area through React, a frame late, and with
+  the keyboard up its card shook by 10-20px while the cursor of iOS stood apart
+  from the field.
+- With the keyboard up and the field in focus, a finger dragged on the search
+  moves nothing: on an iPhone a finger dragged up the recent notes took the
+  card out of sight while the cursor of iOS rose up the screen. With the
+  keyboard down only the list scrolls, and it does not hand its scroll on to
+  the page, which has no rubber band while the search is open. No script
+  decides it then: Safari holds the whole drag when its first move is held, so
+  a script that guessed the way from a first move with no height in it would
+  leave a long list still. The focus is asked as well, since a window made
+  shorter at the same width, as an iPad in Split View, looks to the check of
+  the keyboard like a keyboard.
 - A finger dragged on the list of the search hides the keyboard, as in the apps
   of the iPhone, so the list gets the whole screen; a tap on the field brings
   the keyboard back. A drag over the card keeps the keyboard up. The drag that

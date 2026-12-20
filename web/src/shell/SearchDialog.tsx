@@ -42,7 +42,10 @@ const dragLeast = 10;
 
 function fingerDown(event: TouchEvent): void {
   startY = event.touches[0]?.clientY ?? 0;
-  keyboardUp = event.currentTarget instanceof HTMLElement && event.currentTarget.dataset.keyboard === 'true';
+  keyboardUp =
+    document.activeElement instanceof HTMLInputElement &&
+    event.currentTarget instanceof HTMLElement &&
+    event.currentTarget.dataset.keyboard === 'true';
 }
 
 function hideKeyboard(): void {
@@ -66,6 +69,8 @@ function holdStill(event: TouchEvent): void {
   }
 }
 
+let unpin: (() => void) | undefined;
+
 function pinScreen(screen: HTMLDivElement | null): (() => void) | undefined {
   if (screen === null) {
     return undefined;
@@ -75,6 +80,20 @@ function pinScreen(screen: HTMLDivElement | null): (() => void) | undefined {
   const address = addressOf();
   root.setAttribute(screenAttribute, '');
   document.body.scrollTop = scrolled;
+  const release = (): void => {
+    unpin = undefined;
+    root.removeAttribute(screenAttribute);
+    if (addressOf() !== address) {
+      return;
+    }
+    window.scrollTo({ top: scrolled, behavior: 'instant' });
+    queueMicrotask(() => {
+      if (addressOf() !== address) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+  };
+  unpin = release;
   const unfollow = followKeyboardArea('search', (keyboard) => {
     screen.dataset.keyboard = keyboard ? 'true' : 'false';
   });
@@ -84,9 +103,8 @@ function pinScreen(screen: HTMLDivElement | null): (() => void) | undefined {
     screen.removeEventListener('touchstart', fingerDown);
     screen.removeEventListener('touchmove', holdStill);
     unfollow();
-    root.removeAttribute(screenAttribute);
-    if (addressOf() === address) {
-      window.scrollTo({ top: scrolled, behavior: 'instant' });
+    if (unpin === release) {
+      release();
     }
   };
 }
@@ -104,7 +122,7 @@ export interface SearchDialogProps {
   onClose: () => void;
 }
 
-export function SearchDialog({ initial, offline, onClose }: SearchDialogProps): JSX.Element {
+export function SearchDialog({ initial, offline, onClose: closeSearch }: SearchDialogProps): JSX.Element {
   const navigate = useNavigate();
   const phone = useBelow(layoutBreakpoints.phone);
   const { notes: recent, clear: clearRecent } = useRecentNotes();
@@ -116,6 +134,10 @@ export function SearchDialog({ initial, offline, onClose }: SearchDialogProps): 
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [openPending, setOpenPending] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const onClose = useCallback((): void => {
+    unpin?.();
+    closeSearch();
+  }, [closeSearch]);
 
   const query = offline ? '' : searchTextOf(debounced, settings);
   const empty = query.trim() === '';

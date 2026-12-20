@@ -4268,6 +4268,28 @@ test.describe('mobile', () => {
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     });
 
+    test('Back from a note opened through the search finds the list where it was scrolled', async ({page}) => {
+        // arrange
+        const folder = 'e2e-mobile/long-back';
+        const names = Array.from({length: 30}, (_, index) => `row-${String(index).padStart(2, '0')}`);
+        names.forEach((stem) => writeFixture(`${folder}/${stem}.md`, `# ${stem}\n`));
+        await page.goto(MAIN.url.doc(`${folder}/row-00.md`));
+        await expect(page.getByTestId('doc')).toBeVisible();
+        await page.goto(MAIN.url.dir(folder));
+        await expect(page.getByTestId('dir-row')).toHaveCount(names.length);
+        await page.evaluate(() => window.scrollTo({top: 400, behavior: 'instant'}));
+        await page.getByTestId('bar-search').tap();
+        await page.getByTestId('search-recent-item').first().tap();
+        await expect(page.getByTestId('doc')).toBeVisible();
+
+        // act
+        await page.goBack();
+
+        // assert
+        await expect(page.getByTestId('dir-row')).toHaveCount(names.length);
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
+    });
+
     test.describe('a finger dragged on the search', () => {
         async function dragUp(page, x, y) {
             await page.evaluate(() => {
@@ -4347,6 +4369,20 @@ test.describe('mobile', () => {
             expect(moves).toEqual([true]);
             await expect(page.getByTestId('search-input')).not.toBeFocused();
             expect(await list.evaluate((el) => el.parentElement.scrollTop)).toBe(0);
+        });
+
+        test('with the field out of focus, a drag scrolls the list even where the screen looks shorter by a keyboard', async ({page}) => {
+            // arrange
+            const list = await longListWithKeyboard(page, 'shrikejay');
+            await page.getByTestId('search-input').blur();
+            const box = await list.boundingBox();
+
+            // act
+            const moves = await dragUp(page, box.x + box.width / 2, box.y + 150);
+
+            // assert
+            expect(moves).toEqual([false]);
+            await expect.poll(() => list.evaluate((el) => el.parentElement.scrollTop)).toBeGreaterThan(0);
         });
 
         test('with the keyboard down, a drag scrolls a list taller than the screen', async ({page}) => {

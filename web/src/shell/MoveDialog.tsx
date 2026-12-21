@@ -286,7 +286,11 @@ function MovePicker(props: MoveDialogProps): JSX.Element {
                 ) : (
                   <span className={moveClasses.twisty} />
                 ))}
-              {place.path === '' ? <IconHome size={layout.iconSizeSmall} /> : <IconFolder size={layout.iconSizeSmall} />}
+              {place.path === '' ? (
+                <IconHome size={layout.iconSizeSmall} className={moveClasses.placeIcon} />
+              ) : (
+                <IconFolder size={layout.iconSizeSmall} className={moveClasses.placeIcon} />
+              )}
               <Highlight component="span" className={picker.title} highlight={query === '' ? [] : query} fw="inherit" size="sm">
                 {place.name}
               </Highlight>

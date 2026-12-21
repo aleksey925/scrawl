@@ -972,6 +972,22 @@ for (const [scheme, theme] of [['light', lightTheme], ['dark', darkTheme]]) {
             await expect(tree.and(page.locator('[data-dir=true]')).first().locator('svg').first())
                 .toHaveCSS('color', rgb(theme.palette.sidebarIcon));
             await expect(tree.and(page.locator('[data-dir=false]')).first().locator('svg').first()).toHaveCSS('color', fileColor);
+            await expect(page.getByTestId('sidebar-search').locator('svg').first()).toHaveCSS('color', rgb(theme.palette.sidebarIcon));
+            await expect(page.getByTestId('sidebar-home').locator('svg').first()).toHaveCSS('color', rgb(theme.palette.sidebarIcon));
+        });
+
+        test('draws the folders of Move to in its folder color and the one the note is in gray', async ({page}) => {
+            // arrange
+            await page.goto(routes.doc(TOKENS));
+            await page.locator(`[data-testid=tree-row][data-path="${TOKENS}"] [data-testid=tree-row-menu]`).click();
+
+            // act
+            await page.getByTestId('tree-row-menu-move').click();
+
+            // assert
+            const place = (current) => page.locator(`[data-testid=move-place][data-current=${current}] > svg`).first();
+            await expect(place(true)).toHaveCSS('color', rgb(theme.palette.iconSecondary));
+            await expect(place(false)).toHaveCSS('color', rgb(theme.palette.folderIcon));
         });
 
         test('draws the status tip dark with its own tokens', async ({page}) => {

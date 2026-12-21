@@ -75,10 +75,10 @@ How the app works on a phone.
   and the search keep the capsule's fill and its icon color. Its focus ring is
   drawn 2px outside it, as the accent ring inside was lost on the accent fill.
 - With the copy on the device and no network ([offline](../design/offline.md))
-  New stays where it is, on the capsule's white with its icon in `textFaint`.
-  It is `aria-disabled` but not disabled, so it still takes a tap and the
-  focus: a tap shows the warning toast "No network. Creating needs the server."
-  and opens no sheet, and a sheet open when the network goes closes. Hidden, it
+  New stays where it is, on the capsule's fill with its icon in `textFaint`. It
+  is `aria-disabled` but not disabled, so it still takes a tap and the focus: a
+  tap shows the warning toast "No network. Creating needs the server." and
+  opens no sheet, and a sheet open when the network goes closes. Hidden, it
   made the search change its width each time the network came and went, and
   nothing said why New was gone. While a start from the copy checks the
   network, New is as usual, and it is as usual again as soon as the app is
@@ -110,13 +110,13 @@ How the app works on a phone.
   corners, 16px from the sides of the screen, with a banner such as a sync
   problem above it at the same sides.
 - A row is 52px tall: 16px, a 24px icon, 12px, the name in 17px, its tags, and
-  `⋯` at the right edge. The icon of a file is in the tertiary text color, and
-  that of a folder in the theme's `folderIcon`, the accent, as Files draws its
-  folders: with all icons gray the list had no color at all. The rows are split
-  by a 0.5px line of `groupedSeparator` that starts at the text, 52px from the
-  card's edge, with none after the last row, and a pressed row fills its row of
-  the card with `rowPressed`. A page with content, a note, a file or the
-  editor, stays on the plain page ground.
+  `⋯` at the right edge. The icon of a file is in `iconSecondary`, as
+  everywhere else, and that of a folder in the theme's `folderIcon`, the
+  accent, as Files draws its folders: with all icons gray the list had no color
+  at all. The rows are split by a 0.5px line of `groupedSeparator` that starts
+  at the text, 52px from the card's edge, with none after the last row, and a
+  pressed row fills its row of the card with `rowPressed`. A page with content,
+  a note, a file or the editor, stays on the plain page ground.
 - On a list the bar on top, the page and the color the browser draws its own
   bars in, `theme-color`, all take `groupedBg`, so Safari's bars match, and the
   controls of the bar at the bottom take a fainter line and shadow,

@@ -211,7 +211,7 @@
 
 .listIcon {
   flex: none;
-  color: var(--scrawl-text-tertiary);
+  color: var(--scrawl-icon-secondary);
 }
 
 .listRow:is([data-dir='true'], [data-entry='dir']) .listIcon {

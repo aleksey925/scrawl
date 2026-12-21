@@ -158,6 +158,9 @@ Creating, naming, moving and deleting files and folders.
   name can be picked, and the button is then disabled under a red line that
   says why. While a search is typed its first match is picked, so Go on the
   keyboard moves.
+- In the popover and the sheet a folder's icon is in `folderIcon`, the accent,
+  as in every list of folders ([look](look.md#controls)), and the folder the
+  entry is in has it gray, with its gray name. The pick is the row's tint.
 
 ## Undo of a move
 

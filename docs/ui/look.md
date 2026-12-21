@@ -24,10 +24,10 @@ Colors, controls and type: how a note and the chrome are drawn.
 ## The page and the sidebar
 
 - The page is white and the sidebar a flush gray panel with a thin line on its
-  edge, warm in the dark theme and cool in the light one, where the sidebar's
-  icons are the accent and its text black, and the current row is gray with its
-  name in the regular weight, as Finder draws them; a bold name beside the gray
-  was one mark too many.
+  edge, warm in the dark theme and cool in the light one. Search, Home and the
+  folders of the sidebar are in the accent and its notes gray, in both themes,
+  and the current row is gray with its name in the regular weight, as Finder
+  draws them; a bold name beside the gray was one mark too many.
 - Borders are only on tables, menus and dialogs, and a row is filled only under
   the pointer or when it is the current one: a list of entries, results or
   versions is rows split by hairlines.
@@ -79,9 +79,12 @@ Colors, controls and type: how a note and the chrome are drawn.
   different app from the light one, so it follows the same rules in its own
   accent.
 - A folder's icon is in the accent wherever a list shows it: the sidebar's
-  tree, a phone's list and a desktop's table ([pages](pages.md)), as macOS 26
-  tints its folders in Finder's sidebar and list and Files tints them on iOS. A
-  file's icon is gray in all three. A desktop's table with gray folders beside
+  tree, a phone's list, a desktop's table and Move to ([pages](pages.md),
+  [entries](entries.md#move-to)), as macOS 26 tints its folders in Finder's
+  sidebar and list and Files tints them on iOS. A file's icon is gray, in
+  `iconSecondary`, in all of them, and so is the folder Move to cannot pick. A
+  single folder icon outside a list, such as the crumb of the topbar or the
+  head of a row's sheet, stays gray. A desktop's table with gray folders beside
   a blue sidebar and a blue phone list read as two apps, and a tree with every
   file blue too left the color meaning nothing. Finder tints every icon of its
   sidebar because its rows are places; here Search and Home are, so they keep

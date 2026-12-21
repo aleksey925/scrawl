@@ -865,7 +865,7 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('dir-row').first().locator('[data-testid=dir-row-name]')).toHaveCSS('font-size', '17px');
     });
 
-    test('a folder of a list draws its icon in the folder color, a file in the tertiary text color', async ({page}) => {
+    test('a folder of a list draws its icon in the folder color, a file in the secondary icon color', async ({page}) => {
         // act
         await page.goto(routes.home());
 
@@ -874,7 +874,7 @@ test.describe('mobile', () => {
         await expect(table.locator('[data-testid=dir-row][data-dir=true] svg').first())
             .toHaveCSS('color', rgb(lightTheme.palette.folderIcon));
         await expect(table.locator('[data-testid=dir-row][data-dir=false] svg').first())
-            .toHaveCSS('color', rgb(lightTheme.palette.textTertiary));
+            .toHaveCSS('color', rgb(lightTheme.palette.iconSecondary));
     });
 
     test('under the bottom bar a list fades into its gray ground, and the fade takes no tap', async ({page}) => {
@@ -906,7 +906,7 @@ test.describe('mobile', () => {
     test.describe('in the dark theme', () => {
         test.use({colorScheme: 'dark'});
 
-        test('New is filled with the accent, a folder is in the accent and the list fades into its dark ground', async ({page}) => {
+        test('New is filled with the accent, a folder is in the accent, a file gray, and the list fades into its dark ground', async ({page}) => {
             // act
             await page.goto(routes.home());
             await expect(page.getByTestId('bar-new')).toBeVisible();
@@ -914,11 +914,25 @@ test.describe('mobile', () => {
             // assert
             await expect(page.getByTestId('bar-new')).toHaveCSS('background-color', rgb(darkTheme.palette.barPrimary));
             await expect(page.getByTestId('bar-new')).toHaveCSS('color', rgb(darkTheme.palette.onBarPrimary));
-            await expect(page.getByTestId('dir-table').locator('[data-testid=dir-row][data-dir=true] svg').first())
+            const table = page.getByTestId('dir-table');
+            await expect(table.locator('[data-testid=dir-row][data-dir=true] svg').first())
                 .toHaveCSS('color', rgb(darkTheme.palette.folderIcon));
+            await expect(table.locator('[data-testid=dir-row][data-dir=false] svg').first())
+                .toHaveCSS('color', rgb(darkTheme.palette.iconSecondary));
             const edge = page.getByTestId('bar-edge');
             await expect(edge).toHaveCSS('color', rgb(darkTheme.palette.groupedBg));
             expect(await edge.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(rgb(darkTheme.palette.groupedBg));
+        });
+
+        test('under the bar of a note the page fades into its dark ground', async ({page}) => {
+            // act
+            await page.goto(routes.doc(DOC));
+            await expect(page.getByTestId('note-bar')).toBeVisible();
+
+            // assert
+            const edge = page.getByTestId('bar-edge');
+            await expect(edge).toHaveCSS('color', rgb(darkTheme.palette.bg));
+            expect(await edge.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(rgb(darkTheme.palette.bg));
         });
     });
 
@@ -3380,6 +3394,25 @@ test.describe('mobile', () => {
             await expect(page.getByTestId('move-dialog')).toHaveCount(0);
             await expect.poll(() => fs.existsSync(fixtureFile(`${into}/move-me.md`))).toBe(true);
             expect(fs.existsSync(fixtureFile(file))).toBe(false);
+        });
+
+        test('Move to draws its folders in the folder color and the one the file is in gray', async ({page}) => {
+            // arrange
+            const file = `${FOLDER}/tinted.md`;
+            writeFixture(file, '# Tinted\n');
+            await page.goto(MAIN.url.dir(FOLDER));
+            await rowOf(page, file).getByTestId('tree-row-menu').tap();
+            await openedMenu(page, 'tree-row-menu-dropdown');
+
+            // act
+            await page.getByTestId('tree-row-menu-move').tap();
+
+            // assert
+            await openedMenu(page, 'move-dialog');
+            const icon = (path) => page.locator(`[data-testid=move-place][data-path="${path}"] > svg`);
+            await expect(icon('')).toHaveCSS('color', rgb(lightTheme.palette.folderIcon));
+            await page.getByTestId('move-input').fill(nameOf(FOLDER));
+            await expect(icon(FOLDER)).toHaveCSS('color', rgb(lightTheme.palette.iconSecondary));
         });
 
         test('Move to keeps its button off for the folder the file is in and for a folder that holds its name', async ({page}) => {
@@ -7425,6 +7458,26 @@ test.describe('mobile offline access', () => {
         await expect(create).toHaveCSS('background-color', rgb(lightTheme.palette.capsule));
         expect(await bottomBar(page)).toEqual(online);
         await shot(page, 'mobile-offline-new');
+    });
+
+    test.describe('in the dark theme', () => {
+        test.use({colorScheme: 'dark'});
+
+        test('offline New keeps the dark fill of the capsule with a faint icon', async ({page, context}) => {
+            // arrange
+            await copyOnPhone(page);
+            await context.setOffline(true);
+
+            // act
+            await page.reload();
+
+            // assert
+            await expect(page.getByTestId('topbar').getByTestId('offline-mark')).toBeVisible();
+            const create = page.getByTestId('bar-new');
+            await expect(create).toHaveAttribute('aria-disabled', 'true');
+            await expect(create).toHaveCSS('color', rgb(darkTheme.palette.textFaint));
+            await expect(create).toHaveCSS('background-color', rgb(darkTheme.palette.capsule));
+        });
     });
 
     test('offline without the right to write there is no New, and the search takes its place', async ({page, context}) => {

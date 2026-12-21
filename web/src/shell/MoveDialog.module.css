@@ -9,6 +9,10 @@
   }
 }
 
+.place:not([data-current='true']) .placeIcon {
+  color: var(--scrawl-folder-icon);
+}
+
 .target {
   min-width: 0;
   overflow: hidden;
@@ -172,11 +176,11 @@
 
 .sheetIcon {
   flex: none;
-  color: var(--scrawl-icon-secondary);
+  color: var(--scrawl-folder-icon);
 }
 
-.sheetPlace[data-active='true'] .sheetIcon {
-  color: var(--scrawl-accent);
+.sheetPlace[data-current='true'] .sheetIcon {
+  color: var(--scrawl-icon-secondary);
 }
 
 .sheetName {

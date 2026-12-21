@@ -63,10 +63,14 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
 - Back is at the top left of every screen, with the swipe back, and is not
   repeated in the bar at the bottom.
 - Nothing is translucent or blurred: the bars and sheets are drawn solid, as
-  iOS draws them with Reduce Transparency on.
+  iOS draws them with Reduce Transparency on. Under the bars at the bottom the
+  page fades into its own ground through a solid gradient, as the scroll edge
+  of iOS 26 does: it blurs nothing, so the text behind never shows through a
+  bar.
 - The colors are tokens of the theme files: the sheet ground and its groups,
   and the capsule's fill, line and shadow, which every control of the bars
-  takes.
+  takes. New is the one exception: it is filled with the accent, as iOS 26
+  fills the one primary action of a toolbar.
 
 ## Rejected options
 

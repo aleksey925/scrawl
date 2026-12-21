@@ -28,8 +28,8 @@ export function ProfileSheetProvider({ children }: { children: ReactNode }): JSX
   const [seenKey, setSeenKey] = useState(key);
   if (seenKey !== key) {
     setSeenKey(key);
-    if (openedOn === nextEntry) {
-      setOpenedOn(key);
+    if (openedOn !== undefined) {
+      setOpenedOn(openedOn === nextEntry ? key : undefined);
     }
   }
   if (!phone && openedOn !== undefined) {

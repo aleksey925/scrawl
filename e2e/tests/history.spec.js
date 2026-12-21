@@ -907,6 +907,7 @@ test.describe.serial('history', () => {
 
         // assert
         await expect(page.getByTestId('version-file-before').getByTestId('version-file-size')).toHaveText('2 B');
+        await expect(page.getByTestId('version-file-note')).toHaveText('This file cannot be shown here.');
         await expect(page.getByTestId('version-download')).toHaveCount(0);
 
         // act

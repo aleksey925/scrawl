@@ -31,12 +31,15 @@ export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize
     shown.push({ side: 'after', label: 'This version', size: afterSize });
   }
   const name = basenameOf(path);
+  const downloadable = afterSize !== undefined && (maxSize === undefined || afterSize <= maxSize);
 
   return (
     <div data-testid="version-file" data-picture={picture ? 'true' : 'false'}>
       {!picture && (
         <p data-testid="version-file-note" className={classes.note}>
-          This file cannot be shown here. Download a version to open it.
+          {downloadable
+            ? 'This file cannot be shown here. Download a version to open it.'
+            : 'This file cannot be shown here.'}
         </p>
       )}
       <div className={classes.sides}>

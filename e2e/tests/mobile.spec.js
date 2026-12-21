@@ -3988,6 +3988,24 @@ test.describe('mobile', () => {
         await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
     });
 
+    test('a profile sheet closed by the back of the browser does not come back with its page by the forward', async ({page}) => {
+        // arrange
+        await page.goto(routes.home());
+        await page.locator(`[data-testid=dir-row][data-path="${docs.folder.path}"]`).tap();
+        await expect(page).toHaveURL(MAIN.url.dir(docs.folder.path));
+        await page.getByTestId('bar-profile').tap();
+        await openedMenu(page, 'profile-sheet');
+        await page.goBack();
+        await expect(page.getByTestId('profile-sheet')).toHaveCount(0);
+
+        // act
+        await page.goForward();
+
+        // assert
+        await expect(page).toHaveURL(MAIN.url.dir(docs.folder.path));
+        await stays(() => page.getByTestId('profile-sheet').count(), 0, MOVE_WAIT_MS);
+    });
+
     test('a profile sheet put away by a wider screen does not come back on a phone', async ({page}) => {
         // arrange
         await page.goto(routes.home());

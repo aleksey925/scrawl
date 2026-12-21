@@ -321,7 +321,8 @@ opens over them.
   the two sizes as a file that is neither text nor a picture. A picture shows
   the picture before the change and the one of the version side by side, each
   with its size, and a file that is neither shows the two sizes under one line
-  that says it cannot be shown here. A side above 64 MiB shows its size and
+  that says it cannot be shown here, and to download a version only when the
+  picked one has Download this version. A side above 64 MiB shows its size and
   "Too large to show or download." in place of the picture. The picked version
   has one Download this version under Restore, a secondary button as wide as
   the block, as Undo and Restore are, which downloads the file of that version.

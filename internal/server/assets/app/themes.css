@@ -443,7 +443,6 @@
   --scrawl-on-bar-primary: #ffffff;
   --scrawl-bar-edge: currentColor;
   --scrawl-folder-icon: #007aff;
-  --scrawl-table-folder-icon: #007aff;
   --scrawl-tab-current: #e6ebf3;
   --scrawl-diagram-paper: #ffffff;
   --scrawl-link: #0066cc;
@@ -668,7 +667,7 @@
   --scrawl-sidebar: #202020;
   --scrawl-sidebar-edge: #2c2c2b;
   --scrawl-sidebar-text: #ada9a3;
-  --scrawl-sidebar-icon: #ada9a3;
+  --scrawl-sidebar-icon: #2383e2;
   --scrawl-text: #f0efed;
   --scrawl-text-body: #c9c6c0;
   --scrawl-text-emphasis: #ffffff;
@@ -702,11 +701,10 @@
   --scrawl-capsule: #252525;
   --scrawl-capsule-border: #383836;
   --scrawl-capsule-border-grouped: #383836;
-  --scrawl-bar-primary: #252525;
-  --scrawl-on-bar-primary: #e6e5e3;
-  --scrawl-bar-edge: transparent;
-  --scrawl-folder-icon: #7d7a75;
-  --scrawl-table-folder-icon: #ada9a3;
+  --scrawl-bar-primary: #2383e2;
+  --scrawl-on-bar-primary: #ffffff;
+  --scrawl-bar-edge: currentColor;
+  --scrawl-folder-icon: #2383e2;
   --scrawl-tab-current: #2383e240;
   --scrawl-diagram-paper: #f7f6f3;
   --scrawl-link: currentColor;
@@ -968,7 +966,6 @@
   --scrawl-on-bar-primary: #ffffff;
   --scrawl-bar-edge: currentColor;
   --scrawl-folder-icon: #007aff;
-  --scrawl-table-folder-icon: #007aff;
   --scrawl-tab-current: #e6ebf3;
   --scrawl-diagram-paper: #ffffff;
   --scrawl-link: #0066cc;
@@ -1191,7 +1188,7 @@
   --scrawl-sidebar: #202020;
   --scrawl-sidebar-edge: #2c2c2b;
   --scrawl-sidebar-text: #ada9a3;
-  --scrawl-sidebar-icon: #ada9a3;
+  --scrawl-sidebar-icon: #2383e2;
   --scrawl-text: #f0efed;
   --scrawl-text-body: #c9c6c0;
   --scrawl-text-emphasis: #ffffff;
@@ -1225,11 +1222,10 @@
   --scrawl-capsule: #252525;
   --scrawl-capsule-border: #383836;
   --scrawl-capsule-border-grouped: #383836;
-  --scrawl-bar-primary: #252525;
-  --scrawl-on-bar-primary: #e6e5e3;
-  --scrawl-bar-edge: transparent;
-  --scrawl-folder-icon: #7d7a75;
-  --scrawl-table-folder-icon: #ada9a3;
+  --scrawl-bar-primary: #2383e2;
+  --scrawl-on-bar-primary: #ffffff;
+  --scrawl-bar-edge: currentColor;
+  --scrawl-folder-icon: #2383e2;
   --scrawl-tab-current: #2383e240;
   --scrawl-diagram-paper: #f7f6f3;
   --scrawl-link: currentColor;

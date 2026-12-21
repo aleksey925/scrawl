@@ -22,7 +22,7 @@ How the app works on a phone.
   half under it opens as usual. Without it a white control over the white rows
   of a list stood out only by its faint shadow. A phone's page keeps 28px
   between its last line and the bar, so that line rests clear of the fade. The
-  dark theme draws no fade: its `barEdge` is `transparent`.
+  dark theme fades the same way, into its own dark ground.
 - In an app opened from the home screen the bar at the bottom sits just over
   the home indicator, as the tab bar of iOS 26 does: its bottom is the bottom
   safe area less 6px, about 28px on an iPhone with Face ID, and never under
@@ -70,11 +70,10 @@ How the app works on a phone.
   icon. It shows only with the right to write, and without it the search takes
   its place.
 - New is the one filled control of the bar: the theme's `barPrimary`, the
-  accent in the light theme, with its icon in `onBarPrimary`, as iOS 26 fills
-  the one primary action of a toolbar and puts it at the trailing end. The
-  profile and the search keep the capsule's white with a dark icon. Its focus
-  ring is drawn 2px outside it, as the accent ring inside was lost on the
-  accent fill.
+  accent in both themes, with its icon in `onBarPrimary`, as iOS 26 fills the
+  one primary action of a toolbar and puts it at the trailing end. The profile
+  and the search keep the capsule's fill and its icon color. Its focus ring is
+  drawn 2px outside it, as the accent ring inside was lost on the accent fill.
 - With the copy on the device and no network ([offline](../design/offline.md))
   New stays where it is, on the capsule's white with its icon in `textFaint`.
   It is `aria-disabled` but not disabled, so it still takes a tap and the
@@ -112,12 +111,12 @@ How the app works on a phone.
   problem above it at the same sides.
 - A row is 52px tall: 16px, a 24px icon, 12px, the name in 17px, its tags, and
   `⋯` at the right edge. The icon of a file is in the tertiary text color, and
-  that of a folder in the theme's `folderIcon`, the accent in the light theme,
-  as Files draws its folders: with all icons gray the list had no color at all.
-  The rows are split by a 0.5px line of `groupedSeparator` that starts at the
-  text, 52px from the card's edge, with none after the last row, and a pressed
-  row fills its row of the card with `rowPressed`. A page with content, a note,
-  a file or the editor, stays on the plain page ground.
+  that of a folder in the theme's `folderIcon`, the accent, as Files draws its
+  folders: with all icons gray the list had no color at all. The rows are split
+  by a 0.5px line of `groupedSeparator` that starts at the text, 52px from the
+  card's edge, with none after the last row, and a pressed row fills its row of
+  the card with `rowPressed`. A page with content, a note, a file or the
+  editor, stays on the plain page ground.
 - On a list the bar on top, the page and the color the browser draws its own
   bars in, `theme-color`, all take `groupedBg`, so Safari's bars match, and the
   controls of the bar at the bottom take a fainter line and shadow,

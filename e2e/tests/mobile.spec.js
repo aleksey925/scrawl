@@ -11,6 +11,7 @@ const {
 } = require('../support/helpers');
 const text = require('../support/text');
 const {user} = require('../support/env');
+const darkTheme = require('../../internal/theme/themes/dark.json');
 const lightTheme = require('../../internal/theme/themes/light.json');
 
 const MIN_TAP = 44;
@@ -900,6 +901,25 @@ test.describe('mobile', () => {
         // assert
         await expect(page.getByTestId('bar-edge')).toHaveCount(1);
         await expect(page.getByTestId('bar-edge')).toHaveCSS('color', rgb(lightTheme.palette.bg));
+    });
+
+    test.describe('in the dark theme', () => {
+        test.use({colorScheme: 'dark'});
+
+        test('New is filled with the accent, a folder is in the accent and the list fades into its dark ground', async ({page}) => {
+            // act
+            await page.goto(routes.home());
+            await expect(page.getByTestId('bar-new')).toBeVisible();
+
+            // assert
+            await expect(page.getByTestId('bar-new')).toHaveCSS('background-color', rgb(darkTheme.palette.barPrimary));
+            await expect(page.getByTestId('bar-new')).toHaveCSS('color', rgb(darkTheme.palette.onBarPrimary));
+            await expect(page.getByTestId('dir-table').locator('[data-testid=dir-row][data-dir=true] svg').first())
+                .toHaveCSS('color', rgb(darkTheme.palette.folderIcon));
+            const edge = page.getByTestId('bar-edge');
+            await expect(edge).toHaveCSS('color', rgb(darkTheme.palette.groupedBg));
+            expect(await edge.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(rgb(darkTheme.palette.groupedBg));
+        });
     });
 
     test('a pressed row of Recent is one band from edge to edge of the screen too', async ({page}) => {

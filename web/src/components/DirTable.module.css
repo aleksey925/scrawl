@@ -87,7 +87,7 @@
 }
 
 .table :is([data-dir='true'], [data-entry='dir']) .entryIcon {
-  color: var(--scrawl-table-folder-icon);
+  color: var(--scrawl-folder-icon);
 }
 
 .link {

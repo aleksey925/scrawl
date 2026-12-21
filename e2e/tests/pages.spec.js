@@ -964,7 +964,7 @@ for (const [scheme, theme] of [['light', lightTheme], ['dark', darkTheme]]) {
             await page.getByTestId('dir-new-folder').click();
 
             // assert
-            const folderColor = rgb(theme.palette.tableFolderIcon);
+            const folderColor = rgb(theme.palette.folderIcon);
             const fileColor = rgb(theme.palette.iconSecondary);
             await expect(table.locator('[data-testid=dir-row][data-dir=true] svg').first()).toHaveCSS('color', folderColor);
             await expect(table.locator('[data-testid=dir-draft] svg').first()).toHaveCSS('color', folderColor);

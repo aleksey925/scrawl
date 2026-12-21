@@ -69,23 +69,23 @@ Colors, controls and type: how a note and the chrome are drawn.
   draws in the text's color, and the menu row under the pointer, filled with
   the accent and lettered white, which in the dark is the hover tint. A tap
   latches the hover, so a touch screen keeps the tint in both.
-- On a phone the light theme follows iOS 26: the icons of the bars stay
-  one-colored, New is the one control of its bottom bar filled with the accent,
-  and the icon of a folder in a list is drawn in the accent, as Files draws its
-  folders ([phone](phone.md)). Tinting every icon of the bars, as iOS did
-  before 26, was tried in mockups and dropped: the guide of iOS 26 keeps the
-  icons of a bar one-colored and fills only one primary action. The dark theme
-  keeps these three in its plain colors, through `barPrimary`, `onBarPrimary`
-  and `folderIcon`.
-- A folder's icon is in the accent in the light theme wherever a list shows it:
-  the sidebar's tree, a phone's list and a desktop's table ([pages](pages.md)),
-  as macOS 26 tints its folders in Finder's sidebar and list and Files tints
-  them on iOS. A file's icon is gray in all three. A desktop's table with gray
-  folders beside a blue sidebar and a blue phone list read as two apps, and a
-  tree with every file blue too left the color meaning nothing. Finder tints
-  every icon of its sidebar because its rows are places; here Search and Home
-  are, so they keep the accent. The dark theme keeps its gray, through
-  `tableFolderIcon`.
+- On a phone both themes follow iOS 26: the icons of the bars stay one-colored,
+  New is the one control of its bottom bar filled with the accent, and the icon
+  of a folder in a list is drawn in the accent, as Files draws its folders
+  ([phone](phone.md)). Tinting every icon of the bars, as iOS did before 26,
+  was tried in mockups and dropped: the guide of iOS 26 keeps the icons of a
+  bar one-colored and fills only one primary action. The dark theme first kept
+  New, the folders and the sidebar's icons gray and drew no fade, and read as a
+  different app from the light one, so it follows the same rules in its own
+  accent.
+- A folder's icon is in the accent wherever a list shows it: the sidebar's
+  tree, a phone's list and a desktop's table ([pages](pages.md)), as macOS 26
+  tints its folders in Finder's sidebar and list and Files tints them on iOS. A
+  file's icon is gray in all three. A desktop's table with gray folders beside
+  a blue sidebar and a blue phone list read as two apps, and a tree with every
+  file blue too left the color meaning nothing. Finder tints every icon of its
+  sidebar because its rows are places; here Search and Home are, so they keep
+  the accent.
 - The focus of the keyboard is one ring on the chrome, 2px of the accent 2px
   off the edge, as Mantine draws it: a plain button or link of the chrome takes
   it from one rule in `global.css`, where the browser drew a ring of its own

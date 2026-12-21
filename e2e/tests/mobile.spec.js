@@ -986,12 +986,14 @@ test.describe('mobile', () => {
         await cdp.send('Input.dispatchTouchEvent', {
             type: 'touchStart', touchPoints: [{x: box.x + 80, y: box.y + box.height / 2}],
         });
-        await page.waitForTimeout(100);
 
         // assert
         await expect(folder).toHaveAttribute('data-holding', 'true');
-        const transforms = await folder.evaluate((el) => [el, el.querySelector('a')].map((node) => getComputedStyle(node).transform));
-        expect(transforms.filter((value) => !/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(value))).toEqual([]);
+        const moves = await folder.evaluate((el) => [el, el.querySelector('a')].map((node) => {
+            const style = getComputedStyle(node);
+            return node === el ? [style.transitionProperty, style.transitionDelay] : style.transform;
+        }));
+        expect(moves).toEqual([['transform', '0.15s'], 'none']);
         await cdp.send('Input.dispatchTouchEvent', {type: 'touchCancel', touchPoints: []});
     });
 

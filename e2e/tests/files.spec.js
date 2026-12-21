@@ -68,7 +68,9 @@ async function selectPair(page, pair) {
     await page.goto(routes.dir(pair));
     const rows = PAIRED.map((name) => `[data-testid=tree-row][data-path="${pair}/${name}"]`);
     await page.locator(`${rows[0]} [data-testid=tree-link]`).click();
+    await expect(page).toHaveURL(MAIN.url.doc(`${pair}/${PAIRED[0]}`));
     await page.locator(`${rows[1]} [data-testid=tree-link]`).click({modifiers: ['Shift']});
+    await expect(page.locator('[data-testid=tree-row][data-selected="true"]')).toHaveCount(2);
     return rows;
 }
 
@@ -1395,6 +1397,7 @@ test.describe.serial('file management', () => {
         await page.getByTestId('dir-draft-input').fill('Docs');
         await page.getByTestId('dir-draft-input').press('Enter');
         await expect(page).toHaveURL(MAIN.url.dir(`${FOLDER}/Docs`));
+        await expect(page.getByTestId('dir-title')).toHaveText('Docs');
         await page.getByTestId('dir-new').click();
         await nameDraft(page, 'Мой План Q3');
         await page.getByTestId('editor-save').click();

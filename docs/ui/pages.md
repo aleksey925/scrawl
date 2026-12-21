@@ -101,9 +101,12 @@ opens over them.
   edge, the size too: a size against its right edge stood against the date and
   the two read as one column. On a narrow page the name gives way. A column's
   header is gray text of the regular weight with a filled icon, as Notion heads
-  one; 500 beside the system's own smoothing read bold. On a desktop an empty
-  folder keeps the header with its empty state under it, and the empty state
-  has no button: New stays in the head, and a screen has one primary button
+  one; 500 beside the system's own smoothing read bold. The icon of a file is
+  in `iconSecondary`, and that of a folder in `tableFolderIcon`, the accent in
+  the light theme, as Finder draws a folder in the accent both in its sidebar
+  and in its list, and as a phone's list does. On a desktop an empty folder
+  keeps the header with its empty state under it, and the empty state has no
+  button: New stays in the head, and a screen has one primary button
   ([frontend](../design/frontend.md#buttons)). On a phone the empty state shows
   the same split New: its main part makes a note, and its caret opens a menu of
   New note and New folder. A folder's `index.md` is a row like any other, in

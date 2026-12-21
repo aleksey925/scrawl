@@ -443,6 +443,7 @@
   --scrawl-on-bar-primary: #ffffff;
   --scrawl-bar-edge: currentColor;
   --scrawl-folder-icon: #007aff;
+  --scrawl-table-folder-icon: #007aff;
   --scrawl-tab-current: #e6ebf3;
   --scrawl-diagram-paper: #ffffff;
   --scrawl-link: #0066cc;
@@ -705,6 +706,7 @@
   --scrawl-on-bar-primary: #e6e5e3;
   --scrawl-bar-edge: transparent;
   --scrawl-folder-icon: #7d7a75;
+  --scrawl-table-folder-icon: #ada9a3;
   --scrawl-tab-current: #2383e240;
   --scrawl-diagram-paper: #f7f6f3;
   --scrawl-link: currentColor;
@@ -966,6 +968,7 @@
   --scrawl-on-bar-primary: #ffffff;
   --scrawl-bar-edge: currentColor;
   --scrawl-folder-icon: #007aff;
+  --scrawl-table-folder-icon: #007aff;
   --scrawl-tab-current: #e6ebf3;
   --scrawl-diagram-paper: #ffffff;
   --scrawl-link: #0066cc;
@@ -1226,6 +1229,7 @@
   --scrawl-on-bar-primary: #e6e5e3;
   --scrawl-bar-edge: transparent;
   --scrawl-folder-icon: #7d7a75;
+  --scrawl-table-folder-icon: #ada9a3;
   --scrawl-tab-current: #2383e240;
   --scrawl-diagram-paper: #f7f6f3;
   --scrawl-link: currentColor;

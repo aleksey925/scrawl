@@ -49,6 +49,9 @@ The tree, its head and its foot.
 
 - A folder's icon opens and closes it. The rows of an open folder are indented
   14px and there is no guide line.
+- A folder's icon is in `sidebarIcon`, the accent in the light theme, and a
+  note's in `iconSecondary`, as in a folder's list ([look](look.md#controls));
+  Search and Home keep `sidebarIcon`.
 - Every row, a nested one too, keeps 1px under it, so two gray rows next to
   each other, the current one and a picked one, do not run into one block; a
   gap on the tree's stack spaced only the top-level rows.

@@ -225,7 +225,7 @@ function TableRow({ entry, routed, runPath, href, menuOpen, onOpen, onPress, onM
             <RenameField
               session={renaming}
               testId="dir-rename"
-              icon={<EntryIcon name={entry.name} isDir={entry.is_dir} size={layout.iconSizeSmall} />}
+              icon={<EntryIcon name={entry.name} isDir={entry.is_dir} size={layout.iconSizeSmall} className={classes.entryIcon} />}
               className={classes.field}
             />
           </span>
@@ -246,7 +246,7 @@ function TableRow({ entry, routed, runPath, href, menuOpen, onOpen, onPress, onM
     >
       <td className={classes.name}>
         <span>
-          <EntryIcon name={entry.name} isDir={entry.is_dir} size={layout.iconSizeSmall} />
+          <EntryIcon name={entry.name} isDir={entry.is_dir} size={layout.iconSizeSmall} className={classes.entryIcon} />
           {routed ? (
             <Link data-testid="dir-row-name" to={entry.url} className={classes.link}>
               {entry.is_dir ? `${entry.name}/` : entry.name}
@@ -401,7 +401,7 @@ function DraftRow({ onSubmit, onCancel }: DraftRowProps): JSX.Element {
           <NameField
             initial=""
             testId="dir-draft"
-            icon={<IconFolder size={layout.iconSizeSmall} aria-hidden />}
+            icon={<IconFolder size={layout.iconSizeSmall} className={classes.entryIcon} aria-hidden />}
             className={classes.field}
             placeholder="Folder name"
             label="Name of the new folder"

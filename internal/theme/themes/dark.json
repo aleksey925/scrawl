@@ -55,6 +55,7 @@
     "onBarPrimary": "#e6e5e3",
     "barEdge": "transparent",
     "folderIcon": "#7d7a75",
+    "tableFolderIcon": "#ada9a3",
     "tabCurrent": "#2383e240",
     "diagramPaper": "#f7f6f3",
     "link": "currentColor",

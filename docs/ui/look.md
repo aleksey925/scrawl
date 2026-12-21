@@ -77,6 +77,15 @@ Colors, controls and type: how a note and the chrome are drawn.
   icons of a bar one-colored and fills only one primary action. The dark theme
   keeps these three in its plain colors, through `barPrimary`, `onBarPrimary`
   and `folderIcon`.
+- A folder's icon is in the accent in the light theme wherever a list shows it:
+  the sidebar's tree, a phone's list and a desktop's table ([pages](pages.md)),
+  as macOS 26 tints its folders in Finder's sidebar and list and Files tints
+  them on iOS. A file's icon is gray in all three. A desktop's table with gray
+  folders beside a blue sidebar and a blue phone list read as two apps, and a
+  tree with every file blue too left the color meaning nothing. Finder tints
+  every icon of its sidebar because its rows are places; here Search and Home
+  are, so they keep the accent. The dark theme keeps its gray, through
+  `tableFolderIcon`.
 - The focus of the keyboard is one ring on the chrome, 2px of the accent 2px
   off the edge, as Mantine draws it: a plain button or link of the chrome takes
   it from one rule in `global.css`, where the browser drew a ring of its own

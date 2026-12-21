@@ -44,6 +44,7 @@ export interface Palette {
   onBarPrimary: string;
   barEdge: string;
   folderIcon: string;
+  tableFolderIcon: string;
   tabCurrent: string;
   diagramPaper: string;
   link: string;

@@ -33,7 +33,10 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
     and the menu, each where it applies. History and a file's Download are only
     in the bar on either platform; a note's export formats stay in its menu.
     This bar hugs its icons in the middle of the screen, as a bar as wide as
-    the screen looked too big for three or four icons.
+    the screen looked too big for three or four icons. From the `xs` breakpoint
+    up it stands at the right edge instead, as the 420px bar of a list does
+    there, so the bar does not jump across the screen between a list and a
+    note.
 - The bar holds no field. The search in the bar is a button drawn as a field,
   which opens the search; the field itself and Find in note are light cards
   over the keyboard, and the bar is hidden while one is open.
@@ -84,6 +87,9 @@ far from the thumb, and the find bar of a note stood at the top of the screen.
   too far from the thumb to reach comfortably.
 - The new bar stretched without a limit on a wide screen: its controls ended up
   far apart, so it stops at 420px and stays at the right edge.
+- On a tablet the 420px bar of a list in the middle, on the axis of the note's
+  capsule (tried): it also kept the two bars together, but the search and New
+  left the right thumb, so the note's capsule moved to the right edge instead.
 - New hidden with no network: the search field would change its width each time
   the network came and went, and nothing said why the button was gone.
 - A drawer with the tree and one row of icons on top (tried): nine controls and

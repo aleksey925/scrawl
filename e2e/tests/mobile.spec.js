@@ -301,6 +301,26 @@ test.describe('mobile', () => {
         });
     }
 
+    test('on a 700px screen the capsule of a note stands at the right edge, as the bottom bar of a list does', async ({page}) => {
+        // arrange
+        await page.setViewportSize({width: 700, height: 844});
+        const edges = async (testId) => {
+            const box = await page.getByTestId(testId).boundingBox();
+            return [Math.round(box.x + box.width), Math.round(box.y + box.height)];
+        };
+
+        // act
+        await page.goto(routes.home());
+        await expect(page.getByTestId('bar-new')).toBeVisible();
+        const list = await edges('bottom-bar');
+        await page.goto(routes.doc(DOC));
+        await expect(page.getByTestId('note-bar')).toBeVisible();
+        const note = await edges('note-bar');
+
+        // assert
+        expect([list, note]).toEqual([[700 - 28, 844 - 8], [700 - 28, 844 - 8]]);
+    });
+
     test('on a 700px screen a tap on a row at the left of the bottom bar opens the row', async ({page}) => {
         // arrange
         writeFixture('e2e-mobile/under-bar/note.md', '# Under the bar\n');

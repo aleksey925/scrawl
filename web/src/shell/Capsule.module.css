@@ -30,6 +30,13 @@
     var(--scrawl-capsule-glow, var(--scrawl-shadow-capsule));
 }
 
+@mixin larger-than $mantine-breakpoint-xs {
+  .capsule[data-kind='actions'] {
+    --scrawl-capsule-inset: 28px;
+    margin-right: 0;
+  }
+}
+
 .capsule[data-kind='actions'] > .action {
   flex: none;
   width: var(--scrawl-action-width);

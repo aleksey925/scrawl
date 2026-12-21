@@ -134,7 +134,11 @@ How the app works on a phone.
   bar, so 268px wide with five buttons, 216px with four and 164px with three. A
   bar as wide as the screen with three or four icons spread over it looked too
   big for what it holds. Its bottom is on the line of the bar of a list, and
-  its 1px line is drawn inside it, so it takes no room from the buttons.
+  its 1px line is drawn inside it, so it takes no room from the buttons. From
+  the `xs` breakpoint up, a small tablet or an iPad in Split View, it stands at
+  the right edge, 28px from it, where the bar of a list ends with New: in the
+  middle there, it jumped across the screen from the bar of the list as a note
+  opened.
 - The note's bar on top holds only the way back, the title and the sync status,
   while a tablet and a desktop keep Edit and the menu there: on top they were
   out of the thumb's reach, and Outline and Find in note were deep in the menu.

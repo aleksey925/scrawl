@@ -40,6 +40,10 @@ export interface Palette {
   capsule: string;
   capsuleBorder: string;
   capsuleBorderGrouped: string;
+  barPrimary: string;
+  onBarPrimary: string;
+  barEdge: string;
+  folderIcon: string;
   tabCurrent: string;
   diagramPaper: string;
   link: string;

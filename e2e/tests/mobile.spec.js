@@ -348,7 +348,7 @@ test.describe('mobile', () => {
         });
     }
 
-    test('the controls of the bottom bar share the fill, line and shadow of the capsule, the profile shows the initial', async ({page}) => {
+    test('the controls of the bottom bar share the line and shadow of the capsule, New alone is filled, the profile shows the initial', async ({page}) => {
         // act
         await page.goto(routes.home());
         await expect(page.getByTestId('bar-new')).toBeVisible();
@@ -358,9 +358,14 @@ test.describe('mobile', () => {
             const style = getComputedStyle(el);
             return [style.backgroundColor, style.borderTopStyle, style.borderTopColor, style.boxShadow];
         }));
-        expect(looks.map((entry) => entry.slice(0, 3))).toEqual(Array(3).fill(
-            [rgb(lightTheme.palette.capsule), 'solid', rgb(lightTheme.palette.capsuleBorderGrouped)]));
+        expect(looks.map((entry) => entry.slice(0, 3))).toEqual([
+            [rgb(lightTheme.palette.capsule), 'solid', rgb(lightTheme.palette.capsuleBorderGrouped)],
+            [rgb(lightTheme.palette.capsule), 'solid', rgb(lightTheme.palette.capsuleBorderGrouped)],
+            [rgb(lightTheme.palette.barPrimary), 'solid', rgb(lightTheme.palette.capsuleBorderGrouped)],
+        ]);
         expect(new Set(looks.map((entry) => entry[3])).size).toBe(1);
+        await expect(page.getByTestId('bar-profile')).toHaveCSS('color', rgb(lightTheme.palette.icon));
+        await expect(page.getByTestId('bar-new')).toHaveCSS('color', rgb(lightTheme.palette.onBarPrimary));
         await expect(page.getByTestId('bar-profile')).toHaveAttribute('aria-label', 'Profile');
         await expect(page.getByTestId('bar-new')).toHaveAttribute('aria-label', 'New');
         await expect(page.getByTestId('bar-search')).toHaveText('Search');
@@ -857,6 +862,44 @@ test.describe('mobile', () => {
         const line = `52px ${rgb(lightTheme.palette.groupedSeparator)}`;
         expect(separators).toEqual(['none', ...separators.slice(1).map(() => line)]);
         await expect(page.getByTestId('dir-row').first().locator('[data-testid=dir-row-name]')).toHaveCSS('font-size', '17px');
+    });
+
+    test('a folder of a list draws its icon in the folder color, a file in the tertiary text color', async ({page}) => {
+        // act
+        await page.goto(routes.home());
+
+        // assert
+        const table = page.getByTestId('dir-table');
+        await expect(table.locator('[data-testid=dir-row][data-dir=true] svg').first())
+            .toHaveCSS('color', rgb(lightTheme.palette.folderIcon));
+        await expect(table.locator('[data-testid=dir-row][data-dir=false] svg').first())
+            .toHaveCSS('color', rgb(lightTheme.palette.textTertiary));
+    });
+
+    test('under the bottom bar a list fades into its gray ground, and the fade takes no tap', async ({page}) => {
+        // act
+        await page.goto(routes.home());
+        await expect(page.getByTestId('bottom-bar')).toBeVisible();
+
+        // assert
+        const edge = page.getByTestId('bar-edge');
+        await expect(edge).toHaveCSS('color', rgb(lightTheme.palette.groupedBg));
+        await expect(edge).toHaveCSS('pointer-events', 'none');
+        expect(await edge.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
+        const box = await edge.boundingBox();
+        const top = (await bottomBar(page)).bar[2];
+        expect([box.x, box.width, Math.round(box.y), Math.round(box.y + box.height)])
+            .toEqual([0, page.viewportSize().width, top - 24, page.viewportSize().height]);
+    });
+
+    test('under the bar of a note the page fades into its white ground', async ({page}) => {
+        // act
+        await page.goto(routes.doc(DOC));
+        await expect(page.getByTestId('note-bar')).toBeVisible();
+
+        // assert
+        await expect(page.getByTestId('bar-edge')).toHaveCount(1);
+        await expect(page.getByTestId('bar-edge')).toHaveCSS('color', rgb(lightTheme.palette.bg));
     });
 
     test('a pressed row of Recent is one band from edge to edge of the screen too', async ({page}) => {
@@ -7359,6 +7402,7 @@ test.describe('mobile offline access', () => {
         expect(await create.evaluate((el) => el.disabled)).toBe(false);
         await expect(create).toBeFocused();
         await expect(create).toHaveCSS('color', rgb(lightTheme.palette.textFaint));
+        await expect(create).toHaveCSS('background-color', rgb(lightTheme.palette.capsule));
         expect(await bottomBar(page)).toEqual(online);
         await shot(page, 'mobile-offline-new');
     });

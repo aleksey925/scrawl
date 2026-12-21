@@ -10,6 +10,7 @@ import { showToast } from '../toast';
 
 import { Avatar } from './Avatar';
 import classes from './BottomBar.module.css';
+import { BarEdge } from './Capsule';
 import { useFileActions } from './fileActionsContext';
 import { basenameOf, folderFor } from './naming';
 import { spaceLabel, useAccount, useTree } from './NavContext';
@@ -48,7 +49,7 @@ function NewButton({ here }: { here: string }): JSX.Element {
         aria-haspopup="dialog"
         aria-expanded={opened}
         aria-disabled={blocked ? 'true' : undefined}
-        className={classes.round}
+        className={`${classes.round} ${classes.primary}`}
         onClick={() => {
           if (blocked) {
             showToast('warn', { message: 'No network. Creating needs the server.' });
@@ -92,25 +93,28 @@ export function BottomBar(): JSX.Element | null {
   const here = folderFor(currentPath, currentPath === '' || isDirectoryPath(location.pathname));
 
   return (
-    <nav data-testid="bottom-bar" aria-label="Bottom bar" className={classes.bar} data-print="hide">
-      <button
-        type="button"
-        data-testid="bar-profile"
-        aria-label="Profile"
-        aria-haspopup="dialog"
-        className={classes.round}
-        onClick={profile.open}
-      >
-        <Avatar name={me?.user ?? ''} size={layout.iconSizeAvatar} className={classes.avatar} />
-      </button>
-      {search !== undefined && (
-        <button type="button" data-testid="bar-search" className={classes.search} onClick={() => search.open()}>
-          <IconSearch size={layout.iconSizeLarge} aria-hidden />
-          <span className={classes.searchText}>Search</span>
+    <>
+      <BarEdge />
+      <nav data-testid="bottom-bar" aria-label="Bottom bar" className={classes.bar} data-print="hide">
+        <button
+          type="button"
+          data-testid="bar-profile"
+          aria-label="Profile"
+          aria-haspopup="dialog"
+          className={classes.round}
+          onClick={profile.open}
+        >
+          <Avatar name={me?.user ?? ''} size={layout.iconSizeAvatar} className={classes.avatar} />
         </button>
-      )}
-      {writeRight === undefined && <span data-testid="bar-new-room" className={classes.room} aria-hidden />}
-      {writeRight === true && <NewButton here={here} />}
-    </nav>
+        {search !== undefined && (
+          <button type="button" data-testid="bar-search" className={classes.search} onClick={() => search.open()}>
+            <IconSearch size={layout.iconSizeLarge} aria-hidden />
+            <span className={classes.searchText}>Search</span>
+          </button>
+        )}
+        {writeRight === undefined && <span data-testid="bar-new-room" className={classes.room} aria-hidden />}
+        {writeRight === true && <NewButton here={here} />}
+      </nav>
+    </>
   );
 }

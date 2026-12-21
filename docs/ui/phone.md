@@ -11,10 +11,18 @@ How the app works on a phone.
   editor ([ADR 28](../adr/0028-phone-controls.md)). The way back is at the top
   left of every screen, with the swipe back, and is not repeated at the bottom.
 - Every control of the bars at the bottom has round ends and a solid fill of
-  the theme's `capsule` with a 1px line and a shadow.
+  the theme's `capsule` with a 1px line and a shadow, apart from [New](#new).
 - Nothing on a phone's bars and sheets is translucent or blurred, as iOS draws
   them with Reduce Transparency on: under a blurred bar the text showed through
   and the contrast changed with the page.
+- Under the bar at the bottom the page fades into its own ground, the gray of a
+  list or the white of a note, as iOS 26 fades content under its bars: a strip
+  across the screen, solid from the bar's top down and fading over the 24px
+  above it, the theme's `barEdge`. It blurs nothing and takes no tap, so a row
+  half under it opens as usual. Without it a white control over the white rows
+  of a list stood out only by its faint shadow. A phone's page keeps 28px
+  between its last line and the bar, so that line rests clear of the fade. The
+  dark theme draws no fade: its `barEdge` is `transparent`.
 - In an app opened from the home screen the bar at the bottom sits just over
   the home indicator, as the tab bar of iOS 26 does: its bottom is the bottom
   safe area less 6px, about 28px on an iPhone with Face ID, and never under
@@ -44,8 +52,8 @@ How the app works on a phone.
   the right edge, 28px from it, with the same order and gaps, and the empty
   room at its left takes no tap, so a row of the list there opens as usual.
   Stretched across a wide screen, its controls stood far apart.
-- Each control is drawn on its own, with the capsule's fill, line and shadow;
-  there is no tab, label or current tab.
+- Each control is drawn on its own, with the capsule's line and shadow, and the
+  profile and the search with its fill; there is no tab, label or current tab.
 - The profile button holds the initial of the person signed in in a circle of
   28px, or the user icon when nobody is, and opens [Profile](#profile).
 - The search is a button drawn as a field, not a field: the 22px search icon
@@ -61,14 +69,21 @@ How the app works on a phone.
 - New is the round button at the right end of the bar, with the 24px compose
   icon. It shows only with the right to write, and without it the search takes
   its place.
+- New is the one filled control of the bar: the theme's `barPrimary`, the
+  accent in the light theme, with its icon in `onBarPrimary`, as iOS 26 fills
+  the one primary action of a toolbar and puts it at the trailing end. The
+  profile and the search keep the capsule's white with a dark icon. Its focus
+  ring is drawn 2px outside it, as the accent ring inside was lost on the
+  accent fill.
 - With the copy on the device and no network ([offline](../design/offline.md))
-  New stays where it is, its icon in `textFaint`. It is `aria-disabled` but not
-  disabled, so it still takes a tap and the focus: a tap shows the warning
-  toast "No network. Creating needs the server." and opens no sheet, and a
-  sheet open when the network goes closes. Hidden, it made the search change
-  its width each time the network came and went, and nothing said why New was
-  gone. While a start from the copy checks the network, New is as usual, and it
-  is as usual again as soon as the app is online.
+  New stays where it is, on the capsule's white with its icon in `textFaint`.
+  It is `aria-disabled` but not disabled, so it still takes a tap and the
+  focus: a tap shows the warning toast "No network. Creating needs the server."
+  and opens no sheet, and a sheet open when the network goes closes. Hidden, it
+  made the search change its width each time the network came and went, and
+  nothing said why New was gone. While a start from the copy checks the
+  network, New is as usual, and it is as usual again as soon as the app is
+  online.
 - The right to write behind New is read from the account before the copy makes
   it read-only, and until it is known New's place is kept empty, so the search
   does not jump at a start from the copy.
@@ -95,12 +110,14 @@ How the app works on a phone.
   the theme's `groupedBg` and the list one card of `groupedCard` with 12px
   corners, 16px from the sides of the screen, with a banner such as a sync
   problem above it at the same sides.
-- A row is 52px tall: 16px, a 24px icon in the tertiary text color, 12px, the
-  name in 17px, its tags, and `⋯` at the right edge. The rows are split by a
-  0.5px line of `groupedSeparator` that starts at the text, 52px from the
-  card's edge, with none after the last row, and a pressed row fills its row of
-  the card with `rowPressed`. A page with content, a note, a file or the
-  editor, stays on the plain page ground.
+- A row is 52px tall: 16px, a 24px icon, 12px, the name in 17px, its tags, and
+  `⋯` at the right edge. The icon of a file is in the tertiary text color, and
+  that of a folder in the theme's `folderIcon`, the accent in the light theme,
+  as Files draws its folders: with all icons gray the list had no color at all.
+  The rows are split by a 0.5px line of `groupedSeparator` that starts at the
+  text, 52px from the card's edge, with none after the last row, and a pressed
+  row fills its row of the card with `rowPressed`. A page with content, a note,
+  a file or the editor, stays on the plain page ground.
 - On a list the bar on top, the page and the color the browser draws its own
   bars in, `theme-color`, all take `groupedBg`, so Safari's bars match, and the
   controls of the bar at the bottom take a fainter line and shadow,

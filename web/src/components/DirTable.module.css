@@ -210,6 +210,10 @@
   color: var(--scrawl-text-tertiary);
 }
 
+.listRow:is([data-dir='true'], [data-entry='dir']) .listIcon {
+  color: var(--scrawl-folder-icon);
+}
+
 .listName {
   display: flex;
   flex: 1 1 auto;

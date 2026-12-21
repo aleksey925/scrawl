@@ -69,6 +69,14 @@ Colors, controls and type: how a note and the chrome are drawn.
   draws in the text's color, and the menu row under the pointer, filled with
   the accent and lettered white, which in the dark is the hover tint. A tap
   latches the hover, so a touch screen keeps the tint in both.
+- On a phone the light theme follows iOS 26: the icons of the bars stay
+  one-colored, New is the one control of its bottom bar filled with the accent,
+  and the icon of a folder in a list is drawn in the accent, as Files draws its
+  folders ([phone](phone.md)). Tinting every icon of the bars, as iOS did
+  before 26, was tried in mockups and dropped: the guide of iOS 26 keeps the
+  icons of a bar one-colored and fills only one primary action. The dark theme
+  keeps these three in its plain colors, through `barPrimary`, `onBarPrimary`
+  and `folderIcon`.
 - The focus of the keyboard is one ring on the chrome, 2px of the accent 2px
   off the edge, as Mantine draws it: a plain button or link of the chrome takes
   it from one rule in `global.css`, where the browser drew a ring of its own
@@ -98,7 +106,9 @@ Colors, controls and type: how a note and the chrome are drawn.
 - A menu has 10px corners and the theme's shadow, a dialog 12px; a translucent
   menu ground blurs what is under it, as a menu of macOS does.
 - A phone's capsule and sheets are solid and blur nothing, as iOS draws them
-  with Reduce Transparency on ([ADR 28](../adr/0028-phone-controls.md)).
+  with Reduce Transparency on ([ADR 28](../adr/0028-phone-controls.md)). The
+  page fades out under the bars at the bottom without a blur
+  ([phone](phone.md#the-capsule)).
 
 ## Icons
 

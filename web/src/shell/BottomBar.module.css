@@ -38,6 +38,11 @@
   border-radius: 50%;
 }
 
+.primary:not([aria-disabled='true']) {
+  background: var(--scrawl-bar-primary);
+  color: var(--scrawl-on-bar-primary);
+}
+
 .round[aria-disabled='true'] {
   color: var(--scrawl-text-faint);
   cursor: default;
@@ -67,6 +72,10 @@
 .round:focus-visible,
 .search:focus-visible {
   outline-offset: -2px;
+}
+
+.primary:focus-visible {
+  outline-offset: 2px;
 }
 
 .round:active,

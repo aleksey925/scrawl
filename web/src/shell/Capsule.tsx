@@ -13,17 +13,24 @@ export interface CapsuleProps {
   children: ReactNode;
 }
 
+export function BarEdge(): JSX.Element {
+  return <div data-testid="bar-edge" className={classes.edge} data-print="hide" aria-hidden />;
+}
+
 export function Capsule({ testId, label, kind, children }: CapsuleProps): JSX.Element {
   return (
-    <nav
-      data-testid={testId}
-      aria-label={label}
-      data-kind={kind}
-      className={classes.capsule}
-      data-print="hide"
-    >
-      {children}
-    </nav>
+    <>
+      <BarEdge />
+      <nav
+        data-testid={testId}
+        aria-label={label}
+        data-kind={kind}
+        className={classes.capsule}
+        data-print="hide"
+      >
+        {children}
+      </nav>
+    </>
   );
 }
 

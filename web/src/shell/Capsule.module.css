@@ -60,15 +60,3 @@
   opacity: 0.4;
   transition: var(--scrawl-press-in);
 }
-
-.edge {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 149;
-  height: calc(var(--scrawl-capsule-top) + 24px);
-  background: linear-gradient(to bottom, transparent, var(--scrawl-bar-edge) 24px);
-  color: var(--scrawl-ground, var(--scrawl-bg));
-  pointer-events: none;
-}

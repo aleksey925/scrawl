@@ -118,8 +118,8 @@ Colors, controls and type: how a note and the chrome are drawn.
 - A menu has 10px corners and the theme's shadow, a dialog 12px; a translucent
   menu ground blurs what is under it, as a menu of macOS does.
 - A phone's capsule and sheets are solid and blur nothing, as iOS draws them
-  with Reduce Transparency on ([ADR 28](../adr/0028-phone-controls.md)). The
-  page fades out under the bars at the bottom without a blur
+  with Reduce Transparency on ([ADR 28](../adr/0028-phone-controls.md)). A list
+  fades out under its bottom bar without a blur
   ([phone](phone.md#the-capsule)).
 
 ## Icons

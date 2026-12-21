@@ -15,14 +15,14 @@ How the app works on a phone.
 - Nothing on a phone's bars and sheets is translucent or blurred, as iOS draws
   them with Reduce Transparency on: under a blurred bar the text showed through
   and the contrast changed with the page.
-- Under the bar at the bottom the page fades into its own ground, the gray of a
-  list or the white of a note, as iOS 26 fades content under its bars: a strip
-  across the screen, solid from the bar's top down and fading over the 24px
-  above it, the theme's `barEdge`. It blurs nothing and takes no tap, so a row
-  half under it opens as usual. Without it a white control over the white rows
-  of a list stood out only by its faint shadow. A phone's page keeps 28px
-  between its last line and the bar, so that line rests clear of the fade. The
-  dark theme fades the same way, into its own dark ground.
+- Under the bottom bar of a list the page fades into its gray ground, as iOS 26
+  fades content under its bars: a strip across the screen, solid from the bar's
+  top down and fading over the 24px above it, the theme's `barEdge`, in both
+  themes. It blurs nothing and takes no tap, so a row half under it opens as
+  usual. Without it a white control over the white rows of a long list stood
+  out only by its faint shadow. The capsule of a note or a file has no fade:
+  there the capsule already stands out on the text, and the fade (tried) only
+  hid the lines near it.
 - In an app opened from the home screen the bar at the bottom sits just over
   the home indicator, as the tab bar of iOS 26 does: its bottom is the bottom
   safe area less 6px, about 28px on an iPhone with Face ID, and never under

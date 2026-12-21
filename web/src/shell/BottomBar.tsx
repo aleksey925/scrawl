@@ -10,7 +10,6 @@ import { showToast } from '../toast';
 
 import { Avatar } from './Avatar';
 import classes from './BottomBar.module.css';
-import { BarEdge } from './Capsule';
 import { useFileActions } from './fileActionsContext';
 import { basenameOf, folderFor } from './naming';
 import { spaceLabel, useAccount, useTree } from './NavContext';
@@ -94,7 +93,7 @@ export function BottomBar(): JSX.Element | null {
 
   return (
     <>
-      <BarEdge />
+      <div data-testid="bar-edge" className={classes.edge} data-print="hide" aria-hidden />
       <nav data-testid="bottom-bar" aria-label="Bottom bar" className={classes.bar} data-print="hide">
         <button
           type="button"

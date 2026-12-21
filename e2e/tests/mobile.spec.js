@@ -893,14 +893,13 @@ test.describe('mobile', () => {
             .toEqual([0, page.viewportSize().width, top - 24, page.viewportSize().height]);
     });
 
-    test('under the bar of a note the page fades into its white ground', async ({page}) => {
+    test('under the bar of a note the page does not fade, so no line of the note is hidden', async ({page}) => {
         // act
         await page.goto(routes.doc(DOC));
         await expect(page.getByTestId('note-bar')).toBeVisible();
 
         // assert
-        await expect(page.getByTestId('bar-edge')).toHaveCount(1);
-        await expect(page.getByTestId('bar-edge')).toHaveCSS('color', rgb(lightTheme.palette.bg));
+        await expect(page.getByTestId('bar-edge')).toHaveCount(0);
     });
 
     test.describe('in the dark theme', () => {
@@ -922,17 +921,6 @@ test.describe('mobile', () => {
             const edge = page.getByTestId('bar-edge');
             await expect(edge).toHaveCSS('color', rgb(darkTheme.palette.groupedBg));
             expect(await edge.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(rgb(darkTheme.palette.groupedBg));
-        });
-
-        test('under the bar of a note the page fades into its dark ground', async ({page}) => {
-            // act
-            await page.goto(routes.doc(DOC));
-            await expect(page.getByTestId('note-bar')).toBeVisible();
-
-            // assert
-            const edge = page.getByTestId('bar-edge');
-            await expect(edge).toHaveCSS('color', rgb(darkTheme.palette.bg));
-            expect(await edge.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(rgb(darkTheme.palette.bg));
         });
     });
 

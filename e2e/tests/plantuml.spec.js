@@ -1,7 +1,7 @@
 const {expect, test} = require('../support/test');
 
 const {
-    chooseTheme, holdRoute, modifier, openSpaceMenu, pressShortcut, removeFixture, rgb, routes, shot, signIn, writeFixture,
+    chooseTheme, holdRoute, modifier, openSpaceMenu, removeFixture, rgb, routes, shot, signIn, writeFixture,
 } = require('../support/helpers');
 const darkTheme = require('../../internal/theme/themes/dark.json');
 
@@ -357,8 +357,9 @@ test.describe('plantuml', () => {
         writeFixture(NOTE, '# PlantUML\n\nA quokka in the text.\n\n```plantuml\nquokka -> B : quokka\n```\n');
         await page.goto(routes.doc(NOTE));
         const box = page.getByTestId('doc').locator('.md-diagram');
+        await expect(box.locator('.md-diagram-error')).toBeVisible();
         await expect(box.locator('pre.plantuml')).toBeVisible();
-        await pressShortcut(page, `${await modifier(page)}+f`);
+        await page.keyboard.press(`${await modifier(page)}+f`);
         await expect(page.getByTestId('doc-find-input')).toBeFocused();
 
         // act

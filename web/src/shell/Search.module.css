@@ -140,11 +140,15 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  height: var(--scrawl-search-height, 100dvh);
+  max-height: none;
   background: var(--scrawl-grouped-bg);
+  translate: 0 var(--scrawl-search-top, 0px);
 }
 
 .phoneBody {
   padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 8px;
+  overscroll-behavior-y: contain;
 }
 
 .rows,
@@ -180,12 +184,16 @@
   flex: none;
   flex-direction: column;
   gap: 6px;
-  margin: 4px 8px max(8px, var(--scrawl-screen-foot, env(safe-area-inset-bottom, 0px)));
+  margin: 4px 8px max(8px, env(safe-area-inset-bottom, 0px));
   padding: 10px 4px 0 14px;
   border: 1px solid var(--scrawl-capsule-border);
   border-radius: 16px;
   background: var(--scrawl-popover);
   box-shadow: var(--scrawl-shadow-capsule);
+}
+
+.screen[data-keyboard='true'] .card {
+  margin-bottom: 8px;
 }
 
 .cardOptions {

@@ -86,6 +86,10 @@
   color: var(--scrawl-icon-secondary);
 }
 
+.table :is([data-dir='true'], [data-entry='dir']) .entryIcon {
+  color: var(--scrawl-folder-icon);
+}
+
 .link {
   min-width: 0;
   overflow: hidden;
@@ -207,7 +211,11 @@
 
 .listIcon {
   flex: none;
-  color: var(--scrawl-text-tertiary);
+  color: var(--scrawl-icon-secondary);
+}
+
+.listRow:is([data-dir='true'], [data-entry='dir']) .listIcon {
+  color: var(--scrawl-folder-icon);
 }
 
 .listName {

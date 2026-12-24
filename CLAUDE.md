@@ -79,7 +79,7 @@ vendor/                        dependencies, checked in, `make deps`
                                regenerates
 docs/design/                   how each part works and the rules it keeps
 docs/ui/                       how each screen looks and behaves
-docs/adr/                      decisions, with the options turned down
+docs/adr/                      decisions, with the rejected options
 docs/quirks.md                 facts about browsers, libraries, git and the OS
 docs/plans/                    plans of past and current work
 docs/screenshots/              the pictures of the README
@@ -130,6 +130,7 @@ the link names.
   what reads no store. A router-relative URL and a physical one are never
   mixed. An apps host is the one exception: it serves one folder of a space at
   its root. [server](docs/design/server.md#routes-and-urls),
+  [ADR 36](docs/adr/0036-space-addresses.md),
   [HTML apps](docs/design/html-apps.md)
 - Every background goroutine runs under the worker context, which is canceled,
   not deferred, when `srv.Run` returns, apart from a PlantUML drawing, which
@@ -145,8 +146,8 @@ the link names.
   in its toast. An undo of one change in the history merges the text of one
   note, and a conflict refuses it.
   [remote sync](docs/design/remote-sync.md#conflicts-and-reset),
-  [ADR 20](docs/adr/0020-delete-to-a-trash-with-undo.md),
-  [ADR 34](docs/adr/0034-a-change-is-undone-on-its-own.md)
+  [ADR 20](docs/adr/0020-deleting-notes.md),
+  [ADR 34](docs/adr/0034-undoing-a-change.md)
 - A person never waits on git or the network for an action they made. The
   screen shows a result it can predict at once - a delete has its toast and
   leaves the page before the server answers - and a write from the page is
@@ -175,11 +176,15 @@ One kind of knowledge per place:
 - `docs/design/` - how a part works and the rules it keeps, with the reasons.
   Kept current: a change in behavior updates its doc in the same change.
 - `docs/ui/` - how a screen looks and behaves. Kept current the same way.
-- `docs/adr/` - one decision per file, with the options turned down. An ADR is
-  not rewritten: a new decision is a new file, and the old one's status names
-  the file that replaced it. An ADR whose decision is still open, such as a
-  design still being worked out, is proposed, and a proposed ADR is edited in
-  place.
+- `docs/adr/` - one question per file: its current decision and the rejected
+  options. Write one only for a decision that is costly to reverse or shapes
+  more than one part; a smaller choice stays in the doc of its part, with what
+  was tried. First look for an ADR on the same question and edit it in place:
+  the old decision goes to the rejected options with the reason it was dropped.
+  So does any option that was built or tested, marked `(tried)`, with what the
+  trial showed. The file name names the question and never changes, and the
+  rule the ADR backs links to it. When the question is gone, delete the file.
+  An ADR has no changelog: git keeps the history.
 - `docs/quirks.md` - facts about browsers, libraries, git and the OS, found by
   hitting them. A rule cites a fact in a few words, and the fact is written
   there once.
@@ -197,6 +202,8 @@ Before changing a part, read its doc:
   `useApi`, the contexts, the one tree and its `ETag`, the route as the file on
   screen, ids of a note against the chrome, shortcuts, the clipboard, drawers:
   [frontend](docs/design/frontend.md)
+- `Btn`, the variants and sizes of a button, one primary on a screen:
+  [frontend](docs/design/frontend.md#buttons)
 - how the browser draws mermaid and PlantUML, the lazy engines, a diagram's
   ids, the viewer's copy: [frontend](docs/design/frontend.md#diagrams)
 - theme files, `data-scrawl-theme`, `--scrawl-*`, chroma styles:
@@ -237,9 +244,9 @@ Before changing a part, read its doc:
   [editor](docs/ui/editor.md)
 - palettes, controls, the focus ring, menus, icons, dates and times:
   [look](docs/ui/look.md)
-- the capsule, its tab bar and New, the note and file bars, the grouped lists,
-  the sheets, Profile, the search and find cards, a rename in a row, dialogs,
-  toasts, screen moves, swipe back: [phone](docs/ui/phone.md)
+- the capsule, the bottom bar and New, the note and file bars, the grouped
+  lists, the sheets, the Profile sheet, the search and find cards, a rename in
+  a row, dialogs, toasts, screen moves, swipe back: [phone](docs/ui/phone.md)
 - tap sizes, `TapGuard`, the pressed state, a long press:
   [touch](docs/ui/touch.md)
 - why something is built the way it is: [`docs/adr/`](docs/adr/)

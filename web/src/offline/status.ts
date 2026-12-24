@@ -116,8 +116,10 @@ export function statusLine({ supported, wanted, online, status: current, now }: 
   const updatedAt = current.state?.updatedAt ?? 0;
   const error = current.error ?? current.state?.error;
   const from = updatedAt > 0 ? `data from ${copyTime(updatedAt, now)}` : undefined;
+  const size = current.size === undefined ? '' : `${fileSize(current.size)}, `;
+  const saved = `${size}updated at ${copyTime(updatedAt, now)}`;
   if (!online) {
-    return from === undefined ? 'No network, nothing downloaded yet' : `No network, ${from}`;
+    return from === undefined ? 'No network, nothing downloaded yet' : saved;
   }
   if (current.progress !== undefined && current.progress.total > 0) {
     return `Downloading... ${current.progress.done} of ${current.progress.total}`;
@@ -134,6 +136,5 @@ export function statusLine({ supported, wanted, online, status: current, now }: 
   if (updatedAt === 0) {
     return 'Downloading...';
   }
-  const size = current.size === undefined ? '' : `${fileSize(current.size)}, `;
-  return `${size}updated at ${copyTime(updatedAt, now)}`;
+  return saved;
 }

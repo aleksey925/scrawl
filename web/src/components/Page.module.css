@@ -1,8 +1,8 @@
 .page {
   display: grid;
   grid-template-columns: minmax(var(--scrawl-page-margin-min), 1fr) minmax(0, var(--scrawl-note-width)) minmax(var(--scrawl-page-margin-min), 1fr);
-  padding-top: 72px;
-  padding-bottom: calc(30vh + var(--scrawl-tabbar-space));
+  padding-top: 56px;
+  padding-bottom: calc(30vh + var(--scrawl-bar-space));
 }
 
 .page > * {
@@ -24,7 +24,7 @@
   }
 
   .page {
-    padding-bottom: calc(var(--scrawl-tabbar-space) + var(--mantine-spacing-lg) + var(--scrawl-keyboard-room, 0px));
+    padding-bottom: calc(var(--scrawl-bar-space) + var(--mantine-spacing-lg) + var(--scrawl-keyboard-room, 0px));
   }
 
   :global(:root):has(.page[data-variant='list']) {
@@ -58,12 +58,11 @@
 
 .title {
   margin: 0 0 6px;
-  padding: 3px 2px;
+  padding: 0 2px;
   color: var(--scrawl-text-emphasis);
-  font-size: 40px;
+  font-size: 36px;
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  line-height: 1.15;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }

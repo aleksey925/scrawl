@@ -1,0 +1,109 @@
+:global(:root):has(.bar) {
+  --scrawl-capsule-top: calc(var(--scrawl-action-bar-height) + var(--scrawl-capsule-bottom));
+  --scrawl-bar-space: calc(var(--scrawl-capsule-top) + 12px);
+}
+
+.bar {
+  position: fixed;
+  right: calc(28px + env(safe-area-inset-right, 0px));
+  bottom: var(--scrawl-capsule-bottom);
+  left: calc(28px + env(safe-area-inset-left, 0px));
+  z-index: 150;
+  display: flex;
+  gap: 10px;
+  max-width: 420px;
+  height: var(--scrawl-action-bar-height);
+  margin-left: auto;
+}
+
+.round,
+.search {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0;
+  border: 1px solid var(--scrawl-capsule-line, var(--scrawl-capsule-border));
+  background: var(--scrawl-capsule);
+  box-shadow: var(--scrawl-capsule-glow, var(--scrawl-shadow-capsule));
+  color: var(--scrawl-icon);
+  font: inherit;
+  cursor: pointer;
+  transition: var(--scrawl-press-out);
+}
+
+.round {
+  flex: none;
+  justify-content: center;
+  width: var(--scrawl-action-bar-height);
+  border-radius: 50%;
+}
+
+.primary:not([aria-disabled='true']) {
+  background: var(--scrawl-bar-primary);
+  color: var(--scrawl-on-bar-primary);
+}
+
+.round[aria-disabled='true'] {
+  color: var(--scrawl-text-faint);
+  cursor: default;
+}
+
+.search {
+  flex: 1 1 auto;
+  gap: 8px;
+  min-width: 0;
+  padding-inline: 16px;
+  border-radius: calc(var(--scrawl-action-bar-height) / 2);
+  color: var(--scrawl-text-secondary);
+}
+
+.searchText {
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room {
+  flex: none;
+  width: var(--scrawl-action-bar-height);
+}
+
+.round:focus-visible,
+.search:focus-visible {
+  outline-offset: -2px;
+}
+
+.primary:focus-visible {
+  outline-offset: 2px;
+}
+
+.round:active,
+.search:active {
+  opacity: 0.4;
+  transition: var(--scrawl-press-in);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--scrawl-icon);
+  color: var(--scrawl-capsule);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.edge {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 149;
+  height: calc(var(--scrawl-capsule-top) + 24px);
+  background: linear-gradient(to bottom, transparent, var(--scrawl-bar-edge) 24px);
+  color: var(--scrawl-ground, var(--scrawl-bg));
+  pointer-events: none;
+}

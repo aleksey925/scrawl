@@ -11,6 +11,7 @@ import { layoutBreakpoints, useAtLeast, useBelow } from '../theme';
 
 import { Capsule, CapsuleAction } from './Capsule';
 import type { DocumentExtrasProps } from './extensions';
+import { askHistoryAhead } from './historyAhead';
 import { useAccount } from './NavContext';
 import { NoteMenu, NoteSheet } from './NoteMenu';
 import { useReaderLayout } from './ReaderLayout';
@@ -51,8 +52,8 @@ function NoteActions({ doc }: { doc: DocumentExtrasProps['doc'] }): JSX.Element 
         </Text>
       )}
       {canWrite && <TopbarAction testId="doc-edit" label="Edit" to={doc.edit_url} />}
-      {wide && me?.history_on === true && (
-        <TopbarAction testId="doc-history" label="History" icon={IconHistory} to={historyUrl(doc.path)} />
+      {me?.history_on === true && (
+        <TopbarAction testId="doc-history" label="History" icon={IconHistory} to={historyUrl(doc.path)} onClick={() => askHistoryAhead(doc.path)} />
       )}
       <NoteMenu doc={doc} />
     </>
@@ -60,7 +61,7 @@ function NoteActions({ doc }: { doc: DocumentExtrasProps['doc'] }): JSX.Element 
 }
 
 function NoteBar({ doc }: { doc: DocumentExtrasProps['doc'] }): JSX.Element {
-  const { canWrite } = useAccount();
+  const { canWrite, me } = useAccount();
   const { openOutline } = useReaderLayout();
   const find = useFindControl();
   const [menuOpened, setMenuOpened] = useState(false);
@@ -77,6 +78,9 @@ function NoteBar({ doc }: { doc: DocumentExtrasProps['doc'] }): JSX.Element {
               <CapsuleAction testId="note-bar-find" label="Find in note" icon={IconSearch} onClick={find.open} />
             )}
             {canWrite && <CapsuleAction testId="note-bar-edit" label="Edit" icon={IconPencil} to={doc.edit_url} />}
+            {me?.history_on === true && (
+              <CapsuleAction testId="note-bar-history" label="History" icon={IconHistory} to={historyUrl(doc.path)} onClick={() => askHistoryAhead(doc.path)} />
+            )}
             <CapsuleAction
               testId="note-menu"
               label="More actions"

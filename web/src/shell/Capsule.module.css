@@ -1,10 +1,6 @@
 :global(:root):has(.capsule) {
-  --scrawl-capsule-top: calc(var(--scrawl-capsule-height) + var(--scrawl-capsule-bottom));
-  --scrawl-tabbar-space: calc(var(--scrawl-capsule-top) + 12px);
-}
-
-:global(:root):has(.capsule[data-kind='actions']) {
   --scrawl-capsule-top: calc(var(--scrawl-action-bar-height) + var(--scrawl-capsule-bottom));
+  --scrawl-bar-space: calc(var(--scrawl-capsule-top) + 12px);
 }
 
 .capsule {
@@ -23,14 +19,6 @@
   box-shadow: var(--scrawl-capsule-glow, var(--scrawl-shadow-capsule));
 }
 
-.capsule[data-kind='tabs'] {
-  --scrawl-capsule-inset: 16px;
-}
-
-.capsule[data-kind='tabs'][data-with-new='true'] {
-  right: calc(16px + var(--scrawl-capsule-height) + 10px + env(safe-area-inset-right, 0px));
-}
-
 .capsule[data-kind='actions'] {
   --scrawl-capsule-inset: 0px;
   --scrawl-capsule-height: var(--scrawl-action-bar-height);
@@ -42,29 +30,16 @@
     var(--scrawl-capsule-glow, var(--scrawl-shadow-capsule));
 }
 
+@mixin larger-than $mantine-breakpoint-xs {
+  .capsule[data-kind='actions'] {
+    --scrawl-capsule-inset: 28px;
+    margin-right: 0;
+  }
+}
+
 .capsule[data-kind='actions'] > .action {
   flex: none;
   width: var(--scrawl-action-width);
-}
-
-.round {
-  position: fixed;
-  right: calc(16px + env(safe-area-inset-right, 0px));
-  bottom: var(--scrawl-capsule-bottom);
-  z-index: 150;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--scrawl-capsule-height);
-  height: var(--scrawl-capsule-height);
-  padding: 0;
-  border: 1px solid var(--scrawl-capsule-line, var(--scrawl-capsule-border));
-  border-radius: 50%;
-  background: var(--scrawl-capsule);
-  box-shadow: var(--scrawl-capsule-glow, var(--scrawl-shadow-capsule));
-  color: var(--scrawl-icon);
-  cursor: pointer;
-  transition: var(--scrawl-press-out);
 }
 
 .action {
@@ -84,13 +59,11 @@
   transition: var(--scrawl-press-out);
 }
 
-.action:focus-visible,
-.round:focus-visible {
+.action:focus-visible {
   outline-offset: -2px;
 }
 
-.action:active,
-.round:active {
+.action:active {
   opacity: 0.4;
   transition: var(--scrawl-press-in);
 }

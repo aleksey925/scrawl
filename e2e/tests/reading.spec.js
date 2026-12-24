@@ -73,6 +73,7 @@ test.describe('reading', () => {
     });
 
     test.afterEach(() => {
+        removeFixture(DIAGRAM);
         removeFixture(DIAGRAM_VIEWER);
         removeFixture(EMPHASIS);
         removeFixture(LAYOUT);
@@ -88,7 +89,19 @@ test.describe('reading', () => {
         const index = page.locator('[data-testid=dir-row][data-path="index.md"]');
         await expect(index.getByTestId('dir-folder-page')).toBeVisible();
         await expect(page.getByTestId('dir-folder-page')).toHaveCount(1);
+        await expect(page.getByTestId('topbar-crumbs')).toBeEmpty();
+        await expect(page.getByRole('navigation', {name: 'Path', exact: true})).toHaveCount(0);
+        const height = (await page.getByTestId('topbar').boundingBox()).height;
         await shot(page, 'reading-root');
+
+        await page.goto(routes.dir(DOC.folder));
+        const crumbs = page.getByTestId('topbar-crumbs').getByTestId('crumb');
+        await expect(crumbs).toHaveText([MAIN.space, DOC.folder]);
+        expect((await page.getByTestId('topbar').boundingBox()).height).toBe(height);
+        await crumbs.first().click();
+        await expect(page).toHaveURL((url) => [routes.prefix(), routes.home()].includes(url.pathname));
+        await expect(page.getByTestId('topbar-crumbs')).toBeEmpty();
+        expect((await page.getByTestId('topbar').boundingBox()).height).toBe(height);
     });
 
     test('Home opens the root index note', async ({page}) => {
@@ -1194,8 +1207,20 @@ test.describe('reading', () => {
 
         // assert
         expect(offset).toBeLessThan(2);
+    });
 
-        removeFixture(DIAGRAM);
+    test('a diagram label with a line break is drawn on two lines, on a node as on an edge', async ({page}) => {
+        // arrange
+        writeFixture(DIAGRAM, '# Diagram\n\n```mermaid\nflowchart LR\n    A["first<br/>second"] -->|"one<br/>two"| B[("third<br/>fourth")]\n```\n');
+
+        // act
+        await page.goto(routes.doc(DIAGRAM));
+
+        // assert
+        const svg = page.getByTestId('doc').locator('.md-diagram[data-state="done"] svg');
+        const labels = svg.locator('foreignObject .nodeLabel, foreignObject .edgeLabel');
+        await expect(labels).toHaveCount(3);
+        expect((await labels.allInnerTexts()).sort()).toEqual(['first\nsecond', 'one\ntwo', 'third\nfourth']);
     });
 
     test('the sidebar hides on demand and stays hidden', async ({page}) => {
@@ -1377,7 +1402,7 @@ test.describe('reading', () => {
         await page.goto(routes.doc(LOOK));
 
         // act & assert
-        await expect(doc.locator('h1')).toHaveCSS('font-size', '40px');
+        await expect(doc.locator('h1')).toHaveCSS('font-size', '36px');
         await expect(doc.locator('.alert-note')).toHaveCSS('background-color', rgb(lightTheme.blocks.blue.bg));
         await expect(doc.locator('p code')).toHaveCSS('color', rgb(lightTheme.palette.inlineCode));
         await expect(doc.locator('mark')).toHaveCSS('background-color', rgb(lightTheme.blocks.yellow.bg));

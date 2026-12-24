@@ -40,6 +40,10 @@ export interface Palette {
   capsule: string;
   capsuleBorder: string;
   capsuleBorderGrouped: string;
+  barPrimary: string;
+  onBarPrimary: string;
+  barEdge: string;
+  folderIcon: string;
   tabCurrent: string;
   diagramPaper: string;
   link: string;
@@ -48,8 +52,6 @@ export interface Palette {
   accent: string;
   accentStrong: string;
   accentTint: string;
-  historyActionTint: string;
-  historyActionBg: string;
   onAccent: string;
   inlineCode: string;
   inlineCodeBg: string;
@@ -101,7 +103,6 @@ export interface Shadows {
   capsule: string;
   capsuleGrouped: string;
   toastPhone: string;
-  historyAction: string;
 }
 
 export type Scheme = 'light' | 'dark';

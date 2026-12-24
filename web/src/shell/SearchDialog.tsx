@@ -22,13 +22,92 @@ import picker from './Picker.module.css';
 import classes from './Search.module.css';
 import { hintOf, SearchResults, targetsOf } from './SearchResults';
 import { altKey, keysLabel } from './shortcuts';
-import { useFullScreenStyle } from './useVisibleArea';
+import { followKeyboardArea } from './useVisibleArea';
 
 const debounceMs = 200;
 const resultLimit = 30;
 
 const settingsKey = 'scrawl.search.settings';
 const defaultSettings: SearchSettings = { ...noOptions, titles: false };
+
+const screenAttribute = 'data-search-screen';
+
+function addressOf(): string {
+  return window.location.pathname + window.location.search;
+}
+
+let startY = 0;
+let keyboardUp = false;
+const dragLeast = 10;
+
+function fingerDown(event: TouchEvent): void {
+  startY = event.touches[0]?.clientY ?? 0;
+  keyboardUp =
+    document.activeElement instanceof HTMLInputElement &&
+    event.currentTarget instanceof HTMLElement &&
+    event.currentTarget.dataset.keyboard === 'true';
+}
+
+function hideKeyboard(): void {
+  const field = document.activeElement;
+  if (field instanceof HTMLInputElement) {
+    field.blur();
+  }
+}
+
+function holdStill(event: TouchEvent): void {
+  const { target } = event;
+  if (!keyboardUp || !(target instanceof Element) || target instanceof HTMLInputElement) {
+    return;
+  }
+  const y = event.touches[0]?.clientY ?? startY;
+  if (target.closest(`.${classes.phoneBody}`) !== null && Math.abs(y - startY) >= dragLeast) {
+    hideKeyboard();
+  }
+  if (event.cancelable) {
+    event.preventDefault();
+  }
+}
+
+let unpin: (() => void) | undefined;
+
+function pinScreen(screen: HTMLDivElement | null): (() => void) | undefined {
+  if (screen === null) {
+    return undefined;
+  }
+  const root = document.documentElement;
+  const scrolled = window.scrollY;
+  const address = addressOf();
+  root.setAttribute(screenAttribute, '');
+  document.body.scrollTop = scrolled;
+  const release = (): void => {
+    unpin = undefined;
+    root.removeAttribute(screenAttribute);
+    if (addressOf() !== address) {
+      return;
+    }
+    window.scrollTo({ top: scrolled, behavior: 'instant' });
+    queueMicrotask(() => {
+      if (addressOf() !== address) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+  };
+  unpin = release;
+  const unfollow = followKeyboardArea('search', (keyboard) => {
+    screen.dataset.keyboard = keyboard ? 'true' : 'false';
+  });
+  screen.addEventListener('touchstart', fingerDown, { passive: true });
+  screen.addEventListener('touchmove', holdStill, { passive: false });
+  return () => {
+    screen.removeEventListener('touchstart', fingerDown);
+    screen.removeEventListener('touchmove', holdStill);
+    unfollow();
+    if (unpin === release) {
+      release();
+    }
+  };
+}
 
 interface Answer {
   query?: string;
@@ -43,10 +122,9 @@ export interface SearchDialogProps {
   onClose: () => void;
 }
 
-export function SearchDialog({ initial, offline, onClose }: SearchDialogProps): JSX.Element {
+export function SearchDialog({ initial, offline, onClose: closeSearch }: SearchDialogProps): JSX.Element {
   const navigate = useNavigate();
   const phone = useBelow(layoutBreakpoints.phone);
-  const screenStyle = useFullScreenStyle(phone);
   const { notes: recent, clear: clearRecent } = useRecentNotes();
   const [text, setText] = useState(initial);
   const [settings, setSettings] = useState<SearchSettings>(() => storedOptions(settingsKey, defaultSettings));
@@ -56,6 +134,10 @@ export function SearchDialog({ initial, offline, onClose }: SearchDialogProps): 
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [openPending, setOpenPending] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const onClose = useCallback((): void => {
+    unpin?.();
+    closeSearch();
+  }, [closeSearch]);
 
   const query = offline ? '' : searchTextOf(debounced, settings);
   const empty = query.trim() === '';
@@ -243,7 +325,7 @@ export function SearchDialog({ initial, offline, onClose }: SearchDialogProps): 
           data-testid="search-dialog"
           data-offline={offline ? 'true' : 'false'}
           className={classes.screen}
-          style={screenStyle}
+          ref={pinScreen}
         >
           {body}
           {stats !== false && (

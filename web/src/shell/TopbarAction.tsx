@@ -1,10 +1,7 @@
-import { ActionIcon, Button } from '@mantine/core';
-import type { JSX, MouseEvent, ReactNode } from 'react';
-import { Link } from 'react-router';
+import type { JSX, MouseEvent } from 'react';
 
-import { Hint } from '../components/Hint';
+import { Btn } from '../components/Btn';
 import type { Icon } from '../icons';
-import { layout } from '../theme';
 
 export interface TopbarActionProps {
   testId: string;
@@ -15,29 +12,13 @@ export interface TopbarActionProps {
   onClick?: (event: MouseEvent<HTMLElement>) => void;
 }
 
-export function TopbarAction({ testId, label, icon: Icon, to, state, onClick }: TopbarActionProps): JSX.Element {
-  const renderRoot = (props: Record<string, unknown>): ReactNode => <Link to={to} state={state} {...props} />;
-
-  if (Icon !== undefined) {
-    return (
-      <Hint label={label}>
-        <ActionIcon
-          data-testid={testId}
-          variant="subtle"
-          color="gray"
-          size="lg"
-          aria-label={label}
-          onClick={onClick}
-          renderRoot={renderRoot}
-        >
-          <Icon size={layout.iconSize} />
-        </ActionIcon>
-      </Hint>
-    );
+export function TopbarAction({ testId, label, icon, to, state, onClick }: TopbarActionProps): JSX.Element {
+  if (icon !== undefined) {
+    return <Btn variant="ghost" icon={icon} label={label} testId={testId} to={to} state={state} onClick={onClick} />;
   }
   return (
-    <Button data-testid={testId} variant="subtle" color="gray" size="sm" onClick={onClick} renderRoot={renderRoot}>
+    <Btn variant="ghost" testId={testId} to={to} state={state} onClick={onClick}>
       {label}
-    </Button>
+    </Btn>
   );
 }

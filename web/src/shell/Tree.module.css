@@ -47,6 +47,10 @@
   color: var(--scrawl-sidebar-icon);
 }
 
+.row:is([data-dir='false'], [data-entry='file']) .icon {
+  color: var(--scrawl-icon-secondary);
+}
+
 .icon .chevron {
   display: none;
 }

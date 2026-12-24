@@ -10,7 +10,7 @@ versions are compared.
   stop pushing. It tracks every file `store` shows, a note, a text file, a
   picture or anything else, as a version of a file is wanted as much as one of
   a note, and the first start commits every one of them, whatever its size
-  ([ADR 35](../adr/0035-history-of-every-file.md)). A local space leaves out a
+  ([ADR 35](../adr/0035-files-with-history.md)). A local space leaves out a
   file its repository ignores: `git add` gets every path, stages the rest and
   exits with 1 for an ignored one, which is taken as success, as every other
   failure exits with 128 ([quirks](../quirks.md#git-and-git-hosts)). That holds
@@ -95,16 +95,15 @@ versions are compared.
 
 ## Undo and restore
 
-- A version offers two writes
-  ([ADR 34](../adr/0034-a-change-is-undone-on-its-own.md)). Restore writes the
-  version back: the text of a text file, the bytes of any other file. Undo
-  takes out only the change the version made: `git merge-file` merges the text
-  on disk with the text before the change, over the version's text as the base,
-  so the later changes stay. The text on disk is hashed into the repository
-  with `hash-object -w` first, as `--object-id` reads objects; until it is
-  committed it is a loose object that nothing points to, and git's own gc
-  removes it. `--object-id` needs git 2.43, and with an older git every undo is
-  a `500`.
+- A version offers two writes ([ADR 34](../adr/0034-undoing-a-change.md)).
+  Restore writes the version back: the text of a text file, the bytes of any
+  other file. Undo takes out only the change the version made: `git merge-file`
+  merges the text on disk with the text before the change, over the version's
+  text as the base, so the later changes stay. The text on disk is hashed into
+  the repository with `hash-object -w` first, as `--object-id` reads objects;
+  until it is committed it is a loose object that nothing points to, and git's
+  own gc removes it. `--object-id` needs git 2.43, and with an older git every
+  undo is a `500`.
 - A merge that conflicts is refused with a `409`, and nothing is resolved: a
   conflict marker never reaches a note. Git takes a later change on a line next
   to the undone ones as a conflict too. A version with no change of text to
@@ -118,7 +117,7 @@ versions are compared.
   text file. Only a text file is merged, by its name on both sides, by its
   bytes on disk and by the bytes of both versions, as `merge-file` on a picture
   writes a broken one and on bytes that are no text fails
-  ([ADR 35](../adr/0035-history-of-every-file.md)). The list goes by the name
+  ([ADR 35](../adr/0035-files-with-history.md)). The list goes by the name
   alone, so a text file that once held such bytes shows Undo and its undo is a
   `409`. The list of versions carries `text` for that, and `rev`, the revision
   of the file on disk, which the page sends back with a write, as `/api/file/`
@@ -131,14 +130,14 @@ versions are compared.
 ## Comparing versions
 
 - A version is compared as a reader sees it
-  ([ADR 13](../adr/0013-compare-rendered-versions.md)). `htmldiff` takes the
-  HTML `render` made of both sides, lines up the top-level blocks by their
-  visible text and marks the changed words inside a pair, so a reflowed
-  paragraph, a padded table or a formatter's pass is a `format` row and never
-  rewritten text. Where a link points and which picture is shown are part of
-  that text, and inside a code block the whitespace is too: the same words with
-  another indent are another program. Ids are dropped, because both sides share
-  one page. A change has two layouts drawn from the same rows, and split is the
+  ([ADR 13](../adr/0013-comparing-versions.md)). `htmldiff` takes the HTML
+  `render` made of both sides, lines up the top-level blocks by their visible
+  text and marks the changed words inside a pair, so a reflowed paragraph, a
+  padded table or a formatter's pass is a `format` row and never rewritten
+  text. Where a link points and which picture is shown are part of that text,
+  and inside a code block the whitespace is too: the same words with another
+  indent are another program. Ids are dropped, because both sides share one
+  page. A change has two layouts drawn from the same rows, and split is the
   default in the app and in `scrawl diff`: split puts the version before beside
   the one after, block by block, and stacks them below the width two columns
   need. Unified is the note as it reads now, in one column, with a tag beside
@@ -159,12 +158,12 @@ versions are compared.
   side from `git cat-file -s`, so a version never reads a large file to show
   it. A picture shows the file before the change and the file of the version,
   from `?raw=before` and `?raw=after` on the version, served with the headers
-  and the policy of `/raw/`. Any other file shows the size of each side and
-  offers each as a download from the same place. A side above the 64 MiB, which
-  the server sends as `max_size`, shows its size alone, as its raw read is a
-  `413`. The picture on a file's page carries the time of its last change in
-  its query, as `/raw/` is cached for minutes and a restore would show the old
-  picture.
+  and the policy of `/raw/`. Any other file shows the size of each side. The
+  file of the version is offered as a download from `?raw=after`, beside the
+  actions of the version. A side above the 64 MiB, which the server sends as
+  `max_size`, shows its size alone, as its raw read is a `413`. The picture on
+  a file's page carries the time of its last change in its query, as `/raw/` is
+  cached for minutes and a restore would show the old picture.
 - The editor's Changes compares the text in the editor with the text last
   saved, through `POST /api/compare`, which takes both and answers with the
   rows. Both sides are rendered as the preview is, under its size cap each and

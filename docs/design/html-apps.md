@@ -6,7 +6,7 @@ and the code "the app" is scrawl's own frontend and "an HTML app" is a user's
 file run this way; the code says `htmlapp`. A person reads "mini app"
 everywhere, on the screens and in the README, so the setting a person writes is
 `MINI_APPS_URL`. Why it is built this way:
-[ADR 25](../adr/0025-html-apps-on-their-own-origin.md).
+[ADR 25](../adr/0025-running-html-apps.md).
 
 ## The threat
 
@@ -39,10 +39,12 @@ everywhere, on the screens and in the README, so the setting a person writes is
   `[a-z0-9-]` beside it. A URL without `{id}`, or with `{id}` alone in its
   label, stops the start with a message that shows the form: with
   `https://{id}.example.com`, scrawl at a name that has the shape of an id,
-  such as `personalwiki.example.com`, would be taken for an app. One host for
-  all apps, each in a subfolder, is not supported: apps on one host share one
-  origin, so they share storage and read each other's files, a link from the
-  root leaves the app's folder, and offline needs a scope and a cache per path.
+  such as `personalwiki.example.com`, would be taken for an app. Such a URL was
+  allowed at first, with a label that is no id going to scrawl, and that name
+  was taken for an app with no hint at start. One host for all apps, each in a
+  subfolder, is not supported: apps on one host share one origin, so they share
+  storage and read each other's files, a link from the root leaves the app's
+  folder, and offline needs a scope and a cache per path.
 - Auth on, an `https` `MINI_APPS_URL`, and a session cookie that can never be
   `Secure` stop the start. scrawl serves no TLS, so the cookie is `Secure` only
   with `--auth.secure=always`, or `auto` with `--trusted-proxy`;
@@ -351,8 +353,9 @@ the apps host keeps the files.
   missing or changed four at a time, by the ETag of each file, and deletes what
   left the list. The list has no ETag of its own: comparing the ETags of the
   stored files costs little, and a list version would need its own rules for a
-  refresh cut short. There is no bound: when the browser has no room the
-  refresh stops with no message and the next run goes on.
+  refresh cut short. The list had one at first, and it was removed for that.
+  There is no bound: when the browser has no room the refresh stops with no
+  message and the next run goes on.
 - Every change of the cache runs in one promise chain, and a write goes only
   into a cache that exists, which only a refresh creates. Refreshes run one
   after another, each with its own `AbortController`. A purge, on scrawl's 401

@@ -1,11 +1,8 @@
-import { Button } from '@mantine/core';
 import type { JSX } from 'react';
 
 import { versionFileUrl } from '../api/client';
 import type { VersionSide } from '../api/types';
 import { fileSize } from '../components/formats';
-import { IconDownload } from '../icons';
-import { layout } from '../theme';
 
 import { basenameOf } from './naming';
 import classes from './VersionFile.module.css';
@@ -34,12 +31,15 @@ export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize
     shown.push({ side: 'after', label: 'This version', size: afterSize });
   }
   const name = basenameOf(path);
+  const downloadable = afterSize !== undefined && (maxSize === undefined || afterSize <= maxSize);
 
   return (
     <div data-testid="version-file" data-picture={picture ? 'true' : 'false'}>
       {!picture && (
         <p data-testid="version-file-note" className={classes.note}>
-          This file cannot be shown here. Download a version to open it.
+          {downloadable
+            ? 'This file cannot be shown here. Download a version to open it.'
+            : 'This file cannot be shown here.'}
         </p>
       )}
       <div className={classes.sides}>
@@ -57,20 +57,7 @@ export function VersionFile({ path, rev, picture, beforeSize, afterSize, maxSize
                   Too large to show or download.
                 </p>
               ) : (
-                <>
-                  {picture && <img className={classes.picture} src={url} alt={`${name}, ${entry.label.toLowerCase()}`} />}
-                  <Button
-                    data-testid="version-file-download"
-                    component="a"
-                    href={url}
-                    download={name}
-                    size="xs"
-                    variant="default"
-                    leftSection={<IconDownload size={layout.iconSizeSmall} />}
-                  >
-                    Download
-                  </Button>
-                </>
+                picture && <img className={classes.picture} src={url} alt={`${name}, ${entry.label.toLowerCase()}`} />
               )}
             </figure>
           );
